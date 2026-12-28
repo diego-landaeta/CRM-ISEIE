@@ -1,8 +1,8 @@
 # Temporal (28/12): 10 rondas de las piezas del rediseño, todas juntas. No despliega nada ni usa claves.
-name: Rondas del rediseño
+name: Rondas del acceso
 on:
   push:
-    branches: [qa/rediseno-junto]
+    branches: [qa/acceso]
 permissions:
   contents: read
 jobs:
@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pieza: [equipo-whatsapp, moodle, ajustes, ventas-facturas, personas-campus]
+        pieza: [acceso]
     services:
       db:
         image: postgres:17-alpine
@@ -71,7 +71,7 @@ jobs:
         env: { VITE_BASE_PATH: '/', VITE_API_TARGET: 'http://localhost:3005' }
       - name: Diez rondas
         working-directory: frontend
-        run: cp ../qa/rondas.mjs . && node rondas.mjs iseie ${{ matrix.pieza }} ../salida
+        run: cp ../qa/acceso.mjs rondas.mjs && RONDAS= node rondas.mjs iseie ${{ matrix.pieza }} ../salida
       - if: always()
         run: mkdir -p salida && (grep -A8 -E 'ERROR|FATAL' /tmp/api.log | cut -c1-300 | head -400 > salida/api-errores.txt || true)
       - if: always()
