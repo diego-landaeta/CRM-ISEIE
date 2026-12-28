@@ -90,7 +90,7 @@ describe('el listado sigue a la cabecera', () => {
         campus_nombre: 'ISEIE Madrid', recibida_at: '2026-10-01T09:12:00Z', conversion_id: null, gestora_nombre: 'Lucía',
         documentos: { dni_frente: true, dni_dorso: false, foto: false, titulo: false, firma: false } },
       { id: 2, estado: 'validada', lead_nombre: 'Hugo Pascual', curso: 'Máster en Logopedia', campus_nombre: 'ISEIE Bogotá',
-        recibida_at: '2026-09-28T10:00:00Z', conversion_id: 44, documentos: { dni_frente: true, titulo: true, firma: true } },
+        recibida_at: '2026-09-28T10:00:00Z', conversion_id: 44, documentos: { dni_frente: true, titulo: true, firma: true, contrato: true } },
     ] });
     abrir();
     await screen.findAllByText('María López');
@@ -105,6 +105,9 @@ describe('el listado sigue a la cabecera', () => {
     // en el que llegó y un hueco en los que faltan.
     const recibido = screen.getAllByLabelText('DNI (delante): recibido')[0];
     expect(recibido.querySelector('[data-marca="recibido"]')).not.toBeNull();
+    // El contrato solo lo mandan másteres y diplomados: sale en la que llegó y no como «falta» en la otra.
+    expect(screen.getAllByLabelText('Contrato: recibido').length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText('Contrato: falta')).toBeNull();
     for (const falta of ['DNI (detrás): falta', 'Foto: falta', 'Título: falta', 'Firma: falta']) {
       const icono = screen.getAllByLabelText(falta)[0];
       expect(icono.querySelector('[data-marca]')).toBeNull();

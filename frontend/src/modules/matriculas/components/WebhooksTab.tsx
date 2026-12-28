@@ -58,6 +58,7 @@ const MATRICULA_TARGETS = [
   { key: 'foto', label: 'Foto (archivo)' },
   { key: 'titulo_doc', label: 'Título (archivo)' },
   { key: 'firma', label: 'Firma (archivo)' },
+  { key: 'contrato', label: 'Contrato (archivo)' },
 ];
 
 const CAMPO = 'h-9 w-full rounded-md border border-border bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';

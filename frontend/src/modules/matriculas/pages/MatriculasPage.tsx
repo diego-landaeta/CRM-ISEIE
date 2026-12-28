@@ -12,7 +12,7 @@ import Segmentado from '@/shared/components/ui/Segmentado';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import BarraFiltros from '@/shared/components/ui/BarraFiltros';
 import MatriculasFiltros, { SIN_FILTROS, type Filtros } from '../components/MatriculasFiltros';
-import { GraduationCap, Eye, PlugsConnected, Certificate, ChatText, SealCheck, IdentificationCard, Camera, Scroll, Signature, CheckCircle } from '@phosphor-icons/react';
+import { GraduationCap, Eye, PlugsConnected, Certificate, ChatText, SealCheck, IdentificationCard, Camera, Scroll, Signature, FileText, CheckCircle } from '@phosphor-icons/react';
 import { ESTADO_LABEL, ESTADO_COLOR, enHoraDeMadrid } from '../lib/estados';
 import { toast } from '@/shared/hooks/useToast';
 import PromptDialog from '@/shared/components/ui/PromptDialog';
@@ -42,6 +42,9 @@ const DOCUMENTOS = [
   { clave: 'foto', nombre: 'Foto', Icono: Camera },
   { clave: 'titulo', nombre: 'Título', Icono: Scroll },
   { clave: 'firma', nombre: 'Firma', Icono: Signature },
+  // Solo lo mandan los másteres y diplomados: si no ha llegado, su icono no sale. Un
+  // hueco de «falta» en todos los cursos diría que hay algo que reclamar (28/12/2026).
+  { clave: 'contrato', nombre: 'Contrato', Icono: FileText, soloSiLlega: true },
 ];
 
 /**
@@ -51,8 +54,9 @@ const DOCUMENTOS = [
 function Documentos({ documentos }: { documentos?: Record<string, boolean> }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      {DOCUMENTOS.map(({ clave, nombre, Icono }) => {
+      {DOCUMENTOS.map(({ clave, nombre, Icono, soloSiLlega }) => {
         const llego = !!documentos?.[clave];
+        if (soloSiLlega && !llego) return null;
         const texto = `${nombre}: ${llego ? 'recibido' : 'falta'}`;
         return (
           <span key={clave} title={texto} aria-label={texto} role="img"
