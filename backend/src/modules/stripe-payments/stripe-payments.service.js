@@ -500,8 +500,8 @@ async function enlazarSiSePuede(projectId, payment, dbRow, { compraDirecta = fal
         ? `Link de pago cobrado: ${euros} € de ${ficha.nombre || destino.email || 'tu cliente'}`
         : `Cuota cobrada sola por Stripe: ${euros} € de ${ficha.nombre || destino.email || 'tu cliente'}`,
       message: destino.link
-        ? ('Se ha registrado solo en su venta, a tu nombre.' + (facturaStripe ? ` Su factura ${facturaStripe.codigo || ''} ya esta emitida.` : ' Queda en la cola de facturacion.'))
-        : ('Se ha registrado solo en su venta y ha saldado su cuota.' + (facturaStripe ? ` Su factura ${facturaStripe.codigo || ''} ya esta emitida.` : ' Queda en la cola de facturacion.')),
+        ? ('Se ha registrado solo en su venta, a tu nombre.' + (facturaStripe ? ` Su factura ${facturaStripe.codigo || ''} ya está emitida.` : ' Queda en la cola de facturacion.'))
+        : ('Se ha registrado solo en su venta y ha saldado su cuota.' + (facturaStripe ? ` Su factura ${facturaStripe.codigo || ''} ya está emitida.` : ' Queda en la cola de facturacion.')),
       link_path: `/leads/${ficha.id}`,
       metadata: { lead_id: ficha.id, conversion_id: conv.id, stripe_id: payment.stripe_id, ...(destino.link ? { payment_link_id: destino.link.id } : {}) },
     }).catch(() => {});
@@ -773,7 +773,12 @@ export async function enlazarConCobro(stripePaymentId, { conversionPaymentId = n
   return { conversionPaymentId: pagoId, conversionId: cobro[0].conversion_id };
 }
 
-export async function manualLink(stripePaymentId, { leadId, conversionId, userId }) {
+/**
+ * `cuotaId`: la cuota que salda (sin ella, la primera pendiente). `sinFactura`: el
+ * cobro se queda en la cola de facturación. `metodo`: quién lo asoció. Los tres los
+ * usa el conector de Claude (tarea 2059); la pantalla sigue como estaba.
+ */
+export async function manualLink(stripePaymentId, { leadId, conversionId, userId, cuotaId = null, sinFactura = false, metodo = 'manual' }) {
   let cpId = null;
   let importe = 0;
   let yaExistia = false;
@@ -810,7 +815,7 @@ export async function manualLink(stripePaymentId, { leadId, conversionId, userId
         const convModel = await import('../conversions/conversion.model.js');
         const res = await convModel.addPayment(conversionId, {
           importe: amount, fecha, notas: `Stripe ${rows[0]?.stripe_id || stripePaymentId}`, metodo: 'tarjeta',
-        }, { allowOverpay: true, allowDuplicate: true });
+        }, { allowOverpay: true, allowDuplicate: true, cuotaId });
         cpId = res?.payment?.id || null;
       }
     }
@@ -819,7 +824,7 @@ export async function manualLink(stripePaymentId, { leadId, conversionId, userId
     logger.warn({ stripePaymentId, conversionId },
       'cargo asociado SIN registrar cobro: no consta como cobrado en Stripe');
   }
-  await model.linkPayment(stripePaymentId, { leadId, conversionId, conversionPaymentId: cpId, userId, method: yaExistia ? 'manual_dedup' : 'manual' });
+  await model.linkPayment(stripePaymentId, { leadId, conversionId, conversionPaymentId: cpId, userId, method: yaExistia ? `${metodo}_dedup` : metodo });
   // Asociado a mano también cuenta: si era la última cuota, la suscripción se cierra (#747).
   if (cpId) await trasAsociarCargo(stripePaymentId);
   // Asociar el cargo NO emite la factura: el cobro queda registrado en la venta y
@@ -829,8 +834,25 @@ export async function manualLink(stripePaymentId, { leadId, conversionId, userId
     logger.info({ conversionId, paymentId: cpId, stripePaymentId },
       'cargo de Stripe asociado a mano; queda en la cola de facturacion');
     // Un cargo de Stripe asociado a mano también se factura de una vez (09/12/2026).
-    if (!yaExistia && !(await facturarCobroDeStripe(conversionId, cpId))) facturaAutomatica(conversionId, cpId); // #452, si esta encendida
+    if (!yaExistia && !sinFactura && !(await facturarCobroDeStripe(conversionId, cpId))) facturaAutomatica(conversionId, cpId); // #452, si esta encendida
   }
+}
+
+/**
+ * Quitar la asociación de un cargo. Si la hizo Claude y con ella se apuntó el
+ * pago (`claude`), se deshace entera: el pago sale de la venta y su cuota vuelve
+ * a pendiente. Con factura emitida, el borrado se niega y no cambia nada. En los
+ * demás casos, como siempre: solo se quita el enlace.
+ */
+export async function deshacerAsociacion(cargo, { userId, ip = null }) {
+  let cobroBorrado = false;
+  if (cargo.link_method === 'claude' && cargo.conversion_payment_id) {
+    const { removePayment } = await import('../conversions/conversion.service.js');
+    await removePayment(cargo.conversion_payment_id, { userId, ip });
+    cobroBorrado = true;
+  }
+  await model.linkPayment(cargo.id, { leadId: null, conversionId: null, conversionPaymentId: null, userId, method: null });
+  return { cobroBorrado };
 }
 
 /**
