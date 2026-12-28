@@ -6,6 +6,7 @@ import { rfcApi, RfcSummary, ESTADO_LABELS, ESTADO_COLORS } from '../api/changeR
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Button } from '@/shared/components/ui/button';
 
 // Lista de solicitudes de cambio (RFCs). Cualquier user ve las suyas;
 // admin/PM/superadmin ven todas.
@@ -102,13 +103,12 @@ export default function ChangeRequestsPage() {
             className="h-8 rounded-[7px] bg-card px-2.5 text-sm max-sm:order-first max-sm:basis-full sm:flex-1 border border-border"
             maxLength={300}
           />
-          <button
+          <Button
             onClick={handleCreate}
             disabled={creating}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
           >
             <Plus size={14} weight="bold" /> {creating ? 'Creando…' : 'Crear'}
-          </button>
+          </Button>
         </div>
         <p className="text-xs text-muted-foreground">
           {newProjectId == null
@@ -125,7 +125,7 @@ export default function ChangeRequestsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por código, título o solicitante…"
-            className="h-8 rounded-[7px] bg-card px-2.5 text-sm w-full pl-9 pr-3 border border-border"
+            className="h-8 rounded-[7px] bg-card px-2.5 text-sm w-full pl-8 pr-3 border border-border"
           />
         </div>
         <select
@@ -162,7 +162,7 @@ export default function ChangeRequestsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs font-mono font-semibold text-muted-foreground">{it.codigo_rfc}</span>
-                    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${ESTADO_COLORS[it.estado] || 'bg-muted'}`}>
+                    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${ESTADO_COLORS[it.estado] || 'bg-muted'}`}>
                       {ESTADO_LABELS[it.estado] || it.estado}
                     </span>
                     {it.n_attachments > 0 && (

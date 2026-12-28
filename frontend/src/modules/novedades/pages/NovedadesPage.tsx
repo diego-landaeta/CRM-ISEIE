@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Sparkle } from '@phosphor-icons/react';
+import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Megaphone } from '@phosphor-icons/react';
 import { RECORRIDOS_DE_PANTALLA, rutaConRecorrido } from '@/shared/components/layout/RecorridoDeLaDireccion';
 import { RECORRIDOS_COBROS, tienePermiso, type RecorridoCobros } from '@/shared/lib/recorridosCobros';
 import usePermission from '@/shared/hooks/usePermission';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /** La pantalla del recorrido (la suya, sin «:id»); si no tiene, la de la novedad. */
 const recorridoDe = (id: string) => (RECORRIDOS_COBROS as Record<string, RecorridoCobros | undefined>)[id];
@@ -15,6 +14,7 @@ import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import { Button } from '@/shared/components/ui/button';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { rolesDe } from '@/shared/lib/roles';
 import { toast } from '@/shared/hooks/useToast';
@@ -171,7 +171,7 @@ export default function NovedadesPage() {
 
       <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
         <div className="flex items-start gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-primary/10 text-primary"><Sparkle size={16} weight="fill" aria-hidden="true" /></span>
+          <Megaphone size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
           <div>
             <p className="text-sm leading-relaxed">{v.intro}</p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -186,7 +186,7 @@ export default function NovedadesPage() {
               <label className="block">
                 <span className="text-xs font-medium text-muted-foreground">Mandármelo a mí (prueba)</span>
                 <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} aria-label="Correo para la prueba"
-                  className={`${inputClass} mt-1 w-72 max-w-full`} />
+                  className={cn(inputClass, 'h-9 mt-1 w-72 max-w-full')} />
               </label>
               <Button variant="outline" onClick={() => mandar('prueba')} disabled={!!yendo || !correo.trim()}>
                 <PaperPlaneTilt size={14} aria-hidden="true" /> {yendo === 'prueba' ? 'Mandando…' : 'Mandar prueba'}

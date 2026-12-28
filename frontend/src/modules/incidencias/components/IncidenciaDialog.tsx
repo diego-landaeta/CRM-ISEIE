@@ -17,6 +17,7 @@ import {
 import {
   TIPOS, ORDEN_TIPOS, ESTADOS, GRAVEDADES, ENTIDADES, enlaceDe, comoHoraLocal, desdeHoraLocal, fechaHora,
 } from '../lib/incidencias';
+import { Button } from '@/shared/components/ui/button';
 
 export interface Persona { id: number; nombre: string }
 export interface Campus { id: number; nombre: string; sociedad_emisora_id?: number | null; sociedad_nombre?: string | null }
@@ -245,12 +246,12 @@ export default function IncidenciaDialog({ incidencia, soloLectura = false, pers
 
   return (
     <Portal>
-      <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/60" onClick={() => !guardando && onCerrar()}>
+      <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40" onClick={() => !guardando && onCerrar()}>
         <div
           ref={ref}
           role="dialog" aria-modal="true"
           aria-label={nueva ? 'Nueva incidencia' : `Incidencia ${incidencia!.id}`}
-          className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-md border border-border bg-card shadow-sm"
+          className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-md border border-border bg-card"
           onClick={(e) => e.stopPropagation()}
         >
           <header className="flex items-center justify-between gap-3 px-tarjeta py-3 border-b border-border">
@@ -264,10 +265,10 @@ export default function IncidenciaDialog({ incidencia, soloLectura = false, pers
                 </p>
               )}
             </div>
-            <button type="button" onClick={onCerrar} aria-label="Cerrar" disabled={guardando}
-              className="h-8 w-8 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted">
+            <Button type="button" onClick={onCerrar} aria-label="Cerrar" disabled={guardando}
+              variant="ghost" size="icon">
               <X size={14} weight="bold" />
-            </button>
+            </Button>
           </header>
 
           <form onSubmit={guardar} className="flex-1 overflow-y-auto p-tarjeta space-y-4" noValidate>
@@ -275,7 +276,7 @@ export default function IncidenciaDialog({ incidencia, soloLectura = false, pers
               <FilaCampos columnas={3}>
                 <Field label="Cuándo pasó" required htmlFor="inc-cuando" error={errores.ocurrioAt} hint="Hora de Madrid">
                   <input id="inc-cuando" type="datetime-local" data-autofocus value={f.ocurrioAt}
-                    onChange={(e) => poner({ ocurrioAt: e.target.value })} className={inputClass} />
+                    onChange={(e) => poner({ ocurrioAt: e.target.value })} className={cn(inputClass, 'h-9')} />
                 </Field>
                 <Field label="CRM" htmlFor="inc-crm">
                   <Select id="inc-crm" value={f.crm} onChange={(v) => poner({ crm: v })} ariaLabel="CRM" disabled={soloLectura}
@@ -327,7 +328,7 @@ export default function IncidenciaDialog({ incidencia, soloLectura = false, pers
                   <div className="flex gap-2">
                     <input id="inc-entidad-id" inputMode="numeric" value={f.entidadId}
                       disabled={soloLectura || !f.entidadTipo || f.entidadTipo === 'otro'}
-                      onChange={(e) => poner({ entidadId: e.target.value.trim() })} className={inputClass} placeholder="4033" />
+                      onChange={(e) => poner({ entidadId: e.target.value.trim() })} className={cn(inputClass, 'h-9')} placeholder="4033" />
                     {enlace && (
                       <Link to={enlace} target="_blank" title="Abrir la ficha" aria-label="Abrir la ficha"
                         className="h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-md border border-border text-muted-foreground hover:text-foreground hover:bg-muted">
@@ -358,7 +359,7 @@ export default function IncidenciaDialog({ incidencia, soloLectura = false, pers
                 </Field>
                 <Field label="Cuándo se arregló" htmlFor="inc-arreglo-cuando" hint="Si se cierra sin fecha, se pone la de ese momento.">
                   <input id="inc-arreglo-cuando" type="datetime-local" value={f.arregladaAt}
-                    onChange={(e) => poner({ arregladaAt: e.target.value })} className={inputClass} />
+                    onChange={(e) => poner({ arregladaAt: e.target.value })} className={cn(inputClass, 'h-9')} />
                 </Field>
               </FilaCampos>
 
@@ -407,12 +408,12 @@ export default function IncidenciaDialog({ incidencia, soloLectura = false, pers
 
             {!soloLectura && (
               <div className="pt-3 border-t border-border flex justify-end gap-2">
-                <button type="button" onClick={onCerrar} disabled={guardando}
-                  className="h-9 px-3 rounded-md border border-border text-sm hover:bg-muted">Cancelar</button>
-                <button type="submit" disabled={guardando}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50">
+                <Button type="button" onClick={onCerrar} disabled={guardando}
+                  variant="outline">Cancelar</Button>
+                <Button type="submit" disabled={guardando}
+                  className="hover:opacity-90">
                   <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : nueva ? 'Apuntar incidencia' : 'Guardar'}
-                </button>
+                </Button>
               </div>
             )}
           </form>

@@ -40,13 +40,11 @@ export default function ChannelsConfigPage() {
       />
 
       <div className="flex items-start gap-3 border-b border-border bg-card px-4 py-4 lg:px-6">
-        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[7px] bg-primary/10">
-          <ChatCircleText size={20} weight="duotone" className="text-primary" />
-        </div>
+        <ChatCircleText size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold">Backend pendiente</h2>
-            <span className="inline-flex h-[22px] items-center rounded-[6px] bg-warning-soft px-2 text-xs font-medium text-warning-soft-foreground">
+            <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-warning-soft text-warning-soft-foreground">
               En breve
             </span>
           </div>
@@ -83,7 +81,7 @@ export default function ChannelsConfigPage() {
       <section className="flex items-start gap-3 border-b border-border px-4 py-3 lg:px-6">
         <ArrowsClockwise size={16} weight="regular" className="mt-0.5 flex-shrink-0 text-muted-foreground" />
         <div className="max-w-4xl text-sm text-muted-foreground">
-          <p className="mb-1 font-medium text-foreground">Mientras llega...</p>
+          <p className="mb-1 font-medium text-foreground">Mientras llega…</p>
           <p>
             Las plantillas de WhatsApp por proyecto se editan desde la <Link to="/leads" className="text-primary font-medium hover:underline">página de prospectos</Link> &gt; menú &quot;Editar plantillas&quot;.
             Para conectar WhatsApp Web o el correo de cada proyecto puedes usar el panel flotante (icono <Sparkle size={12} weight="bold" className="inline" /> abajo a la derecha).

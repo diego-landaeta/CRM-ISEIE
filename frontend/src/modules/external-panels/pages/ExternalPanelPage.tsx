@@ -7,7 +7,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowSquareOut, ArrowsClockwise, Globe, Warning } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import EmptyState from '@/shared/components/ui/EmptyState';
-import { buttonVariants } from '@/shared/components/ui/button';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 
 interface ExternalPanel {
   id: string;
@@ -50,9 +50,7 @@ export default function ExternalPanelPage() {
     return (
       <Pantalla>
       <div className="space-y-3 border-b border-border bg-card px-4 py-10 text-center lg:px-6">
-        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Globe size={20} weight="regular" aria-hidden="true" />
-        </div>
+        <Globe size={24} className="mx-auto flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <h1 className="text-base font-semibold">{panel.label}</h1>
         <p className="mx-auto max-w-md text-sm text-muted-foreground">
           Este panel está configurado para abrirse en una pestaña nueva.
@@ -80,15 +78,15 @@ export default function ExternalPanelPage() {
           <span className="text-xs text-tenue truncate hidden sm:inline">{panel.url}</span>
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          <button
+          <Button
             type="button"
             onClick={() => setReloadKey((k) => k + 1)}
             aria-label="Recargar"
             title="Recargar"
-            className="h-8 w-8 inline-flex items-center justify-center rounded-[7px] border border-border bg-card hover:bg-muted text-muted-foreground"
+            variant="outline" size="icon"
           >
             <ArrowsClockwise size={13} weight="bold" />
-          </button>
+          </Button>
           <a
             href={panel.url}
             target="_blank"

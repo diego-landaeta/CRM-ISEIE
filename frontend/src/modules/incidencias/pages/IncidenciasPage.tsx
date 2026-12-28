@@ -18,6 +18,8 @@ import CifrasIncidencias from '../components/CifrasIncidencias';
 // El recorrido guiado de la pantalla (#611): solo con el botón (#681).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Incidencias (#253).
@@ -161,17 +163,17 @@ export default function IncidenciasPage() {
             {/* Solo con el botón (#681). Pequeño: a
                 375 px, con el normal, «Nueva incidencia» se partía en dos líneas. */}
             <VerRecorrido id="incidencias" listo={!cargando} compacto />
-            <button type="button" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar"
-              className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-2 sm:px-3 rounded-[7px] text-sm font-medium">
+            <Button type="button" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar"
+              variant="outline" className="sm:px-3">
               <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} />
               {/* En el móvil, solo el icono: con el texto el título se quedaba en «Incide…». */}
               <span className="hidden sm:inline">Actualizar</span>
-            </button>
+            </Button>
             {puedeApuntar && (
-              <button type="button" onClick={() => setAbierta('nueva')} data-recorrido="incidencias-nueva"
-                className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:opacity-90 justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
+              <Button type="button" onClick={() => setAbierta('nueva')} data-recorrido="incidencias-nueva"
+                className="hover:opacity-90">
                 <Plus size={14} weight="bold" /> <span>Nueva<span className="max-sm:hidden"> incidencia</span></span>
-              </button>
+              </Button>
             )}
           </div>
         }
@@ -243,10 +245,10 @@ export default function IncidenciasPage() {
                 <li key={i.id}>
                   <button type="button" onClick={() => abrir(i)} className="w-full text-left p-3 space-y-1.5 hover:bg-muted/30">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className={cn('text-[11px] font-semibold px-1.5 py-0.5 rounded', ESTADOS[i.estado].clase)}>{ESTADOS[i.estado].label}</span>
-                      <span className={cn('text-[11px] font-semibold px-1.5 py-0.5 rounded', GRAVEDADES[i.gravedad].clase)}>{GRAVEDADES[i.gravedad].label}</span>
+                      <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium', ESTADOS[i.estado].clase)}>{ESTADOS[i.estado].label}</span>
+                      <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium', GRAVEDADES[i.gravedad].clase)}>{GRAVEDADES[i.gravedad].label}</span>
                       {i.tipos.map((t) => (
-                        <span key={t} className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{TIPOS[t]?.label || t}</span>
+                        <span key={t} className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted text-muted-foreground">{TIPOS[t]?.label || t}</span>
                       ))}
                     </div>
                     <p className="text-sm line-clamp-3">{i.quePaso}</p>
@@ -260,47 +262,47 @@ export default function IncidenciasPage() {
               ))}
             </ul>
             <div className="hidden sm:block overflow-x-auto">
-              <table className="w-full border-collapse text-sm">
+              <Tabla envolver={false}>
                 <thead>
                   <tr>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Cuándo</th>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Dónde</th>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Tipo</th>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left min-w-[260px]">Qué pasó</th>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Quién</th>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Sobre qué</th>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Gravedad</th>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Estado</th>
+                    <Th>Cuándo</Th>
+                    <Th>Dónde</Th>
+                    <Th>Tipo</Th>
+                    <Th className="min-w-[260px]">Qué pasó</Th>
+                    <Th>Quién</Th>
+                    <Th>Sobre qué</Th>
+                    <Th>Gravedad</Th>
+                    <Th>Estado</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {filas.map((i) => {
                     const enlace = enlaceDe(i.entidadTipo, i.entidadId, { ventaId: i.entidadVentaId, nombre: i.entidadNombre });
                     return (
-                      <tr key={i.id} className="align-top cursor-pointer transition-colors hover:bg-muted/40"
+                      <Fila key={i.id} className="cursor-pointer"
                         onClick={() => abrir(i)}>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs text-muted-foreground whitespace-nowrap">{fechaHora(i.ocurrioAt)}</td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs">
+                        <Td className="text-xs text-muted-foreground">{fechaHora(i.ocurrioAt)}</Td>
+                        <Td className="py-1.5 text-xs">
                           {i.projectName || i.sociedadName || <span className="text-muted-foreground">Todo el CRM</span>}
                           {i.crm === 'multicrm' && <span className="block text-muted-foreground">360 CRM</span>}
-                        </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
+                        </Td>
+                        <Td className="py-1.5">
                           <div className="flex flex-wrap gap-1">
                             {i.tipos.map((t) => (
-                              <span key={t} className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground whitespace-nowrap">{TIPOS[t]?.label || t}</span>
+                              <span key={t} className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted text-muted-foreground">{TIPOS[t]?.label || t}</span>
                             ))}
                           </div>
-                        </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
-                          <button type="button" className="text-left hover:underline line-clamp-2"
+                        </Td>
+                        <Td className="max-w-[24rem]">
+                          <button type="button" className="block w-full truncate text-left hover:underline" title={i.quePaso}
                             onClick={(e) => { e.stopPropagation(); abrir(i); }}>
                             {i.quePaso}
                           </button>
-                        </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs whitespace-nowrap">
+                        </Td>
+                        <Td className="text-xs">
                           {i.causadaPorNombre || <span className="text-muted-foreground">—</span>}
-                        </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs whitespace-nowrap">
+                        </Td>
+                        <Td className="text-xs">
                           {i.entidadTipo ? (
                             <span className="inline-flex items-center gap-1">
                               {ENTIDADES[i.entidadTipo]}{i.entidadId ? ` ${i.entidadId}` : ''}
@@ -310,29 +312,29 @@ export default function IncidenciasPage() {
                               )}
                             </span>
                           ) : <span className="text-muted-foreground">—</span>}
-                        </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
-                          <span className={cn('text-[11px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap', GRAVEDADES[i.gravedad].clase)}>
+                        </Td>
+                        <Td>
+                          <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium', GRAVEDADES[i.gravedad].clase)}>
                             {GRAVEDADES[i.gravedad].label}
                           </span>
-                        </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
-                          <span className={cn('text-[11px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap', ESTADOS[i.estado].clase)}>
+                        </Td>
+                        <Td>
+                          <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium', ESTADOS[i.estado].clase)}>
                             {ESTADOS[i.estado].label}
                           </span>
-                        </td>
-                      </tr>
+                        </Td>
+                      </Fila>
                     );
                   })}
                 </tbody>
-              </table>
+              </Tabla>
             </div>
             {filas.length < total && (
               <div className="border-t border-border p-3 text-center">
-                <button type="button" onClick={verMas} disabled={cargandoMas}
-                  className="inline-flex border border-border hover:bg-muted disabled:opacity-50 items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-sm font-medium">
+                <Button type="button" onClick={verMas} disabled={cargandoMas}
+                  variant="outline">
                   {cargandoMas ? 'Cargando…' : `Ver más (${filas.length} de ${total})`}
-                </button>
+                </Button>
               </div>
             )}
             </>

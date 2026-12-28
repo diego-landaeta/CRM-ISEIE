@@ -259,7 +259,7 @@ export default function ShortcutsConfigPage() {
                           </div>
                         </div>
                         {isOn && (
-                          <div className="ml-7 mt-2 flex flex-wrap items-center gap-1.5 border-l border-border/60 pl-3">
+                          <div className="ml-8 mt-2 flex flex-wrap items-center gap-1.5 border-l border-border/60 pl-3">
                             <span className="mr-0.5 text-xs text-muted-foreground">Visible para:</span>
                             {ROLES.map(r => {
                               const checked = showAll || (itemRoles?.includes(r.id) ?? false);

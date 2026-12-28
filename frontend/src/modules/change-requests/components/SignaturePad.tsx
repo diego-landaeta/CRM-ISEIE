@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { Trash } from '@phosphor-icons/react';
+import { Button } from '@/shared/components/ui/button';
 
 // Canvas para firma digital. Devuelve la imagen como data URL (PNG base64)
 // al padre vía onChange cuando se suelta el lápiz.
@@ -136,13 +137,13 @@ export default function SignaturePad({ value, onChange, height = 160, readOnly =
         </div>
       )}
       {!empty && !readOnly && (
-        <button
+        <Button
           type="button"
           onClick={clear}
-          className="absolute top-2 right-2 px-2 py-1 text-[11px] rounded-md bg-white border border-border hover:bg-muted shadow-sm flex items-center gap-1"
+          variant="outline" size="sm" className="absolute top-2 right-2 bg-white"
         >
           <Trash size={11} /> Borrar
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -15,6 +15,7 @@ import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import PromptDialog from '@/shared/components/ui/PromptDialog';
 import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import { MARCA } from '@/shared/config/marca';
 
 const SignaturePad = lazy(() => import('../components/SignaturePad'));
@@ -365,7 +366,7 @@ export default function ChangeRequestDetailPage() {
               <select id="rfc-recomendacion"
                 value={(getField('recomendacion_decision') as string) || ''}
                 onChange={(e) => setField('recomendacion_decision', e.target.value as any)}
-                className={inputClass}>
+                className={cn(inputClass, 'h-9')}>
                 <option value="">—</option>
                 {Object.entries(RECOMENDACION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
@@ -508,7 +509,7 @@ function Texto({ label, value, onChange, disabled, placeholder }: CampoProps) {
   if (disabled) return <Dato nombre={label} valor={value} />;
   return (
     <Field label={label} htmlFor={id}>
-      <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={inputClass} />
+      <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={cn(inputClass, 'h-9')} />
     </Field>
   );
 }
@@ -564,10 +565,10 @@ function OpcionesConsideradasEditor({ value, onChange, disabled }: { value: any[
                   <div className="flex items-center gap-2">
                     <input placeholder="Opción (A / B / C)" aria-label={`Opción ${i + 1}: letra`}
                       value={op.opcion || ''} onChange={(e) => update(i, { opcion: e.target.value })}
-                      className={`${inputClass} !w-24 flex-none sm:!w-40`} />
+                      className={cn(inputClass, 'h-9 !w-24 flex-none sm:!w-40')} />
                     <input placeholder="Descripción" aria-label={`Opción ${i + 1}: descripción`}
                       value={op.descripcion || ''} onChange={(e) => update(i, { descripcion: e.target.value })}
-                      className={`${inputClass} min-w-0 flex-1`} />
+                      className={cn(inputClass, 'h-9 min-w-0 flex-1')} />
                     <Button variant="ghost" size="icon" onClick={() => remove(i)} aria-label={`Quitar la opción ${i + 1}`} title="Quitar"
                       className="flex-none hover:bg-destructive-soft hover:text-destructive-soft-foreground">
                       <Trash size={16} aria-hidden="true" />
@@ -578,7 +579,7 @@ function OpcionesConsideradasEditor({ value, onChange, disabled }: { value: any[
                       const nombre = k[0].toUpperCase() + k.slice(1);
                       return (
                         <input key={k} placeholder={nombre} aria-label={`Opción ${i + 1}: ${k}`}
-                          value={op[k] || ''} onChange={(e) => update(i, { [k]: e.target.value })} className={inputClass} />
+                          value={op[k] || ''} onChange={(e) => update(i, { [k]: e.target.value })} className={cn(inputClass, 'h-9')} />
                       );
                     })}
                   </div>
