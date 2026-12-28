@@ -99,6 +99,20 @@ describe('Mi campus · por responder', () => {
     await waitFor(() => expect(screen.getByTestId('resumen-mi-campus').textContent).toContain('2 dudas sin contestar'));
   });
 
+  it('#840: la espera sale en rojo solo si pasa el plazo de su campus', async () => {
+    const espera = new Date(Date.now() - 30 * 3600_000).toISOString();
+    consultas.mias.mockResolvedValue({ success: true, data: { plazoHoras: 24, consultas: [
+      { ...consulta(41, 3, 'Ana', 'Duda en el campus de 48 h'), espera_desde: espera, plazo_horas: 48 },
+      { ...consulta(42, 5, 'Beto', 'Duda en el campus de 24 h'), espera_desde: espera, plazo_horas: 24 },
+    ] } });
+    pintar();
+    const lista = await screen.findByTestId('por-responder');
+    const ana = (await within(lista).findByText(/campus de 48 h/)).closest('li');
+    const beto = within(lista).getByText(/campus de 24 h/).closest('li');
+    expect(within(ana).getByText(/^espera/)).not.toHaveClass('text-destructive');
+    expect(within(beto).getByText(/^espera/)).toHaveClass('text-destructive');
+  });
+
   it('se responde ahí mismo y sale de la lista', async () => {
     pintar();
     const lista = await screen.findByTestId('por-responder');

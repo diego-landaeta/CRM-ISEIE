@@ -31,6 +31,8 @@ export interface ConsultaFila {
   ultimo_mensaje: string | null;
   /** Respuestas del tutor que aún no han llegado al campus. */
   sin_enviar: number;
+  /** El plazo de SU campus (#840), para el semáforo de cada fila. Sin él, el `plazoHoras` de la lista. */
+  plazo_horas?: number;
 }
 
 /** La ficha del alumno junto a la conversación (#679). */

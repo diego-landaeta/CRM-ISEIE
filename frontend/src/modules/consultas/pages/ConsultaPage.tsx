@@ -225,7 +225,7 @@ function Bandeja({ actual, puedes, plazoHoras, version }: { actual: number; pued
                     <span className="shrink-0 text-secundario tabular-nums text-muted-foreground">{cuando(k.espera_desde || k.entrada_at)}</span>
                   </span>
                   <span className="block truncate text-secundario text-muted-foreground">{k.ultimo_mensaje || k.curso_nombre || k.campus}</span>
-                  {k.estado === 'abierta' && <span className="mt-0.5 block"><Plazo c={k} plazoHoras={plazoHoras} corto /></span>}
+                  {k.estado === 'abierta' && <span className="mt-0.5 block"><Plazo c={k} plazoHoras={k.plazo_horas ?? plazoHoras} corto /></span>}
                 </span>
               </Link>
             </li>

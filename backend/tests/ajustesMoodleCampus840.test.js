@@ -28,6 +28,7 @@ vi.mock('../src/jobs/latido.js', () => latido);
 const aj = await import('../src/shared/config/moodleAjustesCampus.js');
 const cfgMatricula = await import('../src/modules/matricula-moodle/matricula-moodle.config.js');
 const { ajustesDePlazo, correoAAdministracion, umbralesDeAviso, revisarPlazos } = await import('../src/modules/consultas/consultas.plazos.js');
+const { contarFueraDePlazo, horasDelResumen } = await import('../src/modules/tutores/tutor.supervisionResumen.js');
 const { plazosDelCampus } = await import('../src/modules/cursos-pendientes/cursos-pendientes.venta.js');
 const { plazoDias } = await import('../src/modules/cursos-pendientes/cursos-pendientes.subidas.js');
 const { correosActivos } = await import('../src/modules/cursos-pendientes/cursos-pendientes.correos.js');
@@ -143,6 +144,22 @@ describe('#840 · plazos y avisos de consultas por campus', () => {
     expect(correoAAdministracion({ CONSULTAS_AVISO_ADMIN_CORREO: '1' })).toBe(true);
     expect(correoAAdministracion({ CONSULTAS_AVISO_ADMIN_CORREO: 'true' })).toBe(false); // solo «1», como siempre
     expect(correoAAdministracion({}, 5)).toBe(true);
+  });
+
+  it('el resumen semanal de supervisión cuenta cada consulta con el plazo de su campus', () => {
+    const filas = [
+      { tutor_id: 1, project_id: 3, horas: 30 }, { tutor_id: 1, project_id: 4, horas: 30 },
+      { tutor_id: 2, project_id: 3, horas: 48 }, { tutor_id: 2, project_id: 4, horas: 23.9 },
+    ];
+    // Sin nada en la pantalla, como antes: 24 h para todos.
+    expect(contarFueraDePlazo(filas, {})).toEqual(new Map([[1, 2], [2, 1]]));
+    expect(horasDelResumen(null, {})).toBe(24);
+    aj.ponerAjustesCampus([fila(3, 'CONSULTAS_PLAZO_HORAS', '48')]);
+    expect(contarFueraDePlazo(filas, {})).toEqual(new Map([[1, 1], [2, 1]]));
+    expect(horasDelResumen([3], {})).toBe(48);
+    expect(horasDelResumen([4], {})).toBe(24);
+    expect(horasDelResumen([3, 4], {})).toBeNull();
+    expect(horasDelResumen(null, {})).toBeNull();
   });
 
   it('el Registro lo cuenta en cristiano', () => {

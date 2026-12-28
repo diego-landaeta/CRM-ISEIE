@@ -104,6 +104,26 @@ describe('Consultas (#188) · la lista', () => {
     expect(screen.queryByRole('button', { name: /Leer el campus ahora/ })).toBeNull();
   });
 
+  it('#840: cada consulta con el plazo de su campus, no con el de la lista', async () => {
+    api.mias.mockResolvedValue({ success: true, data: { plazoHoras: 24, consultas: [
+      fila({ id: 5, alumno_nombre: 'Ana Larga', espera_desde: horasAtras(30), plazo_horas: 48 }),
+      fila({ id: 6, alumno_nombre: 'Beto Corto', espera_desde: horasAtras(30), plazo_horas: 24 }),
+    ] } });
+    render(<MemoryRouter><ConsultasPage /></MemoryRouter>);
+    expect((await screen.findByText('Ana Larga')).closest('li')).toHaveTextContent('En plazo');
+    expect(screen.getByText('Beto Corto').closest('li')).toHaveTextContent('Fuera de plazo');
+  });
+
+  it('#840: la bandeja lateral de una consulta, también con el de cada campus', async () => {
+    api.mias.mockResolvedValue({ success: true, data: { plazoHoras: 24, consultas: [
+      fila({ id: 6, alumno_nombre: 'Ana Larga', espera_desde: horasAtras(30), plazo_horas: 48 }),
+      fila({ id: 8, alumno_nombre: 'Beto Corto', espera_desde: horasAtras(30), plazo_horas: 24 }),
+    ] } });
+    enLaFicha();
+    expect((await screen.findByText('Ana Larga')).closest('li')).toHaveTextContent('En plazo');
+    expect(screen.getByText('Beto Corto').closest('li')).toHaveTextContent('Fuera de plazo');
+  });
+
   it('administración ve el panel del campus de arriba, con «Solo sin tutor» y «Leer el campus ahora»', async () => {
     api.user = { role: 'admin' };
     render(<MemoryRouter><ConsultasPage /></MemoryRouter>);

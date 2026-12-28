@@ -302,7 +302,7 @@ export function PorResponder({ consultas, plazoHoras, error, respondida, soloMoo
       ) : (
         <ul className="divide-y divide-border">
           {vistas.map((c) => (
-            <ConsultaPorResponder key={c.id} c={c} plazoHoras={plazoHoras} respondida={respondida}
+            <ConsultaPorResponder key={c.id} c={c} plazoHoras={c.plazo_horas ?? plazoHoras} respondida={respondida}
               enMoodle={soloMoodle?.has(Number(c.project_id)) ? soloMoodle.get(Number(c.project_id)) ?? null : undefined} />
           ))}
         </ul>

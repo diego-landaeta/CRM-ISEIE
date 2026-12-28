@@ -232,7 +232,7 @@ export default function ConsultasPage() {
               <Link to={`/consultas/${c.id}`} className="block px-4 py-3 hover:bg-muted/50">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-sm">{c.alumno_nombre || 'Alumno sin nombre'}</span>
-                  <Semaforo c={c} plazoHoras={plazo} />
+                  <Semaforo c={c} plazoHoras={c.plazo_horas ?? plazo} />
                 </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {c.campus}{c.curso_nombre ? ` · ${c.curso_nombre}` : ''}
