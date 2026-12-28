@@ -8,13 +8,11 @@ import { Info, Warning, CheckCircle, XCircle, Book } from '@phosphor-icons/react
 
 export default function MetaManual() {
   return (
-    <div className="p-5 space-y-5 text-sm max-w-4xl">
+    <div className="p-4 space-y-4 text-sm max-w-4xl">
       <div className="flex items-start gap-3">
-        <div className="w-9 h-9 rounded-md bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0">
-          <Book size={18} weight="duotone" />
-        </div>
+        <Book size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Manual del módulo Meta Ads</h2>
+          <h2 className="text-base font-semibold tracking-tight">Manual del módulo Meta Ads</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Qué hace este módulo, cómo usarlo y qué limitaciones conocidas tiene. Última actualización: 2026-06-04.
           </p>
@@ -23,7 +21,7 @@ export default function MetaManual() {
 
       <Section title="¿Qué hace este módulo?" icon={Info}>
         <p>Extrae métricas de cuentas publicitarias de Meta (Facebook + Instagram) y las muestra en el CRM cruzándolas con tus productos y ventas reales.</p>
-        <ul className="list-disc ml-5 space-y-1 mt-2">
+        <ul className="list-disc ml-6 space-y-1 mt-2">
           <li><strong>Solo lectura</strong>: el CRM nunca pausa, edita ni crea anuncios. Eso se sigue haciendo desde Meta Ads Manager.</li>
           <li>Sincroniza diariamente <strong>gasto, impresiones, alcance, clicks, leads (purchase events) y CTR/CPC/CPM/CPL</strong> por campaña, conjunto de anuncios y anuncio individual.</li>
           <li>Permite asociar <strong>productos del catálogo</strong> a campañas o conjuntos para calcular ROI real (gasto Meta vs facturación registrada en conversiones).</li>
@@ -31,7 +29,7 @@ export default function MetaManual() {
       </Section>
 
       <Section title="Cómo conectar una cuenta" icon={CheckCircle} tone="emerald">
-        <ol className="list-decimal ml-5 space-y-2">
+        <ol className="list-decimal ml-6 space-y-2">
           <li>En Meta Business Manager → <strong>Usuarios del sistema</strong> → crea uno con rol Administrador o Empleado.</li>
           <li>Asigna la cuenta publicitaria al System User con permisos "Gestionar cuenta de anuncios".</li>
           <li>Genera un token con permisos <code className="bg-muted px-1 rounded text-xs">ads_read</code> + <code className="bg-muted px-1 rounded text-xs">business_management</code>, caducidad <strong>Nunca</strong>.</li>
@@ -41,7 +39,7 @@ export default function MetaManual() {
       </Section>
 
       <Section title="Multi-cuenta por proyecto" icon={Info}>
-        <ul className="list-disc ml-5 space-y-1">
+        <ul className="list-disc ml-6 space-y-1">
           <li>Un proyecto puede tener N cuentas publicitarias. El header muestra un selector cuando hay más de una.</li>
           <li>El botón <strong>+ Cuenta</strong> añade otra al mismo proyecto sin tocar las existentes.</li>
           <li><strong>Sync, Backfill, Rotar token y Desconectar</strong> actúan SIEMPRE sobre la cuenta seleccionada.</li>
@@ -51,7 +49,7 @@ export default function MetaManual() {
 
       <Section title="Asociar productos: campañas vs conjuntos" icon={Info}>
         <p>El CRM no sabe qué producto promociona cada anuncio — eso lo configuras tú asociando productos manualmente. Hay dos niveles:</p>
-        <ul className="list-disc ml-5 space-y-1 mt-2">
+        <ul className="list-disc ml-6 space-y-1 mt-2">
           <li><strong>A nivel campaña</strong>: si toda una campaña vende los mismos productos (ej. una campaña por producto).</li>
           <li><strong>A nivel adset (conjunto)</strong>: cuando la misma campaña tiene varios adsets, uno por producto distinto. Más granular. Recomendado en cuentas con campañas tipo "Ventas" agrupadas.</li>
         </ul>

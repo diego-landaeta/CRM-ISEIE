@@ -4,6 +4,9 @@ import Portal from '@/shared/components/ui/portal';
 import client from '@/shared/api/client';
 import { metaApi } from '../api/metaAds.api';
 import { toast } from '@/shared/hooks/useToast';
+import { Button } from '@/shared/components/ui/button';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 interface Product { id: number; nombre: string; precio?: number | string; moneda?: string }
 // Dialog parametrizado por scope: asocia productos a una CAMPAÑA o a un ADSET.
@@ -94,12 +97,10 @@ export default function AssociateProductsDialog({ open, projectId, scope: scopeP
   return (
     <Portal>
       <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 bg-black/40" onClick={onClose} />
         <div role="dialog" aria-modal="true" className="relative bg-card rounded-lg border border-border w-full max-w-lg flex flex-col max-h-[85vh]">
-          <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-            <div className="w-9 h-9 rounded-md bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0">
-              <Package size={18} weight="duotone" />
-            </div>
+          <div className="px-4 py-4 border-b border-border flex items-start gap-3">
+            <Package size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <h3 className="font-semibold text-base">
                 Asociar productos {scope.type === 'campaign' ? 'a la campaña' : 'al conjunto'}
@@ -113,14 +114,14 @@ export default function AssociateProductsDialog({ open, projectId, scope: scopeP
                   : 'Marca los productos que este conjunto promociona. Más granular que asociar a campaña — recomendado cuando una sola campaña tiene varios adsets por producto.'}
               </p>
             </div>
-            <button onClick={onClose} className="p-1 rounded hover:bg-muted text-muted-foreground"><X size={18} /></button>
+            <Button onClick={onClose} variant="ghost" size="icon" className="h-7 w-7"><X size={18} /></Button>
           </div>
 
           <div className="p-3 border-b border-border">
             <div className="relative">
               <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar producto…"
-                className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-card text-sm" />
+                className={cn(inputClass, 'h-9 px-3 pl-8 pr-3')} />
             </div>
           </div>
 
@@ -159,12 +160,12 @@ export default function AssociateProductsDialog({ open, projectId, scope: scopeP
               {selected.size} {selected.size === 1 ? 'producto' : 'productos'} seleccionado{selected.size === 1 ? '' : 's'}
             </span>
             <div className="flex gap-2">
-              <button onClick={onClose} disabled={saving} className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              <Button onClick={onClose} disabled={saving} variant="outline">
                 Cancelar
-              </button>
-              <button onClick={handleSave} disabled={saving} className="h-8 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              </Button>
+              <Button onClick={handleSave} disabled={saving}>
                 {saving ? 'Guardando…' : 'Guardar asociaciones'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

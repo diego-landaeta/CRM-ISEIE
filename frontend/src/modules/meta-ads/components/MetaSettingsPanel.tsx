@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { ArrowsClockwise, Warning, CheckCircle, ArrowSquareOut, Copy, Eye, EyeSlash } from '@phosphor-icons/react';
 import { metaApi, MetaAccount } from '../api/metaAds.api';
 import { toast } from '@/shared/hooks/useToast';
+import { Button } from '@/shared/components/ui/button';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 interface Props {
   projectId: number;
@@ -96,7 +99,7 @@ function TokenSection({ account, onChanged }: { projectId: number; account: Meta
         <summary className="cursor-pointer py-1 text-xs font-semibold">
           Generar token nuevo en Business Manager (pasos)
         </summary>
-        <ol className="list-decimal ml-5 my-2 text-xs space-y-1 leading-relaxed">
+        <ol className="list-decimal ml-6 my-2 text-xs space-y-1 leading-relaxed">
           <li>Entra a <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noreferrer" className="text-primary hover:underline">Business Manager → Usuarios del sistema <ArrowSquareOut size={10} className="inline" /></a>.</li>
           <li>Selecciona el System User existente (el que ya conectaste).</li>
           <li>Pulsa <strong>Generar token nuevo</strong>, elige la misma app, marca permisos: <code className="bg-muted px-1 rounded">ads_read</code> + <code className="bg-muted px-1 rounded">business_management</code>, caducidad <strong>Nunca</strong>.</li>
@@ -113,7 +116,7 @@ function TokenSection({ account, onChanged }: { projectId: number; account: Meta
             onChange={(e) => setNewToken(e.target.value)}
             rows={3}
             placeholder="EAAxxxxxxxxxxxxxxxxxxxxxx…"
-            className="w-full px-3 py-2 pr-10 rounded-md border border-border bg-card text-xs font-mono resize-none"
+            className={cn(inputClass, 'h-auto py-2 pr-10 font-mono resize-none text-xs')}
             style={{ WebkitTextSecurity: show ? 'none' : 'disc' } as React.CSSProperties}
           />
           <button type="button" onClick={() => setShow(!show)}
@@ -127,11 +130,10 @@ function TokenSection({ account, onChanged }: { projectId: number; account: Meta
       </div>
 
       <div className="flex gap-2">
-        <button onClick={handleRotate} disabled={saving || !newToken}
-          className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5">
+        <Button onClick={handleRotate} disabled={saving || !newToken}>
           <ArrowsClockwise size={14} weight="bold" className={saving ? 'animate-spin' : ''} />
           {saving ? 'Validando con Meta…' : 'Rotar token'}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -224,10 +226,10 @@ function AdvancedSection({ projectId, account, onDisconnect, onChanged }: { proj
               Útil si te equivocaste de cuenta o quieres asociar este proyecto a otra. <strong>Borra todos los datos actuales</strong> y arranca un backfill nuevo.
             </p>
           </div>
-          <button onClick={() => setReconnectOpen(!reconnectOpen)}
-            className="h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted flex-shrink-0">
+          <Button onClick={() => setReconnectOpen(!reconnectOpen)}
+            variant="outline" className="flex-shrink-0">
             {reconnectOpen ? 'Cancelar' : 'Cambiar cuenta'}
-          </button>
+          </Button>
         </div>
         {reconnectOpen && (
           <div className="mt-3 pt-3 border-t border-border space-y-3">
@@ -235,19 +237,18 @@ function AdvancedSection({ projectId, account, onDisconnect, onChanged }: { proj
               <label className="text-xs font-semibold text-muted-foreground mb-1 block">Nuevo Ad Account ID</label>
               <input value={newAdAccount} onChange={(e) => setNewAdAccount(e.target.value.trim())}
                 placeholder="act_1234567890"
-                className="w-full h-9 px-2 rounded-md border border-border bg-card text-xs font-mono" />
+                className={cn(inputClass, 'h-9 px-3 font-mono text-xs')} />
             </div>
             <div>
               <label className="text-xs font-semibold text-muted-foreground mb-1 block">Token para la nueva cuenta</label>
               <textarea value={newToken} onChange={(e) => setNewToken(e.target.value)} rows={2}
                 placeholder="EAAxxx…"
-                className="w-full px-2 py-1.5 rounded-md border border-border bg-card text-xs font-mono resize-none" />
+                className={cn(inputClass, 'h-auto py-2 font-mono resize-none text-xs')} />
             </div>
             <div>
-              <button onClick={handleReconnect} disabled={saving}
-                className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
+              <Button onClick={handleReconnect} disabled={saving}>
                 {saving ? 'Cambiando…' : 'Borrar actual y conectar nueva'}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -261,10 +262,10 @@ function AdvancedSection({ projectId, account, onDisconnect, onChanged }: { proj
               Borra credenciales, campañas, métricas diarias y asociaciones. La cuenta sigue activa en Meta — solo eliminamos el vínculo desde el CRM.
             </p>
           </div>
-          <button onClick={onDisconnect}
-            className="h-8 px-3 rounded-md border border-destructive/30 bg-card text-xs font-semibold text-destructive hover:bg-destructive-soft flex-shrink-0">
+          <Button onClick={onDisconnect}
+            variant="outline" className="text-destructive hover:bg-destructive-soft flex-shrink-0">
             Desconectar
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -14,6 +14,8 @@ import {
   googleAnalyticsApi, type Embudo, type EstadoCampus, type PaginaGA,
 } from '../api/googleAnalytics.api';
 import EntreFechas from '@/shared/components/ui/EntreFechas';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Google Analytics: lo que pasa antes del lead (CRM#55).
@@ -91,7 +93,7 @@ function TooltipDia({ active, payload }: { active?: boolean; payload?: Array<{ p
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
   return (
-    <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs shadow-md">
+    <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs shadow-popover">
       <p className="font-semibold mb-1">{diaCorto(d.fecha)}</p>
       <p>Sesiones: <span className="tabular-nums font-semibold">{d.sesiones == null ? 'sin dato de GA4' : num(d.sesiones)}</span></p>
       <p>Prospectos: <span className="tabular-nums font-semibold">{num(d.leads)}</span></p>
@@ -183,17 +185,17 @@ export default function GoogleAnalyticsPage() {
   const selector = <div className="border-b border-border bg-card px-4 py-2.5 empty:hidden lg:px-6"><ElegirCampus campus={campus} que="sus visitas" /></div>;
 
   if (!projectId) {
-    return <Pantalla>{selector}<p className="px-4 py-5 text-sm text-muted-foreground lg:px-6">Elige un campus para ver sus visitas.</p></Pantalla>;
+    return <Pantalla>{selector}<p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Elige un campus para ver sus visitas.</p></Pantalla>;
   }
-  if (estados === null) return <Pantalla>{selector}<div className="mx-4 my-5 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
+  if (estados === null) return <Pantalla>{selector}<div className="mx-4 my-4 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
 
   if (!conectado) {
     return (
       <Pantalla>
         {selector}
-        <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
+        <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
           <h2 className="text-sm font-semibold flex items-center gap-2">{campus.nombre || 'Este campus'} no tiene Google Analytics conectado</h2>
-          <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
+          <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground list-decimal pl-6">
             <li>En Google Cloud, crea una cuenta de servicio y descarga su clave en JSON.</li>
             <li>En GA4, en <em>Administrar › Gestión del acceso a la propiedad</em>, da a su correo el rol <strong>Lector</strong>.</li>
             {/* CRM-ISEIE#899: en ISEIE no hay «Configuración › Claves»; la clave se pone en la
@@ -228,11 +230,11 @@ export default function GoogleAnalyticsPage() {
             onDesde={setDesde}
             onHasta={setHasta} />
           {puedeSincronizar && (
-            <button type="button" onClick={sincronizar} disabled={sincronizando}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
+            <Button type="button" onClick={sincronizar} disabled={sincronizando}
+              variant="ghost">
               <ArrowsClockwise size={14} className={sincronizando ? 'animate-spin' : ''} />
               {sincronizando ? 'Sincronizando…' : 'Sincronizar ahora'}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -240,7 +242,7 @@ export default function GoogleAnalyticsPage() {
       {error ? (
         <p className="border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6">{error}</p>
       ) : cargando && !embudo ? (
-        <div className="mx-4 my-5 h-64 rounded-lg bg-muted/40 animate-pulse lg:mx-6" />
+        <div className="mx-4 my-4 h-64 rounded-lg bg-muted/40 animate-pulse lg:mx-6" />
       ) : embudo && t ? (
         <>
           {/* El embudo en una línea (subfase 4) */}
@@ -253,7 +255,7 @@ export default function GoogleAnalyticsPage() {
           </div>
 
           {/* Sesiones por día */}
-          <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
+          <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
             <h2 className="text-sm font-semibold mb-1">Sesiones por día</h2>
             <p className="text-xs text-muted-foreground mb-2">Pasa el ratón por un día para ver sus prospectos y ventas. Un hueco es un día sin dato de GA4, no un cero.</p>
             <div className="h-56">
@@ -272,7 +274,7 @@ export default function GoogleAnalyticsPage() {
 
           <div className="grid border-b border-border bg-card xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             {/* Por canal */}
-            <section className="min-w-0 border-b border-border px-4 py-5 lg:px-6 xl:border-b-0 xl:border-r">
+            <section className="min-w-0 border-b border-border px-4 py-4 lg:px-6 xl:border-b-0 xl:border-r">
               <h2 className="text-sm font-semibold mb-1">Por dónde llegan</h2>
               <p className="text-xs text-muted-foreground mb-3">Canal de la sesión según GA4.</p>
               {embudo.canales.length === 0 ? (
@@ -294,7 +296,7 @@ export default function GoogleAnalyticsPage() {
             </section>
 
             {/* Por página (subfase 3) */}
-            <section className="min-w-0 pt-5">
+            <section className="min-w-0 pt-4">
               <div className="flex flex-wrap items-start justify-between gap-2 mb-2 px-4 lg:px-6">
                 <div>
                   <h2 className="text-sm font-semibold">Por página de entrada</h2>
@@ -306,49 +308,49 @@ export default function GoogleAnalyticsPage() {
                 <div className="flex items-center gap-2">
                   <label className="relative">
                     <span className="sr-only">Buscar página</span>
-                    <MagnifyingGlass size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <MagnifyingGlass size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                     <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="/curso/…"
-                      className="h-8 w-40 rounded-md border border-border bg-card pl-7 pr-2 text-xs" />
+                      className="h-8 w-40 rounded-md border border-border bg-card pl-8 pr-2 text-xs" />
                   </label>
-                  <button type="button" onClick={descargar} disabled={!filas.length}
-                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40">
+                  <Button type="button" onClick={descargar} disabled={!filas.length}
+                    variant="ghost">
                     <FileCsv size={14} /> CSV
-                  </button>
+                  </Button>
                 </div>
               </div>
               {filas.length === 0 ? (
                 <p className="px-4 py-3 text-sm text-muted-foreground lg:px-6">No hay páginas en el periodo.</p>
               ) : (
                 <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
-                  <table className="w-full text-xs whitespace-nowrap">
-                    <thead className="border-b border-border text-muted-foreground">
+                  <Tabla envolver={false} className="whitespace-nowrap">
+                    <thead>
                       <tr>
-                        <th className="px-3 py-2 text-left font-medium">Página</th>
-                        <th className="px-3 py-2 text-right font-medium">Sesiones</th>
-                        <th className="px-3 py-2 text-right font-medium">Prospectos</th>
-                        <th className="px-3 py-2 text-right font-medium" title="Prospectos por cada 100 sesiones">% piden</th>
-                        <th className="px-3 py-2 text-right font-medium">Ventas</th>
-                        <th className="px-3 py-2 text-left font-medium">Diagnóstico</th>
+                        <Th>Página</Th>
+                        <Th numero>Sesiones</Th>
+                        <Th numero>Prospectos</Th>
+                        <Th numero title="Prospectos por cada 100 sesiones">% piden</Th>
+                        <Th numero>Ventas</Th>
+                        <Th>Diagnóstico</Th>
                       </tr>
                     </thead>
                     <tbody>
                       {filas.map((p) => {
                         const d = diagnosticar(p, media);
                         return (
-                          <tr key={p.pagina} className="border-b border-border/50 hover:bg-muted/40">
-                            <td className="px-3 py-1.5 font-mono truncate max-w-[280px]" title={p.pagina}>{p.pagina}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{num(p.sesiones)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{num(p.leads)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{pct(p.lead_por_sesion)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{num(p.ventas)}</td>
-                            <td className="px-3 py-1.5">
-                              {d && <span className={`rounded-full px-1.5 py-px text-[11px] font-medium ${TONO[d.tono]}`} title={d.por}>{d.texto}</span>}
-                            </td>
-                          </tr>
+                          <Fila key={p.pagina}>
+                            <Td className="font-mono truncate max-w-[280px]" title={p.pagina}>{p.pagina}</Td>
+                            <Td numero>{num(p.sesiones)}</Td>
+                            <Td numero>{num(p.leads)}</Td>
+                            <Td numero>{pct(p.lead_por_sesion)}</Td>
+                            <Td numero>{num(p.ventas)}</Td>
+                            <Td>
+                              {d && <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${TONO[d.tono]}`} title={d.por}>{d.texto}</span>}
+                            </Td>
+                          </Fila>
                         );
                       })}
                     </tbody>
-                  </table>
+                  </Tabla>
                 </div>
               )}
               <p className="flex items-start gap-1.5 px-4 py-3 text-xs text-muted-foreground lg:px-6">
