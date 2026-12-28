@@ -607,6 +607,9 @@ export const SECCIONES = [
           // exige además el permiso de la pantalla que hace lo mismo.
           a('escribir_prospectos', 'Cambiar prospectos desde Claude', 'Desde Claude conectado por MCP: poner la formación de interés, mover el paso o el próximo contacto, reasignar y unir duplicados de los prospectos de sus campus, con nota en la ficha. No crea ni borra prospectos.', NADIE,
             { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar', 'leads.edit'] }),
+          // Tarea 2059 (28/12/2026): asociar un cobro de Stripe a su alumno. Ningún rol lo trae.
+          a('asociar_cobros', 'Asociar cobros desde Claude', 'Desde Claude conectado por MCP: asociar un cobro de Stripe a su alumno y marcar la cuota como pagada, y deshacerlo. No emite facturas, no reembolsa y no crea ventas.', NADIE,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar', 'stripe.edit'] }),
         ],
       },
       {
