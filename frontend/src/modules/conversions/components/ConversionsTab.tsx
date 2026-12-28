@@ -18,6 +18,7 @@ import { motivoParaNoBorrar, avisoNuevo, COBRO_NO_SE_BORRA, VENTA_NO_SE_BORRA } 
 import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
 import BajaAlumnoCard from '@/modules/sales/components/BajaAlumnoCard';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
+import { useConfirm } from '@/shared/components/ui/useConfirm';
 
 // Un cobro con factura vigente no se borra (CRM-ISEIE#856 + CRM-ISEIE#858): la
 // regla y el texto son los del servidor, los mismos que en «Deshacer el pago».
@@ -70,6 +71,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   // (tras borrar un pago, o tras un 409, CRM-ISEIE#858). Sin esto el historial seguía
   // enseñando el cobro borrado y la cuota seguía «Pagada».
   const [recarga, setRecarga] = useState(0);
+  const confirm = useConfirm();
 
   // Tras registrar un pago: si la conversion tiene factura emitida y aún no
   // enviada, ofrecer enviarla por email (con confirmación, no automático).
@@ -122,7 +124,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   }, [conversions]);
 
   async function handleDeleteRefund(refundId: number): Promise<void> {
-    if (!confirm('¿Eliminar esta devolución? La operación es irreversible.')) return;
+    if (!(await confirm({ title: 'Eliminar devolución', message: '¿Eliminar esta devolución? La operación es irreversible.', tone: 'destructive', confirmLabel: 'Eliminar' }))) return;
     try {
       await conversionsApi.removeRefund(refundId);
       toast({ title: 'Devolución eliminada' });

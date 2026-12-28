@@ -32,6 +32,7 @@ vi.mock('./InstallmentsDialog', () => ({ default: () => null }));
 vi.mock('@/modules/sales/components/BajaAlumnoCard', () => ({
   default: ({ conversionId }: { conversionId: number }) => <div data-testid="tarjeta-baja">baja de la venta {conversionId}</div>,
 }));
+vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 
 const { default: ConversionsTab } = await import('./ConversionsTab');
 const venta = (extra = {}) => ({

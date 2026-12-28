@@ -17,6 +17,8 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('@/modules/conversions/api/conversions.api', () => ({ conversionsApi: api }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: api.toast }));
+const confirmMock = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => confirmMock }));
 
 import InstallmentsDialog from '@/modules/conversions/components/InstallmentsDialog';
 
@@ -37,12 +39,11 @@ const VIGENTE = 'Ese cobro tiene la factura ISEIE-2026/0101. Anúlala antes de b
 const BORRADOR = 'Ese cobro tiene una factura en borrador. Edítala o cancélala antes de borrar el cobro.';
 
 describe('#856 + #858 · «Deshacer el pago» con factura', () => {
-  let confirmar;
   beforeEach(() => {
     vi.clearAllMocks();
-    confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockResolvedValue(true);
   });
-  afterEach(() => { cleanup(); confirmar.mockRestore(); });
+  afterEach(() => { cleanup(); });
 
   it('con factura vigente no pregunta ni llama a la API: explica qué hacer, con el texto del servidor', async () => {
     const { boton } = await abrir([cuota({
@@ -50,7 +51,7 @@ describe('#856 + #858 · «Deshacer el pago» con factura', () => {
     })]);
     expect(boton).toHaveAttribute('title', VIGENTE);
     fireEvent.click(boton);
-    expect(confirmar).not.toHaveBeenCalled();
+    expect(confirmMock).not.toHaveBeenCalled();
     expect(api.unpayInstallment).not.toHaveBeenCalled();
     expect(api.toast).toHaveBeenCalledWith(expect.objectContaining({
       title: 'No se puede deshacer este pago', description: VIGENTE, variant: 'destructive',
@@ -97,7 +98,7 @@ describe('#856 + #858 · «Deshacer el pago» con factura', () => {
     expect(boton).toHaveAttribute('title', expect.stringContaining('está anulada'));
     expect(screen.getByText(/Factura ISEIE-2026\/0103 · anulada/)).toBeInTheDocument();
     fireEvent.click(boton);
-    expect(confirmar).toHaveBeenCalled();
+    expect(confirmMock).toHaveBeenCalled();
     await waitFor(() => expect(api.unpayInstallment).toHaveBeenCalledWith(31));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
   });
@@ -134,7 +135,7 @@ describe('#856 + #858 · «Deshacer el pago» con factura', () => {
     const { boton, onSaved } = await abrir([cuota()]);
     expect(boton).toHaveAttribute('title', 'Deshacer el pago (vuelve a pendiente)');
     fireEvent.click(boton);
-    expect(confirmar).toHaveBeenCalled();
+    expect(confirmMock).toHaveBeenCalled();
     await waitFor(() => expect(api.unpayInstallment).toHaveBeenCalledWith(31));
     await waitFor(() => expect(api.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Pago deshecho' })));
     expect(onSaved).toHaveBeenCalled();

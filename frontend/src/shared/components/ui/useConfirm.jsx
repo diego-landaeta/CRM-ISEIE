@@ -9,6 +9,9 @@ export function ConfirmProvider({ children }) {
 
   const confirm = useCallback((opts) => {
     return new Promise((resolve) => {
+      // Si ya había una confirmación esperando respuesta, se cierra como
+      // cancelada: si no, esa promesa no se resuelve nunca.
+      resolverRef.current?.(false);
       resolverRef.current = resolve;
       setState({ open: true, opts: opts || {} });
     });
@@ -43,6 +46,6 @@ export function ConfirmProvider({ children }) {
 
 export function useConfirm() {
   const ctx = useContext(ConfirmContext);
-  if (!ctx) throw new Error('useConfirm must be used within ConfirmProvider');
+  if (!ctx) throw new Error('useConfirm debe usarse dentro de un ConfirmProvider');
   return ctx;
 }

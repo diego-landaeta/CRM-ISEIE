@@ -34,6 +34,7 @@ vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => fa
 vi.mock('@/contexts/ProjectContext', () => ({
   useProjectContext: () => ({ activeProject: { id: 3, nombre: 'FONO', type: 'crm' }, isAllProjects: false, activeIssuerId: null }),
 }));
+vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 
 const { default: IntegrationsPage } = await import('@/modules/accounting/pages/IntegrationsPage');
 

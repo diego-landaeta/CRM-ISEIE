@@ -31,6 +31,7 @@ const facturas = vi.hoisted(() => ({
 // getAccessToken: la ficha pregunta si el campus tiene Zadarma (gemela de CRM#137) y mira de quién es la sesión.
 vi.mock('@/shared/api/client', () => ({ default: api, API_BASE_URL: '/api', getAccessToken: () => null }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 1, role: 'superadmin' }, permissions: { '*': true }, alcanceComercial: null, projects: [{ id: 4, nombre: 'Campus A' }] }),
 }));
