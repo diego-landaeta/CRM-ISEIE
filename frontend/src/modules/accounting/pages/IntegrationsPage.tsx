@@ -13,6 +13,7 @@ import GoogleCredencialCard from '../components/GoogleCredencialCard';
 import ZadarmaCard from '@/modules/zadarma/components/ZadarmaCard';
 import RitmoDeLlamadasMoodle from '../components/RitmoDeLlamadasMoodle';
 import { toast } from '@/shared/hooks/useToast';
+import { bajarHasta } from '@/shared/lib/bajarHasta';
 import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
 import { usePluginMoodle } from '@/shared/lib/pluginMoodle';
 import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
@@ -114,8 +115,7 @@ export default function IntegrationsPage() {
     && new URLSearchParams(window.location.search).get('seccion') === 'links-pago');
   useEffect(() => {
     if (!irALinks) return undefined;
-    const t = setTimeout(() => document.getElementById('integracion-links-pago')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 80);
-    return () => clearTimeout(t);
+    return bajarHasta('integracion-links-pago');
   }, [irALinks]);
   // «Moodle › Conexión del campus» (apartado Moodle, Diego 25/11) trae aquí con
   // `?seccion=moodle`: baja hasta la tarjeta Moodle del campus, marcada.
@@ -123,8 +123,7 @@ export default function IntegrationsPage() {
     && new URLSearchParams(window.location.search).get('seccion') === 'moodle');
   useEffect(() => {
     if (!irAMoodle || !pid) return undefined;
-    const t = setTimeout(() => document.getElementById('integracion-moodle')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 80);
-    return () => clearTimeout(t);
+    return bajarHasta('integracion-moodle');
   }, [irAMoodle, pid]);
   /*
     PANEL DE CONEXIONES (Diego, 04/12; gemela del 360): «Conectar» baja hasta la
@@ -138,8 +137,7 @@ export default function IntegrationsPage() {
   const irA = (_campusId: number | null, seccion: Seccion) => setMarcada(seccion);
   useEffect(() => {
     if (!marcada || (!['monitask', 'zadarma'].includes(marcada) && !pid)) return undefined;
-    const t = setTimeout(() => document.getElementById(`integracion-${marcada}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 150);
-    return () => clearTimeout(t);
+    return bajarHasta(`integracion-${marcada}`, { espera: 150 });
   }, [marcada, pid]);
   const anillo = (s: Seccion, tambien = false) => `scroll-mt-4 rounded-lg ${marcada === s || tambien ? 'ring-2 ring-primary' : ''}`;
   // La salud de las conexiones de cada campus (CRM#533): superadmin y admin.
