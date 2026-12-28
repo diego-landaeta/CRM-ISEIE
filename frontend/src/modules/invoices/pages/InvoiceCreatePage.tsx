@@ -364,26 +364,27 @@ export default function InvoiceCreatePage() {
       // Edición (admin/superadmin): si la factura ya está emitida/pagada se CORRIGE
       // (mantiene su número fiscal); si es borrador, PATCH normal; si no, crear.
       const esCorreccion = !!editId && !!editEstado && editEstado !== 'borrador';
+      // La fecha de emisión va EN LA MISMA petición que el número: el servidor mira si
+      // la fecha cabe en ese número. Si iba después, miraba el número nuevo con la
+      // fecha vieja y rechazaba un cambio correcto (28/12/2026).
+      const cambiaEmision = !!editId && puedeFechas && !!fechaEmision && fechaEmision !== fechasIniciales.emision;
+      const edicion = { ...body, ...(cambiaEmision ? { fechaEmision } : {}) };
       const res = editId
         ? (esCorreccion
-            ? await invoicesApi.corregir(Number(editId), { ...body, exento: !llevaIva })
-            : await invoicesApi.update(Number(editId), body))
+            ? await invoicesApi.corregir(Number(editId), { ...edicion, exento: !llevaIva })
+            : await invoicesApi.update(Number(editId), edicion))
         : await emitirPreguntandoSiPasa((permitir, duplicada) =>
             invoicesApi.create({
               ...body,
               ...(permitir ? { permitirMasDeLoCobrado: true } : {}),
               ...(duplicada ? { confirmar_duplicada: true } : {}),
             }));
-      // Fechas: van por su endpoint (respeta el permiso editar_fechas_factura) y
-      // solo si de verdad cambiaron.
-      if (res.success && editId && puedeFechas
-          && (fechaEmision !== fechasIniciales.emision || fechaPago !== fechasIniciales.pago)) {
+      // La fecha de pago va por su endpoint (respeta el permiso editar_fechas_factura) y
+      // solo si de verdad cambió.
+      if (res.success && editId && puedeFechas && fechaPago && fechaPago !== fechasIniciales.pago) {
         try {
-          await invoicesApi.updateFechas(Number(editId), {
-            ...(fechaEmision && fechaEmision !== fechasIniciales.emision ? { fechaEmision } : {}),
-            ...(fechaPago && fechaPago !== fechasIniciales.pago ? { fechaPago } : {}),
-          });
-        } catch (e) { toast({ title: 'La factura se guardó, pero no se pudieron cambiar las fechas', description: detalleDelError(e), variant: 'destructive' }); }
+          await invoicesApi.updateFechas(Number(editId), { fechaPago });
+        } catch (e) { toast({ title: 'La factura se guardó, pero no se pudo cambiar la fecha de pago', description: detalleDelError(e), variant: 'destructive' }); }
       }
       if (res.success && res.data) {
         toast({ title: esCorreccion ? '✓ Factura corregida' : editId ? '✓ Borrador guardado' : (esProforma ? '✓ Presupuesto generado' : '✓ Factura emitida'), description: res.data.codigo || '' });
