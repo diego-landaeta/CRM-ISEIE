@@ -91,6 +91,14 @@ describe('estado de pago', () => {
     expect(motivoFuera({ cobrado: 300, devuelto: 300 })).toBe('devuelta');
     expect(motivoFuera({ cobrado: 300, devuelto: 100 })).toBeNull();
   });
+
+  it('la suscripción activa sin plan no es impago; el plan cobrado con dinero pendiente, sí (CRM#1570)', () => {
+    const debe = { ...base, cobrado: 200, fecha_compromiso_pago: '2026-10-01' };
+    expect(estadoDePago({ ...debe, suscripcion_estado: 'activa', suscripcion_sin_plan: true }, HOY)).toBe('pendiente');
+    expect(estadoDePago({ ...debe, suscripcion_estado: 'cancelada_en_stripe' }, HOY)).toBe('impago');
+    expect(estadoDePago({ ...debe, con_cuotas: true }, HOY)).toBe('impago');
+    expect(estadoDePago({ ...debe, con_cuotas: true, cuota_pendiente: true }, HOY)).toBe('pendiente');
+  });
 });
 
 describe('alumnos de una formación', () => {
