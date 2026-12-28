@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query } from '../../shared/config/db.js';
 import { seAceptanGrupos } from './politica.js';
 // Las plazas se cuentan en UN solo sitio, el mismo que el catalogo y la cola
@@ -7,6 +8,7 @@ import { PLAZAS_JOIN, PLAZAS_COLS } from '../products/plazas.sql.js';
 import { normalizePhone, phoneCanonical } from '../../shared/utils/normalizePhone.js';
 import { logger } from '../../shared/utils/logger.js';
 import { recolocarPasos } from '../../shared/utils/recolocarPasos.js';
+import { pasoQueToca, tacharPaso } from '../../shared/utils/tacharPaso.js';
 
 // Las conversaciones de WhatsApp. Antes esto no existia: se veian en el
 // navegador remoto y se perdian. Ahora viven aqui, y por eso se pueden buscar,
@@ -316,6 +318,9 @@ export async function listar({ instancia, projectId = null, limite = 50, busca =
       `l.nombre    ILIKE ${like}`,
       `l.email     ILIKE ${like}`,
     ];
+    // Por el número de la ficha del prospecto o cliente (Diego, 22/12).
+    const ficha = idDeFicha(texto);
+    if (ficha) condiciones.push(`l.id = ${ficha}`);
 
     // El telefono se compara SOLO con cifras. Buscar «+34 612 34 56 78» contra
     // un «34612345678» guardado no casaba por culpa del mas y los espacios: es
@@ -1092,13 +1097,16 @@ export async function apuntarMirada({ quienMira, aQuien, ip }) {
  */
 export async function apuntarInteraccion({ leadId, nota, userId, fecha }) {
   if (!leadId || !userId) return null;
+  const paso = await pasoQueToca(leadId);
   const { rows } = await query(
     `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha)
      VALUES ($1, 'llamada', $2, $3, COALESCE($4::timestamptz, NOW()))
      RETURNING id`,
     [leadId, nota, userId, fecha || null]
   );
-  // Como cualquier contacto: los pasos que quedan, desde él (ver recolocarPasos.js).
+  // Como cualquier contacto: tacha el paso que tocaba (tacharPaso.js).
+  if (paso) await tacharPaso(paso, rows[0]?.id);
+  // Y los pasos que quedan, desde él (ver recolocarPasos.js).
   try {
     await recolocarPasos([leadId]);
   } catch (err) {
@@ -1570,4 +1578,48 @@ export async function aplicarEtiquetasPendientes({ instancia, jid }) {
     if (noHayEtiquetas(err)) return 0;
     throw err;
   }
+}
+
+// ─── El anuncio del que viene la conversación (CRM#1571) ─────────────────────
+
+/**
+ * Apunta en la conversación el anuncio de Meta del que vino un mensaje. Manda
+ * el clic más reciente: si vuelve a escribir desde otro anuncio, ese es el que
+ * cuenta para atribuir la venta. Devuelve la conversación como queda.
+ */
+export async function apuntarAnuncio(conversacionId, anuncio, cuando = null) {
+  const { rows } = await query(
+    `UPDATE wa_conversaciones
+        SET anuncio_ctwa_clid = $2, anuncio_id = $3, anuncio_url = $4, anuncio_titulo = $5,
+            anuncio_at = COALESCE($6::timestamptz, NOW())
+      WHERE id = $1
+        AND (anuncio_at IS NULL OR anuncio_at <= COALESCE($6::timestamptz, NOW()))
+      RETURNING id, lead_id, anuncio_ctwa_clid, anuncio_id, anuncio_lead_id`,
+    [conversacionId, anuncio.ctwaClid, anuncio.anuncioId, anuncio.url, anuncio.titulo, cuando || null]);
+  return rows[0] || null;
+}
+
+/**
+ * Lleva el anuncio de la conversación al origen de su prospecto: el `ctwa_clid`
+ * y, si no tenía, el anuncio de Meta (`meta_ad_id`), que es lo que cruzan los
+ * informes por anuncio. Nunca pisa lo que ya había. Si el prospecto no tenía
+ * fila de origen, nace con el canal «whatsapp». Se anota a qué prospecto se
+ * llevó para no repetirlo en cada mensaje.
+ */
+export async function anuncioAlProspecto(conversacionId) {
+  const { rows: [c] } = await query(
+    `SELECT lead_id, anuncio_ctwa_clid, anuncio_id FROM wa_conversaciones
+      WHERE id = $1 AND lead_id IS NOT NULL AND anuncio_ctwa_clid IS NOT NULL
+        AND anuncio_lead_id IS DISTINCT FROM lead_id`,
+    [conversacionId]);
+  if (!c) return false;
+  await query(
+    `INSERT INTO lead_utms (lead_id, canal_detectado, ctwa_clid, meta_ad_id)
+     VALUES ($1, 'whatsapp', $2, $3)
+     ON CONFLICT (lead_id) DO UPDATE SET
+       ctwa_clid  = COALESCE(NULLIF(lead_utms.ctwa_clid, ''), EXCLUDED.ctwa_clid),
+       meta_ad_id = COALESCE(NULLIF(lead_utms.meta_ad_id, ''), EXCLUDED.meta_ad_id)`,
+    [c.lead_id, c.anuncio_ctwa_clid, c.anuncio_id]);
+  await query('UPDATE wa_conversaciones SET anuncio_lead_id = lead_id WHERE id = $1', [conversacionId]);
+  return true;
 }

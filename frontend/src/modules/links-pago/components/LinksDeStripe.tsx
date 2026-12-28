@@ -234,7 +234,7 @@ function CobroPendiente({ cobro, onElegir }: { cobro: CobroPorVincular; onElegir
       <form onSubmit={buscar} className="flex flex-wrap items-center gap-1.5">
         <label className="sr-only" htmlFor={`buscar-venta-${cobro.id}`}>Buscar la venta</label>
         <input id={`buscar-venta-${cobro.id}`} value={texto} onChange={(e) => setTexto(e.target.value)}
-          placeholder="Buscar la venta: nombre, correo, móvil o n.º"
+          placeholder="Buscar la venta: nombre, correo, móvil, n.º o ID de ficha"
           className="h-8 w-full sm:w-72 rounded-md border border-border bg-background px-2 text-xs" />
         <button type="submit" disabled={buscando || texto.trim().length < 2}
           className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted disabled:opacity-50">

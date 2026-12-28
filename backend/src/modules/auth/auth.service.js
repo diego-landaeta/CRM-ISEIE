@@ -55,7 +55,11 @@ function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-export async function login(email, password, ipAddress) {
+/**
+ * El usuario de ese correo y contraseña, o el error de siempre. Lo comparten el
+ * login de la web y el de la app de escritorio de WhatsApp (CRM#1572).
+ */
+export async function comprobarCredenciales(email, password) {
   const user = await authModel.findUserByEmail(email);
   if (!user) {
     throw new AppError('Credenciales incorrectas', 401, 'INVALID_CREDENTIALS');
@@ -69,6 +73,11 @@ export async function login(email, password, ipAddress) {
   if (!validPassword) {
     throw new AppError('Credenciales incorrectas', 401, 'INVALID_CREDENTIALS');
   }
+  return user;
+}
+
+export async function login(email, password, ipAddress) {
+  const user = await comprobarCredenciales(email, password);
 
   const projects = await authModel.getUserProjects(user.id, user.role);
   const activeProjectId = projects.length > 0 ? projects[0].id : null;
@@ -116,7 +125,7 @@ export async function refresh(refreshToken) {
   const storedToken = await authModel.findRefreshToken(tokenHash);
 
   if (!storedToken || storedToken.revoked) {
-    throw new AppError('Refresh token invalido', 401, 'REFRESH_INVALID');
+    throw new AppError('Refresh token no válido', 401, 'REFRESH_INVALID');
   }
 
   if (new Date(storedToken.expires_at) < new Date()) {
@@ -171,7 +180,7 @@ export async function setPassword(token, newPassword) {
   const user = await authModel.findUserBySetPasswordToken(tokenHash);
 
   if (!user) {
-    throw new AppError('Token invalido o ya utilizado', 400, 'TOKEN_INVALID');
+    throw new AppError('Token no válido o ya utilizado', 400, 'TOKEN_INVALID');
   }
 
   if (new Date(user.set_password_expires) < new Date()) {
@@ -192,7 +201,7 @@ export async function setPassword(token, newPassword) {
   await authModel.updatePassword(user.id, passwordHash);
   await authModel.logActivity(user.id, 'set_password', null, null);
 
-  return { message: 'Contrasena establecida correctamente' };
+  return { message: 'Contraseña establecida correctamente' };
 }
 
 /** Lo que dura el enlace de recuperacion. El mismo que el del alta. */

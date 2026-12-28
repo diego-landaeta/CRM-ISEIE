@@ -39,6 +39,8 @@ const LO_SUYO = [
   'accesos.pedir',
   // #197 (gemela de CRM#211, Diego 06/11): su propio correo, con código, como todos los roles.
   'cuenta.cambiar_correo',
+  // Subir al campus (Diego, 11/12): lo que hace, a los módulos de sus cursos en Moodle.
+  'moodle.subir_contenido',
 ];
 
 describe('#708 · el rol en el catálogo', () => {
@@ -74,10 +76,17 @@ describe('#708 · el corte del servidor (verifyToken)', () => {
 
   it('prospectos, ventas, facturas y finanzas: 403, aunque la ruta solo pida token', async () => {
     for (const url of ['/api/leads', '/api/conversions?projectId=1', '/api/sales/resumen', '/api/ventas/resumen',
-      '/api/invoices', '/api/accounting/income', '/api/products', '/api/whatsapp/sin-leer',
+      '/api/invoices', '/api/accounting/income', '/api/whatsapp/sin-leer',
       '/api/facturas-colaborador/colaboradores', '/api/facturas-colaborador/facturas', '/api/users']) {
       expect(await pasa(redactor, url), url).toBe(403);
     }
+  });
+
+  // Productos pasa la puerta desde el 15/12 (Formaciones, para la redactora que crea
+  // cursos): allí la corta el permiso de cada ruta, que su rol no trae. Ver
+  // redactoraCreaCursos.test.js.
+  it('productos pasa la puerta: lo corta el permiso de cada ruta', async () => {
+    expect(await pasa(redactor, '/api/products')).toBe('ok');
   });
 
   it('lo suyo sí: su tablero, su factura, sus consultas y sus cursos', async () => {

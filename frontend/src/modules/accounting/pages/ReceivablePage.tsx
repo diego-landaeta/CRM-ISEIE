@@ -4,6 +4,7 @@ import { accountingApi } from '../api/accounting.api';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import KpiCard from '@/shared/components/ui/KpiCard';
@@ -249,7 +250,7 @@ export default function ReceivablePage() {
                       <button onClick={() => navigate(`/leads/${r.lead_id}`)} className="w-full text-left flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 hover:bg-muted/40">
                         <div className="min-w-0">
                           <div className="text-sm font-semibold truncate">{r.cliente} {r.cuota_numero ? <span className="text-[10px] font-bold text-primary">· Cuota {r.cuota_numero}</span> : ''}</div>
-                          <div className="text-[11px] text-muted-foreground truncate">{r.producto} · {r.proyecto_nombre}{r.gestora_nombre ? ` · ${r.gestora_nombre}` : ''}</div>
+                          <div className="text-[11px] text-muted-foreground truncate">{r.producto} · {r.proyecto_nombre}{r.gestora_nombre ? <> · <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre} /></> : ''}</div>
                         </div>
                         <span className={`tabular-nums font-bold text-sm ${r.vencido ? 'text-red-600 dark:text-red-400' : 'text-orange-600 dark:text-orange-400'}`}>{fmt(r.importe)}</span>
                       </button>
@@ -291,7 +292,7 @@ export default function ReceivablePage() {
                       <MarcaCancelada r={r} />
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{r.proyecto_nombre}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{r.gestora_nombre || '—'}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</td>
                     <td className="px-4 py-3 text-right tabular-nums font-bold text-orange-600 dark:text-orange-400">{fmt(r.importe)}</td>
                     <td className="px-4 py-3">
                       {r.vence ? (
@@ -319,7 +320,7 @@ export default function ReceivablePage() {
                   <span className="tabular-nums font-bold text-orange-600 dark:text-orange-400 flex-shrink-0">{fmt(r.importe)}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">{r.gestora_nombre || '—'}</span>
+                  <span className="text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</span>
                   {r.vence ? (
                     <span className={r.vencido ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-muted-foreground'}>
                       {r.vencido && <WarningCircle size={11} weight="fill" className="inline mr-0.5" />}Vence {formatDate(r.vence)}

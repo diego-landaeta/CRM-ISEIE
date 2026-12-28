@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query, getClient } from '../../shared/config/db.js';
 
 /**
@@ -83,7 +84,8 @@ export async function findAll({ projectId, projectIds = null, estado, search, ca
     conditions.push(`(COALESCE(l.nombre, m.nombre, m.datos_admision->>'nombre') ILIKE $${idx}
       OR COALESCE(l.email, m.email, m.datos_admision->>'email') ILIKE $${idx}
       OR m.nombre ILIKE $${idx} OR m.email ILIKE $${idx}
-      OR m.dni ILIKE $${idx} OR m.datos_admision->>'documento' ILIKE $${idx})`);
+      OR m.dni ILIKE $${idx} OR m.datos_admision->>'documento' ILIKE $${idx}
+      ${idDeFicha(termino) ? `OR l.id = ${idDeFicha(termino)}` : ''})`);
     params.push(`%${termino.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`);
     idx++;
   }

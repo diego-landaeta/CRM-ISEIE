@@ -52,7 +52,7 @@ const EXTENSIONES = {
   'application/pdf': 'pdf',
 };
 
-const extensionDe = (mime, nombreArchivo) => {
+export const extensionDe = (mime, nombreArchivo) => {
   const limpio = String(mime || '').split(';')[0].trim();
   if (EXTENSIONES[limpio]) return EXTENSIONES[limpio];
   const delNombre = String(nombreArchivo || '').split('.').pop();
@@ -151,6 +151,41 @@ export function aQueResponde(envuelto, contextoDeFuera = null) {
   for (const clave of Object.keys(message)) {
     const ctx = message[clave]?.contextInfo;
     if (ctx?.stanzaId) return ctx.stanzaId;
+  }
+  return null;
+}
+
+/**
+ * El anuncio de Meta del que viene el mensaje, si viene de uno (CRM#1571).
+ *
+ * Quien pulsa un anuncio de clic a WhatsApp escribe con un `externalAdReply`
+ * pegado: el anuncio (`sourceId`), su enlace, su título y el `ctwaClid`, que es
+ * el identificador del clic que Meta pide para atribuirle la venta. Evolution lo
+ * pone en el `contextInfo` de fuera (comprobado: 83 mensajes en su base, todos
+ * ahí); Baileys crudo, dentro del tipo. Se mira en los dos sitios.
+ *
+ * Solo los de anuncio (`sourceType: 'ad'`) o con `ctwaClid`: una publicación
+ * compartida también trae `externalAdReply` y no es un anuncio.
+ */
+export function anuncioDe(envuelto, contextoDeFuera = null) {
+  const candidatos = [contextoDeFuera?.externalAdReply];
+  const message = abrirSobres(envuelto);
+  if (message && typeof message === 'object') {
+    for (const clave of Object.keys(message)) candidatos.push(message[clave]?.contextInfo?.externalAdReply);
+  }
+  const texto = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+  for (const ad of candidatos) {
+    if (!ad || typeof ad !== 'object') continue;
+    const ctwaClid = texto(ad.ctwaClid, 500);
+    if (String(ad.sourceType || '').toLowerCase() !== 'ad' && !ctwaClid) continue;
+    const id = texto(String(ad.sourceId ?? ''), 50);
+    const url = texto(ad.sourceUrl, 2000);
+    return {
+      ctwaClid,
+      anuncioId: id && /^\d+$/.test(id) ? id : null,
+      url: url && /^https?:\/\//i.test(url) ? url : null,
+      titulo: texto(ad.title, 300),
+    };
   }
   return null;
 }

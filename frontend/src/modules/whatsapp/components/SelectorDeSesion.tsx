@@ -37,14 +37,18 @@ export default function SelectorDeSesion({
   const [gente, setGente] = useState<UsuarioWhatsapp[]>([]);
   const [abierto, setAbierto] = useState(false);
   const [cargando, setCargando] = useState(true);
+  // Quien ya no trabaja aqui no sale por defecto (CRM-ISEIE#1008): solo al
+  // pedirlo, para poder seguir abriendo un chat viejo suyo sin que aparezca
+  // para elegirla en el dia a dia.
+  const [conBajas, setConBajas] = useState(false);
 
   useEffect(() => {
     setCargando(true);
-    usuariosWhatsapp(ambitoComoObjeto({ activeIssuerId, activeProject }))
+    usuariosWhatsapp(ambitoComoObjeto({ activeIssuerId, activeProject }), conBajas)
       .then((r) => setGente(r.success ? (r.data || []) : []))
       .catch(() => setGente([]))
       .finally(() => setCargando(false));
-  }, [activeProject?.id, activeIssuerId]);
+  }, [activeProject?.id, activeIssuerId, conBajas]);
 
   // Quien no lo usa no se pinta (#128): Diego pidio que el panel fuera «solo
   // gestoras y Daniela», y una lista con quince nombres apagados no es un panel.
@@ -55,8 +59,12 @@ export default function SelectorDeSesion({
   //
   // Uno mismo sale siempre, aunque este apagado: ver «Mi WhatsApp» y que no vaya
   // se explica con el motivo del servidor; no verse en la lista, no.
-  const visibles = gente.filter((u) => u.usa !== false || u.soyYo);
-  const apagados = gente.length - visibles.length;
+  // Quien ya no trabaja aqui se pinta aparte, no mezclada con el resto: es
+  // historial, no una opcion mas del dia a dia (CRM-ISEIE#1008).
+  const activos = gente.filter((u) => !u.yaNoTrabajaAqui);
+  const bajas = gente.filter((u) => u.yaNoTrabajaAqui);
+  const visibles = activos.filter((u) => u.usa !== false || u.soyYo);
+  const apagados = activos.length - visibles.length;
 
   // Con una sola persona no hay nada que elegir: es su propio WhatsApp.
   if (cargando || visibles.length <= 1) return null;
@@ -161,6 +169,36 @@ export default function SelectorDeSesion({
                   : `${apagados} personas más no usan el WhatsApp del CRM`}
                 <span className="block">Se enciende en su ficha de usuario.</span>
               </p>
+            )}
+            {!conBajas && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setConBajas(true); }}
+                className="w-full text-left px-3 py-2 text-[11px] text-muted-foreground hover:bg-muted/50 border-t border-border"
+              >
+                Mostrar quien ya no trabaja aquí
+              </button>
+            )}
+            {conBajas && bajas.length > 0 && (
+              <>
+                <p className="px-3 py-2 text-[11px] text-muted-foreground border-t border-border">
+                  Ya no trabajan aquí
+                </p>
+                {bajas.map((u) => (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => elegir(u)}
+                    className="w-full text-left px-3 py-2 flex items-center gap-2.5 hover:bg-muted/50 opacity-80"
+                  >
+                    <span className="w-2 h-2 rounded-full shrink-0 bg-muted-foreground/30" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-sm truncate">{u.nombre}</span>
+                      <span className="block text-[11px] text-muted-foreground truncate">Ya no trabaja aquí · {u.role}</span>
+                    </span>
+                  </button>
+                ))}
+              </>
             )}
           </div>
         </>

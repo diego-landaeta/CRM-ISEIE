@@ -119,7 +119,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
 
   return (
     <div className={`bg-card border border-border rounded-lg p-4 ${className}`}>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Users size={16} weight="duotone" className="text-blue-600" />
           {/* El titulo dice lo que de verdad se esta contando. */}
@@ -127,7 +127,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
             ? (from === to ? formatDate(from) : `${formatDate(from)} a ${formatDate(to)}`)
             : periodo === 'all' ? 'histórico' : periodo}
         </h3>
-        <span className="text-[11px] text-muted-foreground">{rows.length} {rows.length === 1 ? 'gestor' : 'gestores'}</span>
+        <span className="text-[11px] text-muted-foreground whitespace-nowrap">{rows.length} {rows.length === 1 ? 'gestor' : 'gestores'}</span>
       </div>
       {loading ? (
         <div className="space-y-2">

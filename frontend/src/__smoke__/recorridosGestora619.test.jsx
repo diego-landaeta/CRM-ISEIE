@@ -29,6 +29,8 @@ const { permisos, api, yo, ambito, enPruebas } = vi.hoisted(() => ({
 
 vi.mock('@/shared/api/client', () => ({
   default: { get: (...a) => api.get(...a), post: vi.fn(async () => ({ success: true })), patch: vi.fn(async () => ({ success: true })) },
+  // La ficha pregunta si el campus tiene Zadarma (gemela de CRM#137) y mira de quién es la sesión.
+  getAccessToken: () => null,
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: yo.current }) }));
 vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ambito.current }));

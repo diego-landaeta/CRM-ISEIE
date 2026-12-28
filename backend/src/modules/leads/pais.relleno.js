@@ -12,8 +12,11 @@
  * Las dos últimas cubren los que entraron por un webhook de Make cuyo mapeo no
  * tenía `landing_url` aunque el envío trajera la página.
  *
- * Qué toca: SOLO `leads.pais_origen` de los que no lo tienen, en los campus que
- * tienen tabla de países. Uno con país no se toca: por eso se puede pasar
+ * Si ninguna dirección da país, el que la persona puso en el formulario
+ * (`custom_fields`, fuente «formulario»), en CUALQUIER campus, tenga o no tabla
+ * de subdominios (15/12/2026).
+ *
+ * Qué toca: SOLO `leads.pais_origen` de los que no lo tienen. Uno con país no se toca: por eso se puede pasar
  * tantas veces como haga falta (también después de añadir un país nuevo a la
  * tabla de un campus). No rellena `landing_url` ni nada más.
  */
@@ -32,12 +35,12 @@ async function hayTabla(db, nombre) {
  * @returns resumen { campus, revisados, cambios, yaTenian, sinUrl, sinTabla, sinPais, porPais, porFuente, aplicado }
  */
 export async function rellenarPaisOrigen(db, { aplicar = false, campus = null } = {}) {
-  // Los campus con tabla de países.
+  // Todos los campus (o el pedido): con tabla de países se mira la dirección, y en
+  // todos, el país del formulario.
   const { rows: proyectos } = await db.query(
     `SELECT id, nombre, paises_por_subdominio AS mapa
        FROM projects
-      WHERE paises_por_subdominio <> '{}'::jsonb
-        AND ($1::int IS NULL OR id = $1::int)`,
+      WHERE ($1::int IS NULL OR id = $1::int)`,
     [campus]
   );
   const mapas = {};
@@ -45,13 +48,13 @@ export async function rellenarPaisOrigen(db, { aplicar = false, campus = null } 
     const mapa = normalizarMapa(p.mapa);
     if (Object.keys(mapa).length) mapas[p.id] = mapa;
   }
-  const ids = Object.keys(mapas).map(Number);
+  const ids = proyectos.map((p) => Number(p.id));
   const vacio = { campus: proyectos.map((p) => ({ id: Number(p.id), nombre: p.nombre })), revisados: 0, cambios: [], yaTenian: 0, sinUrl: 0, sinTabla: 0, sinPais: 0, porPais: {}, porFuente: {}, aplicado: false };
   if (!ids.length) return vacio;
 
   // Los prospectos sin país de esos campus, con las dos direcciones que guarda el CRM.
   const { rows: leads } = await db.query(
-    `SELECT l.id AS lead_id, l.project_id, l.pais_origen,
+    `SELECT l.id AS lead_id, l.project_id, l.pais_origen, l.custom_fields,
             NULLIF(l.landing_url, '') AS url_ficha,
             NULLIF(u.landing_url, '') AS url_origen
        FROM leads l
@@ -97,6 +100,7 @@ export async function rellenarPaisOrigen(db, { aplicar = false, campus = null } 
     lead_id: Number(l.lead_id),
     project_id: Number(l.project_id),
     pais_origen: l.pais_origen,
+    custom_fields: l.custom_fields,
     urls: [
       { url: l.url_ficha, fuente: 'ficha' },
       { url: l.url_origen, fuente: 'origen' },

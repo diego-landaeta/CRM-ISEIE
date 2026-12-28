@@ -5,7 +5,7 @@ import { activa as facturaAutomaticaActiva } from '../factura-automatica/factura
 import * as conversionModel from './conversion.model.js';
 import * as commissionModel from '../commissions/commission.model.js';
 import * as installmentsModel from './installments.model.js';
-import { avisoComisionPagada, avisoComisionPagadaAlApuntar } from './cobro-facturado.js';
+import { avisoComisionPagada, avisoComisionPagadaAlApuntar, negarSiLaVentaNoSeBorra } from './cobro-facturado.js';
 import * as seqModel from '../email-sequences/sequence.model.js';
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
@@ -81,9 +81,25 @@ async function validarFechaNoAnteriorAlLead(leadId, fechaConversion) {
     throw new AppError(
       `La fecha de la venta (${dia(venta)}) es anterior a la fecha de entrada del prospecto ` +
       `(${dia(alta)}). Revisa la fecha del pago. Si la correcta es la de la venta, ` +
-      `la que esta mal es la de entrada: avisa a soporte para que la corrijan.`,
+      `la que está mal es la de entrada: avisa a soporte para que la corrijan.`,
       400, 'FECHA_ANTERIOR_AL_LEAD'
     );
+  }
+}
+
+/**
+ * Con id del catálogo, el programa de la venta se llama como el catálogo (#160).
+ * El id manda sobre el texto, siempre: el texto es lo que alguien tecleó (o lo
+ * que ya había), el id es lo que se eligió de una lista. Se busca solo por el
+ * id: filtrando por campus, un producto de otro campus dejaba el texto malo.
+ */
+async function ponerNombreDelCatalogo(venta) {
+  if (!venta.producto_contratado_id) return;
+  try {
+    const { rows } = await query('SELECT nombre FROM products WHERE id = $1', [venta.producto_contratado_id]);
+    if (rows[0]?.nombre) venta.producto_contratado = rows[0].nombre;
+  } catch (err) {
+    logger.warn({ err: err.message }, 'nombre del producto por id fallo (no bloqueante)');
   }
 }
 
@@ -155,22 +171,10 @@ export async function create(data, userId, opciones = {}) {
     cuando el id ya viene puesto no se ejecuta: el texto se quedaba tal cual.
     Resultado, toda venta registrada desde el formulario guardaba al cliente
     como producto, y la lista de Ventas enseñaba «Pedro Sanchez» en la columna
-    de programa.
-
-    El id manda sobre el texto libre, siempre: el texto es lo que alguien
-    tecleo, el id es lo que eligio de una lista.
+    de programa. (`createSale` ya no manda al cliente; esto se queda para
+    quien llame con un id y otro texto.)
   */
-  if (data.producto_contratado_id) {
-    try {
-      const { rows } = await query(
-        `SELECT nombre FROM products WHERE id = $1 AND project_id = $2`,
-        [data.producto_contratado_id, data.project_id]
-      );
-      if (rows[0]?.nombre) data.producto_contratado = rows[0].nombre;
-    } catch (err) {
-      logger.warn({ err: err.message }, 'nombre del producto por id fallo (no bloqueante)');
-    }
-  }
+  await ponerNombreDelCatalogo(data);
 
   // EL MISMO ALUMNO YA TIENE ESTE PROGRAMA (CRM#898): 409 con la venta que
   // existe, para apuntar ahí el cobro en vez de crear otra.
@@ -357,7 +361,7 @@ function autoInvoiceDeSiempre(conversionId, userId = null, paymentInfo = null) {
 
 export async function getById(id) {
   const conversion = await conversionModel.findById(id);
-  if (!conversion) throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
+  if (!conversion) throw new AppError('Conversión no encontrada', 404, 'CONVERSION_NOT_FOUND');
   return conversion;
 }
 
@@ -375,12 +379,16 @@ export async function list(filters) {
 
 export async function update(id, fields) {
   const existing = await conversionModel.findById(id);
-  if (!existing) throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
+  if (!existing) throw new AppError('Conversión no encontrada', 404, 'CONVERSION_NOT_FOUND');
 
   // Si cambian importe_total, no puede ser menor a importe_pagado
   if (fields.importe_total !== undefined && fields.importe_total < Number(existing.importe_pagado)) {
     throw new AppError('importe_total no puede ser menor a importe_pagado', 400, 'INVALID_TOTAL');
   }
+
+  // «Atar» en Ventas sin formación manda solo el id: sin esto la venta quedaba
+  // atada al curso y con el texto de antes (#160).
+  await ponerNombreDelCatalogo(fields);
 
   const updated = await conversionModel.update(id, fields);
   if (!updated) throw new AppError('No se actualizo', 400, 'NO_FIELDS');
@@ -392,7 +400,7 @@ export async function addPayment(conversionId, data, { userId = null } = {}) {
   const { permitir_duplicado, ...pago } = data || {};
   const result = await conversionModel.addPayment(conversionId, pago,
     { allowDuplicate: !!permitir_duplicado, manual: true });
-  if (result.error === 'NOT_FOUND') throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
+  if (result.error === 'NOT_FOUND') throw new AppError('Conversión no encontrada', 404, 'CONVERSION_NOT_FOUND');
   if (result.error === 'OVERPAY') throw new AppError('El importe excede el pendiente', 400, 'OVERPAY');
   if (result.error === 'DUPLICATE') {
     const d = result.existing;
@@ -491,9 +499,17 @@ export async function movePayment(paymentId, destinoConversionId) {
 
 export async function remove(id, { reason, motivo, userId } = {}) {
   const existing = await conversionModel.findById(id);
-  if (!existing) throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
+  if (!existing) throw new AppError('Conversión no encontrada', 404, 'CONVERSION_NOT_FOUND');
 
-  // Antes de borrar, dejamos rastro en lead_interactions para auditoría.
+  // Con facturas sin anular o comisiones ya pagadas no se borra (CRM-ISEIE#862): se
+  // mira antes, para contestar pronto. Lo que manda es la comprobación del
+  // modelo, con la venta bloqueada; Moodle y Stripe van después de ella, dentro
+  // del borrado (revisión de Diego, 28/11).
+  await negarSiLaVentaNoSeBorra({ query }, id);
+  await conversionModel.deleteConversion(id);
+
+  // Rastro en lead_interactions para auditoría, cuando ya se ha borrado: un 409
+  // (o Stripe que no deja cancelar) no deja una nota de algo que no pasó.
   if (existing.lead_id && reason) {
     try {
       const { query } = await import('../../shared/config/db.js');
@@ -514,13 +530,8 @@ export async function remove(id, { reason, motivo, userId } = {}) {
     }
   }
 
-  // Cobro automático (309): si Stripe tenía cuotas programadas, se cancelan antes:
-  // borrada la venta, el CRM ya no sabría de ellas y Stripe las seguiría cobrando.
-  const { antesDeBorrarLaVenta } = await import('../links-pago/links-pago.cobro-auto.js');
-  await antesDeBorrarLaVenta(id);
-  await conversionModel.deleteConversion(id);
   await devolverEstadoSiNoQuedanVentas(existing.lead_id, userId);
-  return { message: 'Conversion eliminada', reason, motivo };
+  return { message: 'Conversión eliminada', reason, motivo };
 }
 
 /*

@@ -56,7 +56,7 @@ export async function list(req, res, next) {
 export async function getById(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const project = await model.findById(id);
     if (!project) throw new AppError('Proyecto no encontrado', 404, 'NOT_FOUND');
     // Un campus que no es suyo, como si no existiera (igual que la lista).
@@ -81,7 +81,7 @@ export async function create(req, res, next) {
 export async function update(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = updateProjectSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
     await exigirQuePuedaConfigurar(req, id, parsed.data);
@@ -110,7 +110,7 @@ export async function createSociedad(req, res, next) {
 export async function regenerateKey(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirQuePuedaConfigurar(req, id);
     const newKey = await model.regenerateWebhookKey(id);
     if (!newKey) throw new AppError('Proyecto no encontrado', 404, 'NOT_FOUND');

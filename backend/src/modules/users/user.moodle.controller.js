@@ -87,6 +87,7 @@ async function apuntar(req, accion, detalle) {
 /**
  * La cuenta enlazada en cada campus conectado, con su estado:
  *   enlazada · pendiente (su correo no es usuario del campus) · sin_cuenta (aún sin comprobar).
+ * Y en cuántos cursos da clase en él (#1394), con `sin_cursos` si es tutora y no da en ninguno.
  */
 async function panel(req, persona) {
   const { rows: filas } = await query(
@@ -95,6 +96,9 @@ async function panel(req, persona) {
        LEFT JOIN users u ON u.id = tc.admin_sitio_excepcion_por
       WHERE tc.tutor_id = $1`, [persona.id]);
   const deCampus = new Map(filas.map((f) => [Number(f.project_id), f]));
+  // «Sin cursos» (#1394) es de quien da clase: a quien solo tiene «Mi campus de administración»
+  // no le hace falta ningún curso como profesora.
+  const esTutora = await campusTutor.esTutor(persona.id);
   const campus = [];
   for (const c of (await campusTutor.campusDelTutor(persona.id)).filter((x) => x.campus_conectado)) {
     const f = deCampus.get(c.project_id);
@@ -125,6 +129,12 @@ async function panel(req, persona) {
       admin_sitio_excepcion: Boolean(f?.admin_sitio_excepcion_at),
       admin_sitio_excepcion_at: f?.admin_sitio_excepcion_at || null,
       admin_sitio_excepcion_por: f?.excepcion_por || null,
+      // #1394: en cuántos cursos da clase y si la cuenta está, pero sin ninguno. Solo de los
+      // campus que puede gestionar quien mira, como la cuenta y el error: de los demás, «solo
+      // se ve el estado» (QA ronda 1: la gestora de Norte veía los cursos de Sur).
+      cursos_tutora: gestionable && moodleUserId ? c.cursos_tutora : null,
+      cursos_matriculada: gestionable && moodleUserId ? c.cursos_matriculada : null,
+      sin_cursos: gestionable && esTutora && Boolean(moodleUserId) && c.sin_cursos,
     });
   }
   return { aplica: true, campus };

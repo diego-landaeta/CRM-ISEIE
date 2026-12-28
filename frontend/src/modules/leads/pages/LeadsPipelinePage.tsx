@@ -13,6 +13,7 @@ import ChannelBadge from '@/shared/components/ui/ChannelBadge';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import type { Lead, LeadStatus } from '@/shared/types';
 import { getInitials } from '../lib/leadFormat';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 
 const LeadDrawer = lazy(() => import('../components/LeadDrawer'));
 
@@ -144,7 +145,11 @@ function LeadCard({ lead, onClick, onDragStart, onDragEnd }: LeadCardProps) {
           {(lead.responsable_nombre || lead.gestor) && (
             <>
               <User size={10} weight="regular" />
-              <span className="truncate max-w-[60px]">{(lead.responsable_nombre || lead.gestor || '').split(' ')[0]}</span>
+              <NombreGestora
+                id={lead.responsable_id}
+                nombre={(lead.responsable_nombre || lead.gestor || '').split(' ')[0]}
+                className="truncate max-w-[60px]"
+              />
               <span className="text-muted-foreground/60">&bull;</span>
             </>
           )}

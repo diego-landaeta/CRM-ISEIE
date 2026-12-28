@@ -30,7 +30,12 @@ async function traerVenta(conversionId) {
   const { rows } = await query(
     `SELECT c.id, c.project_id, c.lead_id, c.importe_total, c.producto_contratado,
             COALESCE(c.vendedora_id, l.responsable_id) AS titular_id,
-            u.nombre AS titular_nombre
+            u.nombre AS titular_nombre,
+            -- De dónde sale la vendedora (CRM-ISEIE#951): fijada en la venta,
+            -- o heredada de quien lleva el prospecto AHORA MISMO (puede
+            -- haber cambiado desde que se cerró la venta).
+            (c.vendedora_id IS NOT NULL) AS de_la_venta,
+            u.active AS titular_activo
        FROM conversions c
        LEFT JOIN leads l ON l.id = c.lead_id
        LEFT JOIN users u ON u.id = COALESCE(c.vendedora_id, l.responsable_id)
@@ -74,6 +79,7 @@ export async function get(req, res, next) {
       `SELECT u.id, u.nombre, u.role
          FROM users u
         WHERE u.active = TRUE
+          AND NOT u.ya_no_trabaja_aqui
           AND u.role IN ('gestor', 'lider_equipo', 'admin', 'superadmin')
           AND EXISTS (SELECT 1 FROM user_projects up
                        WHERE up.user_id = u.id AND up.active = TRUE
@@ -94,7 +100,10 @@ export async function get(req, res, next) {
         importe_total: total,
         producto: venta.producto_contratado,
         titular: venta.titular_id
-          ? { user_id: venta.titular_id, nombre: venta.titular_nombre }
+          ? {
+              user_id: venta.titular_id, nombre: venta.titular_nombre,
+              de_la_venta: venta.de_la_venta, activo: venta.titular_activo,
+            }
           : null,
         compartida: partes.length > 1,
         partes: partes.map((p) => ({
@@ -149,7 +158,7 @@ export async function set(req, res, next) {
     // Todas trabajan en el proyecto de la venta.
     const { rows: validas } = await query(
       `SELECT u.id, u.nombre FROM users u
-        WHERE u.id = ANY($1::int[]) AND u.active = TRUE
+        WHERE u.id = ANY($1::int[]) AND u.active = TRUE AND NOT u.ya_no_trabaja_aqui
           AND EXISTS (SELECT 1 FROM user_projects up
                        WHERE up.user_id = u.id AND up.active = TRUE AND up.project_id = $2)`,
       [ids, venta.project_id]

@@ -58,6 +58,10 @@ export async function findAll({ active, role, projectId, page, limit, incluirTod
     // Los de colaboraciones no salen NUNCA por aqui, ni pidiendo role='gestor'
     // —que es justo como los pide quien busca una gestora—.
     conditions.push(`NOT COALESCE(u.gestor_colaboraciones, false)`);
+    // Igual: quien ya no trabaja aquí no sale por defecto en estos
+    // desplegables de filtro (CRM#1431/CRM-ISEIE#1022). Pantalla de
+    // Usuarios y nóminas lo piden con incluirTodos, como arriba.
+    conditions.push(`NOT u.ya_no_trabaja_aqui`);
   }
   if (role) {
     conditions.push(`u.role = $${paramIdx++}`);

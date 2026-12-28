@@ -209,7 +209,11 @@ export default function SalesPage() {
                   {/* Pulsar fuera lo cierra. Sin esto el menu se queda abierto
                       encima de la tabla y hay que volver al boton. */}
                   <div className="fixed inset-0 z-10" onClick={() => setMenuAbierto(false)} aria-hidden="true" />
-                  <div role="menu" className="absolute right-0 z-20 mt-1 w-72 overflow-hidden rounded-md border border-border bg-card shadow-lg">
+                                    {/* En movil el boton suele quedar pegado a la izquierda del
+                      todo: con right-0 el menu (w-72) se salía de la pantalla
+                      por la izquierda y cortaba el texto. Con left-0 se abre
+                      hacia la derecha del boton, donde sí hay sitio. */}
+                  <div role="menu" className="absolute left-0 sm:left-auto sm:right-0 z-20 mt-1 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-border bg-card shadow-lg">
                     <button
                       type="button" role="menuitem" onClick={() => abrirVenta('existing')}
                       className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-muted"

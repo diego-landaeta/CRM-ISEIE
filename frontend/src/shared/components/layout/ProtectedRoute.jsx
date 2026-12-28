@@ -21,7 +21,10 @@ const BYPASS = String(import.meta.env.VITE_DEV_BYPASS_AUTH || '').toLowerCase() 
 // servidor ya le deja `/api/tasks` (RUTAS_DEL_TUTOR en shared/utils/roles.js);
 // aquí faltaba y la entrada le devolvía a «Mi campus». Lo de dentro que no es
 // suyo (configurar el tablero) lo cierra el permiso (`rutaPermitida`).
-const RUTAS_DEL_TUTOR = ['/mis-cursos', '/consultas', '/tareas', '/products/pending', '/preferencias', '/perfil', '/set-password'];
+// /notificaciones: lo que le avisa la campana, entero (gemela de CRM#1420; Diego,
+// 08/12: «La tutora en Notificaciones: sí, que entre»; 14/12: también la redactora
+// y el colaborador, que tienen la misma campana). «Ver todas» les echaba fuera.
+const RUTAS_DEL_TUTOR = ['/mis-cursos', '/consultas', '/tareas', '/products/pending', '/notificaciones', '/preferencias', '/perfil', '/set-password'];
 
 function tutorPuede(pathname) {
   return RUTAS_DEL_TUTOR.some((p) => pathname === p || pathname.startsWith(p + '/'));
@@ -32,7 +35,7 @@ function tutorPuede(pathname) {
 // «Mi factura» (#202): su factura del mes, y nada más de Finanzas.
 // /meta-ads (26/10/2026): solo a quien se le da `meta_ads.view`; el servidor le
 // responde 403 si no lo tiene, y el menú no se la enseña.
-const RUTAS_DEL_COLABORADOR = ['/tareas', '/mi-factura', '/meta-ads', '/preferencias', '/perfil', '/set-password'];
+const RUTAS_DEL_COLABORADOR = ['/tareas', '/mi-factura', '/meta-ads', '/notificaciones', '/preferencias', '/perfil', '/set-password'];
 
 function colaboradorPuede(pathname) {
   return RUTAS_DEL_COLABORADOR.some((p) => pathname === p || pathname.startsWith(p + '/'));
@@ -42,7 +45,10 @@ function colaboradorPuede(pathname) {
 // un colaborador, y sus consultas y sus cursos, como un tutor. El corte de
 // verdad esta en el servidor (`RUTAS_DEL_TUTOR_REDACTOR`). Y los cursos que
 // tiene que desarrollar (gemela de CRM#843), como el tutor.
-const RUTAS_DEL_TUTOR_REDACTOR = ['/tareas', '/mi-factura', '/mis-cursos', '/consultas', '/products/pending', '/preferencias', '/perfil', '/set-password'];
+// Y «Subir al campus» (Diego, 11/12, gemela de CRM#1514): lo que hace, a los módulos de sus cursos en Moodle.
+// '/products/formaciones': solo si se le da el permiso a ella (Diego, 15/12); sin él,
+// la pantalla dice «No tienes acceso», como a cualquiera.
+const RUTAS_DEL_TUTOR_REDACTOR = ['/tareas', '/mi-factura', '/mis-cursos', '/consultas', '/products/pending', '/products/formaciones', '/moodle/subir', '/notificaciones', '/preferencias', '/perfil', '/set-password'];
 
 function redactorPuede(pathname) {
   return RUTAS_DEL_TUTOR_REDACTOR.some((p) => pathname === p || pathname.startsWith(p + '/'));

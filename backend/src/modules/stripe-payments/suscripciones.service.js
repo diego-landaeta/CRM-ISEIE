@@ -42,6 +42,7 @@ import * as integrationsModel from '../integrations/integrations.model.js';
 import * as P from '../../shared/services/email-plantilla.service.js';
 import { duenoDeLaCuenta } from './stripe-prestado.js';
 import { conPantalla } from '../../shared/config/modulosPantalla.js';
+import { textoAviso } from '../avisos-sistema/avisos.config.js';
 
 export const cierreActivo = (env = process.env) => conPantalla('SUSCRIPCION_CIERRE_ACTIVO', () => {
   const v = String(env.SUSCRIPCION_CIERRE_ACTIVO || '').toLowerCase();
@@ -331,7 +332,7 @@ export async function destinatarios(projectId, env = process.env) {
   const { rows } = await query(
     `SELECT aviso_emails FROM project_webhook_tokens WHERE project_id = $1 AND kind = 'matriculas'`, [projectId]);
   const admision = rows.flatMap((r) => r.aviso_emails || []);
-  const extra = String(env.SUSCRIPCION_AVISO_PARA || '').split(/[,;\s]+/);
+  const extra = String(textoAviso('SUSCRIPCION_AVISO_PARA', '', { env })).split(/[,;\s]+/);
   return limpiar([...admision, ...extra]);
 }
 

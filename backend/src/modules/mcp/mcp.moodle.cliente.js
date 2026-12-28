@@ -3,7 +3,7 @@ import { decrypt } from '../../shared/utils/crypto.js';
 import { logger } from '../../shared/utils/logger.js';
 import { marcarUso } from '../credentials/credentials.model.js';
 import { enteroEnv } from './mcp.config.js';
-import { conTurno, ErrorDeTurno } from '../../shared/services/moodle.limitador.js';
+import { conTurno, ErrorDeTurno, anotarBaseDelCampusLlena } from '../../shared/services/moodle.limitador.js';
 
 /**
  * El cliente de los Moodle de los campus (#335), SOLO LECTURA.
@@ -322,6 +322,8 @@ export async function llamarMoodle({ url, token }, funcion, params = {}, { signa
   }
 
   if (datos && typeof datos === 'object' && !Array.isArray(datos) && (datos.exception || datos.errorcode)) {
+    // Para «Ritmo de llamadas» (CRM-ISEIE#868): cuántas veces la base del campus no admitía más.
+    if (datos.errorcode === 'dbconnectionfailed') anotarBaseDelCampusLlena(url);
     throw errorDeExcepcion(datos, funcion, token);
   }
   return datos;

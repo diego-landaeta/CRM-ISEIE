@@ -105,3 +105,12 @@ export function useProjectContext() {
   if (!ctx) throw new Error('useProjectContext must be used within ProjectProvider');
   return ctx;
 }
+
+/**
+ * Lo mismo, pero sin proveedor devuelve null en vez de fallar: para piezas que
+ * también se pintan sueltas (las pruebas del panel de Diplomas, por ejemplo) y
+ * que solo usan el campus como valor por defecto.
+ */
+export function useProjectContextOpcional() {
+  return useContext(ProjectContext);
+}

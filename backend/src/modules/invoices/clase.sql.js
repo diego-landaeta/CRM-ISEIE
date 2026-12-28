@@ -14,6 +14,18 @@
             venta partida en varios papeles. Ni venta nueva ni cuota.
     suelta  no cuelga de ninguna venta
 */
+/*
+  EL ABONO DE UNA PROFORMA NO RESTA (21/12/2026, abono 1654 de la proforma 1645).
+
+  Donde las proformas no suman (son presupuestos), su abono tampoco puede
+  restar: restaria lo que nunca sumo. Pasaba con una proforma abonada y luego
+  vinculada a su venta: la venta salia con menos facturado que su factura de
+  verdad. `a` es el alias de la factura en la consulta. La serie fiscal no
+  cambia: el abono sigue siendo un documento con su numero.
+*/
+export const NO_ES_ABONO_DE_PROFORMA = (a = 'i') => `NOT (${a}.tipo = 'rectificativa' AND EXISTS (
+    SELECT 1 FROM invoices po WHERE po.id = ${a}.rectifica_id AND po.tipo = 'proforma'))`;
+
 export const CLASE_FACTURA = `CASE
   WHEN i.conversion_id IS NULL THEN 'suelta'
   WHEN i.payment_id IS NULL AND EXISTS (
@@ -21,6 +33,7 @@ export const CLASE_FACTURA = `CASE
      WHERE x.conversion_id = i.conversion_id
        AND x.id <> i.id
        AND x.tipo <> 'proforma' AND x.estado <> 'cancelada'
+       AND ${NO_ES_ABONO_DE_PROFORMA('x')}
        AND (x.fecha_emision < i.fecha_emision
             OR (x.fecha_emision = i.fecha_emision AND x.numero < i.numero))
   ) THEN 'parte'
@@ -50,9 +63,10 @@ END`;
 export const SOSPECHA_DUPLICADA = `(i.payment_id IS NULL AND i.estado = 'pagada' AND i.conversion_id IS NOT NULL
   AND (SELECT COALESCE(SUM(x.total), 0) FROM invoices x
         WHERE x.conversion_id = i.conversion_id
-          AND x.tipo <> 'proforma' AND x.estado <> 'cancelada')
+          AND x.tipo <> 'proforma' AND x.estado <> 'cancelada'
+          AND ${NO_ES_ABONO_DE_PROFORMA('x')})
     > (SELECT COALESCE(SUM(cp.importe), 0) FROM conversion_payments cp
         WHERE cp.conversion_id = i.conversion_id) + 0.5)`;
 
-/* Solo las facturas de verdad: ni proformas --son presupuestos-- ni anuladas. */
-export const FACTURA_REAL = `i.tipo <> 'proforma' AND i.estado <> 'cancelada'`;
+/* Solo las facturas de verdad: ni proformas --son presupuestos-- ni sus abonos, ni anuladas. */
+export const FACTURA_REAL = `i.tipo <> 'proforma' AND i.estado <> 'cancelada' AND ${NO_ES_ABONO_DE_PROFORMA('i')}`;

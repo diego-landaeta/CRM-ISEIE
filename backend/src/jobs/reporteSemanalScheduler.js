@@ -81,7 +81,9 @@ async function destinatarios(aviso = 'reporte_semanal', roles = ['admin', 'super
   const { rows } = await query(
     `SELECT u.id, u.nombre, u.email, u.role
        FROM users u
-      WHERE u.active AND u.email IS NOT NULL
+      WHERE u.active
+        AND NOT u.ya_no_trabaja_aqui
+        AND u.email IS NOT NULL
         AND u.role = ANY($1)
         AND NOT COALESCE(u.gestor_colaboraciones, false)
         AND NOT EXISTS (

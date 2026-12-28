@@ -37,7 +37,7 @@ async function ambitoDe(req) {
   // Un campus de pruebas solo sale si se ha ELEGIDO (migración 148): con `proyecto_id` o en
   // la ruta de un campus. La lista de todos (`/campus` sin nada), sin ellos.
   const elegido = (req.query?.proyecto_id != null && req.query.proyecto_id !== '') || req.params?.id != null;
-  const proyectos = (await mcpModel.proyectosDeLaPersona(user, { conPruebas: elegido })).filter((p) => p.tipo !== 'ia');
+  const proyectos = (await mcpModel.proyectosDeLaPersona(user, { conPruebas: elegido, pantalla: true })).filter((p) => p.tipo !== 'ia');
   // `conIntegraciones`: un campus conectado en Integraciones › Moodle cuenta como conectado
   // aquí también (Diego, 25/11: «entro y no me sale nada en el Moodle»). Claude, no.
   return { ...construirAmbito(user, proyectos), conIntegraciones: true };

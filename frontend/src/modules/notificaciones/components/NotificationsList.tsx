@@ -171,7 +171,7 @@ export default function NotificationsList() {
       ) : lista.length === 0 ? (
         <div className="p-8 text-center text-sm text-muted-foreground">No tienes notificaciones.</div>
       ) : (
-        <div className="max-h-[520px] overflow-y-auto divide-y divide-border">
+        <div className="divide-y divide-border">
           <Seccion
             titulo="Para hacer" ayuda="Piden que alguien actúe"
             avisos={hacer} alAbrir={abrir}

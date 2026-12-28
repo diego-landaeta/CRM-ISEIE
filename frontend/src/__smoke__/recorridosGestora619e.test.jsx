@@ -33,7 +33,7 @@ vi.mock('@/shared/api/client', () => ({
 // Convocatorias y Revisión de duplicados leen la cabecera de `useAuth`; las otras dos, de `useProjectContext`.
 // (Aquí Convocatorias va siempre con el campus de arriba: no hay vista de empresa que probar.)
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: yo.current, ...ambito.current }) }));
-vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ambito.current }));
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContextOpcional: () => null, useProjectContext: () => ambito.current }));
 vi.mock('@/shared/hooks/useAmbito', () => ({
   useIdsDelAmbito: () => ambito.current.projects.map((p) => p.id),
   useProyectosDelAmbito: () => ambito.current.projects,
@@ -189,8 +189,9 @@ describe('lo que faltaba de Comercial, en el modelo (#619, tanda G; gemela de CR
     expect(recorridosDeLaRuta('/leads/revision-duplicados')).toEqual(['revision-duplicados']);
     expect(recorridosDeLaRuta('/leads/duplicados')).toEqual(['buscar-duplicados']);
     expect(recorridosDeLaRuta('/matriculas')).toEqual(['solicitud-admision']);
-    // Certificaciones y Diplomas son de Certifex: no se les ofrece el del listado.
-    expect(recorridosDeLaRuta('/matriculas/diplomas')).toEqual([]);
+    // Certificaciones y Diplomas son de Certifex: no se les ofrece el del listado. Diplomas
+    // tiene el suyo desde la #954 (revisar el temario antes de emitir).
+    expect(recorridosDeLaRuta('/matriculas/diplomas')).toEqual(['diplomas']);
   });
 
   it('sin crear convocatorias no se explica «Nueva»; sin editar prospectos, no «Fusionar»', () => {

@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Bell, BellRinging, ArrowRight } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import client from '@/shared/api/client';
+import { AVISOS_LEIDOS } from '@/modules/notificaciones/api/avisos.api';
 import { cn } from '@/shared/lib/utils';
 
 function fmtRelative(date) {
@@ -117,7 +118,9 @@ export default function NotificationsBell({ collapsed = false, className = '' })
     }
     load();
     const interval = setInterval(load, 60000);
-    return () => { cancelled = true; clearInterval(interval); };
+    // Lo que se lee en Notificaciones baja el globo en el acto (#1420).
+    window.addEventListener(AVISOS_LEIDOS, load);
+    return () => { cancelled = true; clearInterval(interval); window.removeEventListener(AVISOS_LEIDOS, load); };
   }, [canSee, isAdminLike, activeProject?.id]);
 
   async function handleItemClick(item) {

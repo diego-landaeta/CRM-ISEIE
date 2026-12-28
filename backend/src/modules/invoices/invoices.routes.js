@@ -4,12 +4,13 @@ import { puede } from '../../shared/middleware/permissions.js';
 import { uploadImage } from '../../shared/middleware/upload.js';
 import * as ctrl from './invoices.controller.js';
 import { facturaDeSuCampus, campusDelCuerpo } from './invoices.acceso.js';
-import { ventaPorId, prospectoPorId } from '../conversions/conversion.acceso.js';
+import { ventaParaFacturas, prospectoPorId } from '../conversions/conversion.acceso.js';
 import { projectAccess } from '../../shared/middleware/projectAccess.js';
 
 // Guardas de alcance con NOMBRE: el inventario de permisos (#423) las reconoce por el nombre (ver TECNICOS).
 const prospectoDelParametro = (req, res, next) => prospectoPorId(req, res, next, req.params.leadId);
-const ventaDelParametro = (req, res, next) => ventaPorId(req, res, next, req.params.conversionId);
+// Leer las facturas de una venta: con el criterio de la lista de Facturas (16/12/2026).
+const ventaParaLeerFacturas = (req, res, next) => ventaParaFacturas(req, res, next, req.params.conversionId);
 
 const router = Router();
 
@@ -26,7 +27,7 @@ router.put('/facturacion-al-dia',     puede('facturas.cola'), projectAccess, ctr
 router.post('/cola/generar',          puede('facturas.cola'), campusDelCuerpo, ctrl.generarDeCola);
 // Los cobros de UNA venta que esperan en la cola: «Emitir ya la factura de este
 // cobro» al registrar la venta o el cobro (CRM#1043). La emisión es la de arriba.
-router.get('/cola/venta/:conversionId', puede('facturas.view'), ventaDelParametro, ctrl.cobrosDeVentaEnCola);
+router.get('/cola/venta/:conversionId', puede('facturas.view'), ventaParaLeerFacturas, ctrl.cobrosDeVentaEnCola);
 router.post('/cola/emitir-hasta',     puede('facturas.cola'), campusDelCuerpo, ctrl.emitirColaHasta);
 router.get('/',                       puede('facturas.view'), ctrl.list);
 router.get('/stats',                  puede('facturas.view'), ctrl.stats);
@@ -56,7 +57,7 @@ router.patch('/config',               puede('facturas.configurar'), ctrl.updateC
 router.get('/sequences',              puede('facturas.view'), ctrl.listSequences);
 router.post('/sequences',             puede('facturas.configurar'), ctrl.setSequence);
 router.get('/lead-fiscal/:leadId',    puede('facturas.view'), prospectoDelParametro, ctrl.leadFiscalData);
-router.get('/by-conversion/:conversionId', puede('facturas.view'), ventaDelParametro, ctrl.byConversion);
+router.get('/by-conversion/:conversionId', puede('facturas.view'), ventaParaLeerFacturas, ctrl.byConversion);
 router.get('/:id',                    puede('facturas.view'), facturaDeSuCampus, ctrl.getOne);
 router.post('/',                      puede('facturas.create'), campusDelCuerpo, ctrl.create);
 // Una factura EMITIDA no se borra ni se cambia (CRM#793): editar, corregir,

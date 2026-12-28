@@ -19,16 +19,21 @@ import { RECORRIDOS_GESTORA_D, type IdRecorridoGestoraD } from '@/shared/lib/rec
 import { RECORRIDOS_GESTORA_E, type IdRecorridoGestoraE } from '@/shared/lib/recorridosGestoraE';
 // Captación y publicidad (#619, tanda H: Email, Formularios, Widget web y Meta Ads), en su propio fichero.
 import { RECORRIDOS_GESTORA_F, type IdRecorridoGestoraF } from '@/shared/lib/recorridosGestoraF';
+// El bloque Académico (#619, tanda I: Productos, Cursos pendientes, WooCommerce, Árbol de categorías, Mis cursos y Sin tutor), en su propio fichero.
+import { RECORRIDOS_GESTORA_G, type IdRecorridoGestoraG } from '@/shared/lib/recorridosGestoraG';
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
 import { RECORRIDOS_CUENTA_MOODLE, type IdRecorridoCuentaMoodle } from '@/shared/lib/recorridosCuentaMoodle';
 // Impagos y suspensiones, la pantalla y la tarjeta de la ficha (CRM-ISEIE#1028, gemela de CRM#1439).
 import { RECORRIDOS_IMPAGOS, type IdRecorridoImpagos } from '@/shared/lib/recorridosImpagos';
+import { RECORRIDOS_SUBIR_CAMPUS, type IdRecorridoSubirCampus } from '@/shared/lib/recorridosSubirCampus';
 import { RECORRIDOS_APOSTILLAS, type IdRecorridoApostillas } from '@/shared/lib/recorridosApostillas';
 // Supervisión de tutores y la ficha de una formación (UX del 28/11, #885), en su propio fichero.
 import { RECORRIDOS_ACADEMICO, type IdRecorridoAcademico } from '@/shared/lib/recorridosAcademico';
 // Qué documento lleva cada cuota de la venta (CRM#1338, gemela CRM-ISEIE#952), en su propio fichero.
 import { RECORRIDOS_CUOTAS_Y_FACTURAS, type IdRecorridoCuotasYFacturas } from '@/shared/lib/recorridosCuotasYFacturas';
+// Diplomas: revisar el temario, aprobar y emitir (#954, gemela CRM#1340), en su propio fichero.
+import { RECORRIDOS_DIPLOMAS, type IdRecorridoDiplomas } from '@/shared/lib/recorridosDiplomas';
 
 /**
  * LOS RECORRIDOS DE STRIPE Y DE LOS COBROS (Diego, 18/11: «deben haber tutorial
@@ -91,12 +96,15 @@ export type IdRecorridoCobros =
   | IdRecorridoGestoraD
   | IdRecorridoGestoraE
   | IdRecorridoGestoraF
+  | IdRecorridoGestoraG
   | IdRecorridoLinks
   | IdRecorridoApostillas
   | IdRecorridoAcademico
   | IdRecorridoCuentaMoodle
   | IdRecorridoCuotasYFacturas
-  | IdRecorridoImpagos;
+  | IdRecorridoDiplomas
+  | IdRecorridoImpagos
+  | IdRecorridoSubirCampus;
 
 export interface RecorridoCobros {
   id: IdRecorridoCobros;
@@ -550,6 +558,8 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_GESTORA_E,
   // ─── 9 · Captación y publicidad (#619, tanda H): `recorridosGestoraF.ts` ───
   ...RECORRIDOS_GESTORA_F,
+  // ─── 9 · El bloque Académico (#619, tanda I): `recorridosGestoraG.ts` ───
+  ...RECORRIDOS_GESTORA_G,
 
   // ─── Links de pago y cuotas (CRM#1012): `recorridosLinksYCuotas.ts` ───
   ...RECORRIDOS_LINKS,
@@ -561,7 +571,11 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_CUENTA_MOODLE,
   // ─── Cuotas y facturas de la venta (CRM#1338 / CRM-ISEIE#952): `recorridosCuotasYFacturas.ts` ───
   ...RECORRIDOS_CUOTAS_Y_FACTURAS,
+  // ─── Diplomas: revisar el temario, aprobar y emitir (#954 / CRM#1340): `recorridosDiplomas.ts` ───
+  ...RECORRIDOS_DIPLOMAS,
   // ─── Impagos y suspensiones (CRM-ISEIE#1028): `recorridosImpagos.ts` ───
   ...RECORRIDOS_IMPAGOS,
+  // ─── 16 · Subir al campus, para las tutoras redactoras (Diego, 14/12): `recorridosSubirCampus.ts` ───
+  ...RECORRIDOS_SUBIR_CAMPUS,
 };
 
