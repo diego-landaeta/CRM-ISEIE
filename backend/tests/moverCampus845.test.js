@@ -8,10 +8,12 @@ import jwt from 'jsonwebtoken';
  *
  * Lo que se defiende:
  *   · mueve la venta, sus cuotas y la matrícula al campus nuevo, con su historial;
- *   · con una factura emitida y abonar_factura, se abona (anularEmitida) y no se toca la original;
+ *   · con facturas emitidas y abonar_facturas, se abonan (anularEmitida) y no se tocan las originales — puede haber más de una (venta a plazos), y se puede elegir cuáles;
  *   · sin motivo, 400, sin tocar nada;
  *   · un campus que no es del que pide, 403, sin abrir transacción;
  *   · ATOMICIDAD: un destino inválido rompe la transacción y el rollback deja todo como estaba;
+ *   · el prospecto se mueve con la venta, o se bloquea si tiene otra venta en origen;
+ *   · avisos de lo que no se mueve (links de pago, proformas, apostillas, reparto) y bloqueo si el cobro automático está encendido;
  *   · matriculas_moodle sin 'hecha': se mueve sola, sin tarea;
  *   · matriculas_moodle 'hecha': se crea una tarea, no se toca Moodle de verdad.
  *
@@ -54,38 +56,44 @@ async function persona(n, role, campusId) {
   return u;
 }
 
-/** Una venta con matrícula, cuotas y (opcional) factura y matricula_moodle, en ORIGEN. */
-async function ventaConMatricula({ clave, conFactura = false, moodleEstado = null }) {
-  const [l] = await q('INSERT INTO leads (project_id, nombre, email, responsable_id) VALUES ($1, $2, $3, $4) RETURNING id',
-    [ORIGEN, `${MARCA} Alumno ${clave}`, `${clave.toLowerCase()}@${MARCA.toLowerCase()}.test`, GESTORA.id]);
+/** Una venta con matrícula, cuotas y (opcional) facturas y matricula_moodle, en ORIGEN. Con `leadIdExistente`, cuelga de un prospecto ya creado (para probar varias ventas del mismo). */
+async function ventaConMatricula({ clave, conFactura = false, conFacturas = 0, moodleEstado = null, leadIdExistente = null }) {
+  let leadId = leadIdExistente;
+  if (!leadId) {
+    const [l] = await q('INSERT INTO leads (project_id, nombre, email, responsable_id) VALUES ($1, $2, $3, $4) RETURNING id',
+      [ORIGEN, `${MARCA} Alumno ${clave}`, `${clave.toLowerCase()}@${MARCA.toLowerCase()}.test`, GESTORA.id]);
+    leadId = l.id;
+  }
   const [c] = await q(
     `INSERT INTO conversions (lead_id, project_id, producto_contratado, producto_contratado_id, importe_total, importe_pagado, vendedora_id, fecha_conversion)
      VALUES ($1, $2, 'Curso de prueba', $3, 300, 100, $4, CURRENT_DATE - 10) RETURNING id`,
-    [l.id, ORIGEN, CURSO, GESTORA.id]);
+    [leadId, ORIGEN, CURSO, GESTORA.id]);
   await q(
     `INSERT INTO conversion_installments (conversion_id, numero, importe_previsto, fecha_vencimiento, fecha_cobro, importe_cobrado)
      VALUES ($1, 1, 100, CURRENT_DATE - 10, CURRENT_DATE - 10, 100), ($1, 2, 100, CURRENT_DATE + 20, NULL, NULL)`, [c.id]);
   const [m] = await q(
     `INSERT INTO matriculas (project_id, conversion_id, lead_id, nombre, email, estado, source)
      VALUES ($1, $2, $3, $4, $5, 'validada', 'manual') RETURNING id`,
-    [ORIGEN, c.id, l.id, `${MARCA} Alumno ${clave}`, `${clave.toLowerCase()}@${MARCA.toLowerCase()}.test`]);
-  let factura = null;
-  if (conFactura) {
+    [ORIGEN, c.id, leadId, `${MARCA} Alumno ${clave}`, `${clave.toLowerCase()}@${MARCA.toLowerCase()}.test`]);
+  const numFacturas = conFacturas || (conFactura ? 1 : 0);
+  const facturaIds = [];
+  for (let i = 0; i < numFacturas; i += 1) {
     const numeroSuelto = 910000000 + Math.floor(Math.random() * 90000000);
-    [factura] = await q(
+    const [factura] = await q(
       `INSERT INTO invoices (project_id, serie, ano, numero, codigo, cliente_nombre, cliente_nif, cliente_direccion, cliente_ciudad,
                              cliente_cp, cliente_pais, items, base_imponible, total, estado, tipo, conversion_id)
        VALUES ($1, 'A', 2026, $4, $2, 'Alumno', '—', 'Calle 1', 'Madrid', '28001', 'España', '[]'::jsonb, 300, 300, 'emitida', 'normal', $3)
-       RETURNING id`, [ORIGEN, `${MARCA}-${clave}`, c.id, numeroSuelto]);
+       RETURNING id`, [ORIGEN, `${MARCA}-${clave}-${i + 1}`, c.id, numeroSuelto]);
+    facturaIds.push(factura.id);
   }
   if (moodleEstado) {
     await q(
       `INSERT INTO matriculas_moodle (conversion_id, lead_id, project_id, estado, programada_para, cursos, moodle_user_id)
        VALUES ($1, $2, $3, $4, NOW(), $5::jsonb, $6)`,
-      [c.id, l.id, ORIGEN, moodleEstado, JSON.stringify([{ curso_moodle_id: 12, curso_nombre: 'Curso de prueba' }]),
+      [c.id, leadId, ORIGEN, moodleEstado, JSON.stringify([{ curso_moodle_id: 12, curso_nombre: 'Curso de prueba' }]),
         moodleEstado === 'hecha' ? 777 : null]);
   }
-  return { ventaId: c.id, matriculaId: m.id, leadId: l.id, facturaId: factura?.id || null };
+  return { ventaId: c.id, matriculaId: m.id, leadId, facturaId: facturaIds[0] || null, facturaIds };
 }
 
 beforeAll(async () => {
@@ -180,28 +188,131 @@ describe('atomicidad (lo que pide el issue): si algo falla, no se queda nada a m
   });
 });
 
-describe('factura emitida', () => {
-  it('con abonar_factura, se abona (queda anulada con su rectificativa) y no se toca la original de otra forma', async () => {
-    const { matriculaId, facturaId } = await ventaConMatricula({ clave: 'FACTURA', conFactura: true });
+describe('facturas emitidas', () => {
+  it('con abonar_facturas, se abona (queda anulada con su rectificativa) y no se toca la original de otra forma', async () => {
+    const { matriculaId, facturaId } = await ventaConMatricula({ clave: 'FACTURA', conFacturas: 1 });
     const r = await request.post(`/api/matriculas/${matriculaId}/mover-campus`).set(como(ADMIN))
-      .send({ campus_destino_id: DESTINO, motivo: 'Cambia de campus con factura', abonar_factura: true });
+      .send({ campus_destino_id: DESTINO, motivo: 'Cambia de campus con factura', abonar_facturas: [facturaId] });
     expect(r.status).toBe(200);
-    expect(r.body.data.abono).toBeTruthy();
-    expect(r.body.data.movimiento.abono_factura_id).toBe(r.body.data.abono.id);
+    expect(r.body.data.abonos).toHaveLength(1);
+    expect(r.body.data.abonos[0]).toMatchObject({ factura_id: facturaId });
+    expect(r.body.data.movimiento.abonos_resultado[0].factura_id).toBe(facturaId);
 
     const [f] = await q('SELECT estado, anulada_at, project_id FROM invoices WHERE id = $1', [facturaId]);
     expect(f.anulada_at).not.toBeNull();
     expect(f.project_id).toBe(ORIGEN); // la factura original NO cambia de campus ni de serie
   });
 
-  it('sin abonar_factura, la factura se queda igual (no se toca)', async () => {
-    const { matriculaId, facturaId } = await ventaConMatricula({ clave: 'SINABONO', conFactura: true });
+  it('sin abonar_facturas, las facturas se quedan igual (no se tocan)', async () => {
+    const { matriculaId, facturaId } = await ventaConMatricula({ clave: 'SINABONO', conFacturas: 1 });
     const r = await request.post(`/api/matriculas/${matriculaId}/mover-campus`).set(como(ADMIN))
       .send({ campus_destino_id: DESTINO, motivo: 'No tocar la factura' });
     expect(r.status).toBe(200);
-    expect(r.body.data.abono).toBeNull();
+    expect(r.body.data.abonos).toHaveLength(0);
     const [f] = await q('SELECT anulada_at FROM invoices WHERE id = $1', [facturaId]);
     expect(f.anulada_at).toBeNull();
+  });
+
+  it('con dos facturas emitidas (una venta a plazos), se pueden abonar las dos a la vez', async () => {
+    const { matriculaId, facturaIds } = await ventaConMatricula({ clave: 'DOSFACTURAS', conFacturas: 2 });
+    expect(facturaIds).toHaveLength(2);
+    const r = await request.post(`/api/matriculas/${matriculaId}/mover-campus`).set(como(ADMIN))
+      .send({ campus_destino_id: DESTINO, motivo: 'Abonar las dos facturas de la venta a plazos', abonar_facturas: facturaIds });
+    expect(r.status).toBe(200);
+    expect(r.body.data.abonos).toHaveLength(2);
+    expect(r.body.data.abonos.map((a) => a.factura_id).sort()).toEqual([...facturaIds].sort());
+
+    const facturas = await q('SELECT id, anulada_at FROM invoices WHERE id = ANY($1::int[])', [facturaIds]);
+    expect(facturas.every((f) => f.anulada_at !== null)).toBe(true);
+  });
+
+  it('con dos facturas emitidas, se puede elegir abonar solo una', async () => {
+    const { matriculaId, facturaIds } = await ventaConMatricula({ clave: 'ELIGEUNA', conFacturas: 2 });
+    const [laQueSeAbona, laQueNo] = facturaIds;
+    const r = await request.post(`/api/matriculas/${matriculaId}/mover-campus`).set(como(ADMIN))
+      .send({ campus_destino_id: DESTINO, motivo: 'Solo una de las dos', abonar_facturas: [laQueSeAbona] });
+    expect(r.status).toBe(200);
+    expect(r.body.data.abonos).toHaveLength(1);
+    expect(r.body.data.abonos[0].factura_id).toBe(laQueSeAbona);
+
+    const [abonada] = await q('SELECT anulada_at FROM invoices WHERE id = $1', [laQueSeAbona]);
+    expect(abonada.anulada_at).not.toBeNull();
+    const [sinTocar] = await q('SELECT anulada_at FROM invoices WHERE id = $1', [laQueNo]);
+    expect(sinTocar.anulada_at).toBeNull();
+  });
+});
+
+describe('el prospecto se mueve con la venta (CRM-ISEIE#845, punto de Diego)', () => {
+  it('mueve también el lead al campus nuevo', async () => {
+    const { matriculaId, leadId } = await ventaConMatricula({ clave: 'LEADMUEVE' });
+    const r = await request.post(`/api/matriculas/${matriculaId}/mover-campus`).set(como(ADMIN))
+      .send({ campus_destino_id: DESTINO, motivo: 'Se mueve con su prospecto' });
+    expect(r.status).toBe(200);
+    const [lead] = await q('SELECT project_id FROM leads WHERE id = $1', [leadId]);
+    expect(lead.project_id).toBe(DESTINO);
+  });
+
+  it('si el prospecto tiene otra venta en el campus de origen, se bloquea (409) y no mueve nada', async () => {
+    const { matriculaId: m1, ventaId: v1, leadId } = await ventaConMatricula({ clave: 'DOSVENTAS1' });
+    const { ventaId: v2 } = await ventaConMatricula({ clave: 'DOSVENTAS2', leadIdExistente: leadId });
+    const r = await request.post(`/api/matriculas/${m1}/mover-campus`).set(como(ADMIN))
+      .send({ campus_destino_id: DESTINO, motivo: 'Intentar mover una de las dos' });
+    expect(r.status).toBe(409);
+
+    const [lead] = await q('SELECT project_id FROM leads WHERE id = $1', [leadId]);
+    expect(lead.project_id).toBe(ORIGEN); // nada se movió, ni siquiera el lead
+    const [c1] = await q('SELECT project_id FROM conversions WHERE id = $1', [v1]);
+    expect(c1.project_id).toBe(ORIGEN);
+    const [m1row] = await q('SELECT project_id FROM matriculas WHERE id = $1', [m1]);
+    expect(m1row.project_id).toBe(ORIGEN);
+    const [c2] = await q('SELECT project_id FROM conversions WHERE id = $1', [v2]);
+    expect(c2.project_id).toBe(ORIGEN); // la otra venta, intacta
+  });
+});
+
+describe('avisos de lo que no se mueve (CRM-ISEIE#845, punto 3 de Diego)', () => {
+  it('la vista previa avisa de los links de pago, proformas, apostillas y el reparto', async () => {
+    const { matriculaId, ventaId, leadId } = await ventaConMatricula({ clave: 'AVISOS' });
+    await q(
+      `INSERT INTO payment_links (project_id, lead_id, conversion_id, importe, estado)
+       VALUES ($1, $2, $3, 150, 'abierto')`, [ORIGEN, leadId, ventaId]);
+    await q(
+      `INSERT INTO invoices (project_id, serie, ano, numero, codigo, cliente_nombre, cliente_nif, cliente_direccion, cliente_ciudad,
+                             cliente_cp, cliente_pais, items, base_imponible, total, estado, tipo, conversion_id)
+       VALUES ($1, 'A', 2026, $2, $3, 'Alumno', '—', 'Calle 1', 'Madrid', '28001', 'España', '[]'::jsonb, 300, 300, 'emitida', 'proforma', $4)`,
+      [ORIGEN, 920000001 + Math.floor(Math.random() * 90000), `${MARCA}-PROFORMA`, ventaId]);
+    await q(
+      `INSERT INTO apostillas (project_id, lead_id, conversion_id, estado) VALUES ($1, $2, $3, 'en_tramite')`,
+      [ORIGEN, leadId, ventaId]);
+    await q(
+      `INSERT INTO conversion_vendedoras (conversion_id, user_id, porcentaje) VALUES ($1, $2, 100)`,
+      [ventaId, GESTORA.id]);
+
+    const r = await request.get(`/api/matriculas/${matriculaId}/mover-campus/vista-previa`).set(como(ADMIN));
+    expect(r.status).toBe(200);
+    expect(r.body.data.avisos.links_pago_vivos).toMatchObject({ n: 1, importe: 150 });
+    expect(r.body.data.avisos.proformas_pendientes).toBe(1);
+    expect(r.body.data.avisos.apostillas_en_curso).toBe(1);
+    expect(r.body.data.avisos.reparto).toHaveLength(1);
+    expect(r.body.data.avisos.reparto[0]).toMatchObject({ nombre: `${MARCA} GESTORA` });
+    expect(r.body.data.avisos.cobro_automatico_activo).toBe(false);
+  });
+
+  it('con el cobro automático encendido, se bloquea el mover (409) y no mueve nada', async () => {
+    const { matriculaId, ventaId } = await ventaConMatricula({ clave: 'COBROAUTO' });
+    await q(
+      `INSERT INTO conversion_cobro_auto (conversion_id, project_id, activo, activado_el) VALUES ($1, $2, true, NOW())`,
+      [ventaId, ORIGEN]);
+
+    const prev = await request.get(`/api/matriculas/${matriculaId}/mover-campus/vista-previa`).set(como(ADMIN));
+    expect(prev.body.data.avisos.cobro_automatico_activo).toBe(true);
+
+    const r = await request.post(`/api/matriculas/${matriculaId}/mover-campus`).set(como(ADMIN))
+      .send({ campus_destino_id: DESTINO, motivo: 'Intentar mover con el cobro automático encendido' });
+    expect(r.status).toBe(409);
+
+    const [c] = await q('SELECT project_id FROM conversions WHERE id = $1', [ventaId]);
+    expect(c.project_id).toBe(ORIGEN);
   });
 });
 

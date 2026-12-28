@@ -41,9 +41,10 @@ CREATE TABLE IF NOT EXISTS matriculas_movimientos_campus (
   campus_origen_id   INTEGER     NOT NULL REFERENCES projects(id),
   campus_destino_id  INTEGER     NOT NULL REFERENCES projects(id),
   motivo             TEXT        NOT NULL,
-  -- El abono de la factura que había emitida en origen, si lo hubo (NULL: no
-  -- había factura emitida, o no se pidió abonarla en este movimiento).
-  abono_factura_id   INTEGER     REFERENCES invoices(id) ON DELETE SET NULL,
+  -- El abono de cada factura emitida en origen que se pidió abonar en este
+  -- movimiento (puede haber más de una: venta a plazos). Array de
+  -- { factura_id, abono_id, error? }. Vacío: no se pidió abonar ninguna.
+  abonos_resultado   JSONB       NOT NULL DEFAULT '[]'::jsonb,
   -- Qué pasó con Moodle: { accion: 'sin_moodle' | 'movida_sola' | 'tarea' | 'error', tarea_id?, error? }.
   moodle_resultado   JSONB,
   user_id            INTEGER     REFERENCES users(id) ON DELETE SET NULL,

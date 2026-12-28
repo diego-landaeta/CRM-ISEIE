@@ -11,12 +11,27 @@ import { logger } from '../../shared/utils/logger.js';
   Hoy lo hacía soporte por SSH, con copia previa y sin rastro en el CRM.
 
   LO QUE VA EN LA TRANSACCIÓN (todo o nada): conversions.project_id,
-  matriculas.project_id y la fila del historial. Las cuotas
+  matriculas.project_id, leads.project_id y la fila del historial. Las cuotas
   (conversion_installments) no tienen su propio project_id: cuelgan de
   conversion_id y se mueven solas.
 
-  LO QUE VA DESPUÉS, FUERA de la transacción, y por qué: el abono de una
-  factura emitida (si la hay) y Moodle son llamadas que ya tienen su propia
+  EL PROSPECTO SE MUEVE CON LA VENTA, SIEMPRE: hoy una venta y su lead
+  comparten project_id; mover solo la venta lo dejaría huérfano en el campus
+  de origen, invisible para el equipo de destino. Si el prospecto tiene OTRAS
+  ventas en el campus de origen, moverlo las dejaría descuadradas (su
+  project_id ya no sería el de su lead): se bloquea el movimiento entero
+  antes de tocar nada (LEAD_CON_OTRAS_VENTAS_EN_ORIGEN), no se mueve a medias.
+
+  LO QUE CUELGA DE LA VENTA Y NO SE MUEVE, SOLO SE AVISA: links de pago sin
+  pagar, proformas pendientes, apostillas en curso y el reparto entre
+  vendedoras — se quedan con su project_id de origen (igual que una factura
+  emitida), la ficha de destino no los «hereda» solo por mover la venta. El
+  cobro automático de cuotas es la excepción: si está encendido, BLOQUEA el
+  movimiento entero (COBRO_AUTOMATICO_ACTIVO) hasta que se pare a mano en los
+  links de pago — mover-campus no lo apaga por su cuenta.
+
+  LO QUE VA DESPUÉS, FUERA de la transacción, y por qué: el abono de las
+  facturas emitidas que se pidan (puede haber más de una) y Moodle son llamadas que ya tienen su propia
   atomicidad (anularEmitida abre su propia transacción) o no son de base de
   datos (Moodle es HTTP). Si cualquiera de las dos falla, el movimiento
   principal YA ESTÁ HECHO Y CONFIRMADO: no se deshace. Es la misma filosofía
@@ -32,15 +47,15 @@ import { logger } from '../../shared/utils/logger.js';
   puede mover sola la fila al campus nuevo, sin pedir confirmación aparte.
 */
 
-async function facturaEmitidaDeLaVenta(conversionId) {
+async function facturasEmitidasDeLaVenta(conversionId) {
   const { rows } = await query(
     `SELECT id, codigo, tipo, estado, numero, anulada_at, total
        FROM invoices
       WHERE conversion_id = $1 AND tipo <> 'rectificativa' AND anulada_at IS NULL AND estado <> 'cancelada'
-      ORDER BY id DESC`,
+      ORDER BY id ASC`,
     [conversionId]
   );
-  return rows.find((f) => esFacturaEmitida(f)) || null;
+  return rows.filter((f) => esFacturaEmitida(f));
 }
 
 async function matriculaMoodleVigente(conversionId) {
@@ -52,18 +67,58 @@ async function matriculaMoodleVigente(conversionId) {
   return m || null;
 }
 
+const SIN_TABLA_COBRO_AUTO = '42P01';
+
+/** Lo que cuelga de la venta y que «Mover a otro campus» NO mueve: solo se avisa (CRM-ISEIE#845, punto 3 de Diego). */
+async function avisosDeLaVenta(conversionId) {
+  const { rows: [lp] } = await query(
+    `SELECT COUNT(*)::int AS n, COALESCE(SUM(importe), 0) AS importe
+       FROM payment_links WHERE conversion_id = $1 AND estado IN ('creado', 'abierto')`,
+    [conversionId]);
+  const { rows: [pf] } = await query(
+    `SELECT COUNT(*)::int AS n FROM invoices
+      WHERE conversion_id = $1 AND tipo = 'proforma' AND estado <> 'cancelada'`,
+    [conversionId]);
+  let apostillasEnCurso = 0;
+  try {
+    const { rows: [ap] } = await query(
+      `SELECT COUNT(*)::int AS n FROM apostillas WHERE conversion_id = $1 AND estado NOT IN ('entregada', 'cancelada')`,
+      [conversionId]);
+    apostillasEnCurso = ap.n;
+  } catch (err) { if (err?.code !== SIN_TABLA_COBRO_AUTO) throw err; }
+  const { rows: reparto } = await query(
+    `SELECT u.id, u.nombre, cv.porcentaje FROM conversion_vendedoras cv
+       JOIN users u ON u.id = cv.user_id WHERE cv.conversion_id = $1 ORDER BY cv.porcentaje DESC`,
+    [conversionId]);
+  let cobroAutomaticoActivo = false;
+  try {
+    const { rows: [ca] } = await query('SELECT activo FROM conversion_cobro_auto WHERE conversion_id = $1', [conversionId]);
+    cobroAutomaticoActivo = Boolean(ca?.activo);
+  } catch (err) { if (err?.code !== SIN_TABLA_COBRO_AUTO) throw err; }
+  return {
+    links_pago_vivos: { n: lp.n, importe: Number(lp.importe) },
+    proformas_pendientes: pf.n,
+    apostillas_en_curso: apostillasEnCurso,
+    reparto: reparto.map((r) => ({ id: r.id, nombre: r.nombre, porcentaje: Number(r.porcentaje) })),
+    cobro_automatico_activo: cobroAutomaticoActivo,
+  };
+}
+
 /** Vista previa (GET), sin tocar nada: lo mismo que se verá al confirmar. */
 export async function vistaPrevia({ matriculaId, campusPermitidos = null }) {
   const { rows: [m] } = await query(
-    `SELECT m.id, m.project_id, m.conversion_id, m.nombre, p.nombre AS campus_nombre
+    `SELECT m.id, m.project_id, m.conversion_id, m.lead_id, m.nombre, p.nombre AS campus_nombre
        FROM matriculas m LEFT JOIN projects p ON p.id = m.project_id
       WHERE m.id = $1`, [matriculaId]);
   if (!m) throw new AppError('Matrícula no encontrada', 404, 'NOT_FOUND');
 
   let venta = null;
   let cuotas = { total: 0, pendientes: 0 };
-  let factura = null;
+  let facturas = [];
   let moodle = null;
+  let lead = null;
+  let otrasVentasEnOrigen = 0;
+  let avisos = { links_pago_vivos: { n: 0, importe: 0 }, proformas_pendientes: 0, apostillas_en_curso: 0, reparto: [], cobro_automatico_activo: false };
 
   if (m.conversion_id) {
     const { rows: [c] } = await query(
@@ -73,10 +128,20 @@ export async function vistaPrevia({ matriculaId, campusPermitidos = null }) {
       `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE fecha_cobro IS NULL)::int AS pendientes
          FROM conversion_installments WHERE conversion_id = $1`, [m.conversion_id]);
     cuotas = { total: cu.total, pendientes: cu.pendientes };
-    const f = await facturaEmitidaDeLaVenta(m.conversion_id);
-    factura = f ? { id: f.id, codigo: f.codigo, total: Number(f.total) } : null;
+    const fs = await facturasEmitidasDeLaVenta(m.conversion_id);
+    facturas = fs.map((f) => ({ id: f.id, codigo: f.codigo, total: Number(f.total) }));
     const mm = await matriculaMoodleVigente(m.conversion_id);
     moodle = mm ? { ya_matriculado: mm.estado === 'hecha', cursos: mm.cursos || [] } : null;
+    avisos = await avisosDeLaVenta(m.conversion_id);
+  }
+
+  if (m.lead_id) {
+    const { rows: [l] } = await query(`SELECT id, nombre FROM leads WHERE id = $1`, [m.lead_id]);
+    lead = l || null;
+    const { rows: [ov] } = await query(
+      `SELECT COUNT(*)::int AS n FROM conversions WHERE lead_id = $1 AND project_id = $2 AND id <> $3`,
+      [m.lead_id, m.project_id, m.conversion_id || 0]);
+    otrasVentasEnOrigen = ov.n;
   }
 
   const { rows: campusDestino } = campusPermitidos
@@ -90,8 +155,11 @@ export async function vistaPrevia({ matriculaId, campusPermitidos = null }) {
     campus_destino_posibles: campusDestino,
     venta,
     cuotas,
-    factura_emitida: factura,
+    facturas_emitidas: facturas,
     moodle,
+    lead,
+    otras_ventas_del_prospecto_en_origen: otrasVentasEnOrigen,
+    avisos,
   };
 }
 
@@ -131,7 +199,7 @@ async function resolverMoodle({ conversionId, campusDestinoId, matricula, userId
  * `campusPermitidos`: null = ve todo el CRM (superadmin/soporte); si no, la
  * lista de sus campus — el destino tiene que estar en ella.
  */
-export async function mover({ matriculaId, campusDestinoId, motivo, userId, campusPermitidos = null, abonarFactura = false }) {
+export async function mover({ matriculaId, campusDestinoId, motivo, userId, campusPermitidos = null, abonarFacturaIds = [] }) {
   if (campusPermitidos && !campusPermitidos.map(Number).includes(Number(campusDestinoId))) {
     throw new AppError('No tienes acceso a ese campus', 403, 'FORBIDDEN');
   }
@@ -141,13 +209,37 @@ export async function mover({ matriculaId, campusDestinoId, motivo, userId, camp
   try {
     await client.query('BEGIN');
     const { rows: [m] } = await client.query(
-      `SELECT id, project_id, conversion_id, nombre FROM matriculas WHERE id = $1 FOR UPDATE`, [matriculaId]);
+      `SELECT id, project_id, conversion_id, lead_id, nombre FROM matriculas WHERE id = $1 FOR UPDATE`, [matriculaId]);
     if (!m) throw new AppError('Matrícula no encontrada', 404, 'NOT_FOUND');
     if (Number(m.project_id) === Number(campusDestinoId)) {
       throw new AppError('Esa matrícula ya está en ese campus', 400, 'MISMO_CAMPUS');
     }
     campusOrigenId = m.project_id;
     conversionId = m.conversion_id;
+
+    if (m.lead_id) {
+      const { rows: [ov] } = await client.query(
+        `SELECT COUNT(*)::int AS n FROM conversions WHERE lead_id = $1 AND project_id = $2 AND id <> $3`,
+        [m.lead_id, campusOrigenId, conversionId || 0]);
+      if (ov.n > 0) {
+        throw new AppError(
+          `El prospecto tiene ${ov.n} otra${ov.n === 1 ? '' : 's'} venta${ov.n === 1 ? '' : 's'} en el campus de origen: muévelas también (o esta no), para no dejarlo descuadrado entre dos campus.`,
+          409, 'LEAD_CON_OTRAS_VENTAS_EN_ORIGEN');
+      }
+    }
+
+    if (conversionId) {
+      let cobroAutomaticoActivo = false;
+      try {
+        const { rows: [ca] } = await client.query('SELECT activo FROM conversion_cobro_auto WHERE conversion_id = $1', [conversionId]);
+        cobroAutomaticoActivo = Boolean(ca?.activo);
+      } catch (err) { if (err?.code !== SIN_TABLA_COBRO_AUTO) throw err; }
+      if (cobroAutomaticoActivo) {
+        throw new AppError(
+          'Esta venta tiene el cobro automático de cuotas encendido: párelo primero (en los links de pago) y vuelve a intentar mover.',
+          409, 'COBRO_AUTOMATICO_ACTIVO');
+      }
+    }
 
     if (conversionId) {
       const { rowCount } = await client.query(
@@ -159,6 +251,10 @@ export async function mover({ matriculaId, campusDestinoId, motivo, userId, camp
       `UPDATE matriculas SET project_id = $2, updated_at = NOW() WHERE id = $1 RETURNING *`,
       [matriculaId, campusDestinoId]);
     matricula = matriculaMovida;
+
+    if (m.lead_id) {
+      await client.query(`UPDATE leads SET project_id = $2, updated_at = NOW() WHERE id = $1`, [m.lead_id, campusDestinoId]);
+    }
 
     const { rows: [mov] } = await client.query(
       `INSERT INTO matriculas_movimientos_campus (matricula_id, conversion_id, campus_origen_id, campus_destino_id, motivo, user_id)
@@ -175,19 +271,22 @@ export async function mover({ matriculaId, campusDestinoId, motivo, userId, camp
   }
 
   // Desde aquí el movimiento YA ESTÁ confirmado. Lo que sigue es secundario.
-  let abono = null;
+  const abonosResultado = [];
   let moodleResultado = { accion: 'sin_moodle' };
 
   if (conversionId) {
-    if (abonarFactura) {
-      const factura = await facturaEmitidaDeLaVenta(conversionId);
-      if (factura) {
+    if (abonarFacturaIds.length) {
+      // Solo las que de verdad siguen emitidas en esta venta: una id obsoleta
+      // (ya anulada, de otra venta) se ignora, no rompe el movimiento.
+      const emitidas = await facturasEmitidasDeLaVenta(conversionId);
+      const aAbonar = emitidas.filter((f) => abonarFacturaIds.map(Number).includes(f.id));
+      for (const factura of aAbonar) {
         try {
           const r = await anularEmitida(factura.id, { motivo: `Movida de campus: ${motivo}`, userId });
-          abono = r.abono || null;
+          abonosResultado.push({ factura_id: factura.id, abono_id: r.abono?.id || null });
         } catch (err) {
           logger.error({ err: err.message, facturaId: factura.id }, 'mover-campus: no se pudo abonar la factura');
-          abono = { error: err.message };
+          abonosResultado.push({ factura_id: factura.id, abono_id: null, error: err.message });
         }
       }
     }
@@ -200,14 +299,14 @@ export async function mover({ matriculaId, campusDestinoId, motivo, userId, camp
     }
 
     await query(
-      `UPDATE matriculas_movimientos_campus SET abono_factura_id = $2, moodle_resultado = $3::jsonb WHERE id = $1`,
-      [movimiento.id, abono?.id || null, JSON.stringify(moodleResultado)]);
+      `UPDATE matriculas_movimientos_campus SET abonos_resultado = $2::jsonb, moodle_resultado = $3::jsonb WHERE id = $1`,
+      [movimiento.id, JSON.stringify(abonosResultado), JSON.stringify(moodleResultado)]);
   }
 
   return {
     matricula,
-    movimiento: { ...movimiento, abono_factura_id: abono?.id || null, moodle_resultado: moodleResultado },
-    abono,
+    movimiento: { ...movimiento, abonos_resultado: abonosResultado, moodle_resultado: moodleResultado },
+    abonos: abonosResultado,
   };
 }
 
@@ -215,7 +314,7 @@ export async function mover({ matriculaId, campusDestinoId, motivo, userId, camp
 export async function historialDeMovimientos({ matriculaId = null, conversionId = null }) {
   const where = matriculaId ? 'mv.matricula_id = $1' : 'mv.conversion_id = $1';
   const { rows } = await query(
-    `SELECT mv.id, mv.matricula_id, mv.conversion_id, mv.motivo, mv.abono_factura_id, mv.moodle_resultado, mv.created_at,
+    `SELECT mv.id, mv.matricula_id, mv.conversion_id, mv.motivo, mv.abonos_resultado, mv.moodle_resultado, mv.created_at,
             po.nombre AS campus_origen_nombre, pd.nombre AS campus_destino_nombre, u.nombre AS usuario
        FROM matriculas_movimientos_campus mv
        LEFT JOIN projects po ON po.id = mv.campus_origen_id

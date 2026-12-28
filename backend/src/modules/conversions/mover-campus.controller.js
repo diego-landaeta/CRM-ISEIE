@@ -40,7 +40,7 @@ export async function mover(req, res, next) {
       matriculaId: m.id,
       campusDestinoId: parsed.data.campus_destino_id,
       motivo: parsed.data.motivo,
-      abonarFactura: parsed.data.abonar_factura,
+      abonarFacturaIds: parsed.data.abonar_facturas,
       userId: req.user?.userId ?? null,
       campusPermitidos,
     });
