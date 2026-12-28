@@ -10,4 +10,6 @@
 
 ALTER TABLE matriculas
   ADD COLUMN IF NOT EXISTS contrato_url TEXT,
-  ADD COLUMN IF NOT EXISTS contrato_key TEXT;
+  ADD COLUMN IF NOT EXISTS contrato_key TEXT,
+  -- Con qué se monta el contrato al abrirlo (plantilla, fecha y datos). Con esto no hay archivo.
+  ADD COLUMN IF NOT EXISTS contrato_generado JSONB;
