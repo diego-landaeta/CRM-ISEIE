@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Funnel, CaretDown, X } from '@phosphor-icons/react';
+import { ArrowClockwise, Funnel, CaretDown, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { ESTADO_LABEL } from '../lib/estados';
 
 /**
@@ -9,7 +9,8 @@ import { ESTADO_LABEL } from '../lib/estados';
  *
  * Como en Prospectos: un botón «Filtros» con el número de filtros puestos, que
  * abre un panel con todo dentro, y al lado las píldoras de lo que está puesto,
- * cada una con su ✕. El buscador va arriba, en la BarraFiltros de la página.
+ * cada una con su ✕. Todo en una sola fila, con el buscador delante y «Actualizar»
+ * detrás: en el móvil eran tres y había que bajar para ver la primera solicitud (CRM#1685).
  *
  * Las fechas son dos casillas de fecha y no el DateRangeFilter de Prospectos:
  * aquel calcula «hoy» con toISOString (UTC) y en España, de madrugada, «Hoy»
@@ -29,6 +30,12 @@ export interface Filtros {
 export const SIN_FILTROS: Filtros = { estado: '', curso: '', campusId: '', desde: '', hasta: '' };
 
 interface Props {
+  busqueda: string;
+  onBusqueda: (texto: string) => void;
+  /** Quita la búsqueda y los filtros. */
+  onLimpiar: () => void;
+  onActualizar: () => void;
+  actualizando: boolean;
   filtros: Filtros;
   onCambio: (f: Filtros) => void;
   /** Los cursos que hay en el ámbito (los manda el servidor). */
@@ -45,7 +52,7 @@ const CAMPO = 'w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-
 /** «2026-10-01» → «01/10/2026», para las píldoras. */
 const dia = (s: string) => (s ? s.split('-').reverse().join('/') : '');
 
-export default function MatriculasFiltros({ filtros, onCambio, cursos, campus }: Props) {
+export default function MatriculasFiltros({ busqueda, onBusqueda, onLimpiar, onActualizar, actualizando, filtros, onCambio, cursos, campus }: Props) {
   const [abierto, setAbierto] = useState(false);
   const anclaRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -96,8 +103,16 @@ export default function MatriculasFiltros({ filtros, onCambio, cursos, campus }:
   }
 
   return (
-    <div className="contents">
-      <div ref={anclaRef} className="flex-none">
+    <div className="space-y-2">
+    <div className="flex items-center gap-2">
+      <label className="relative min-w-0 flex-1 sm:max-w-md">
+        <span className="sr-only">Buscar por nombre, email, DNI o ID de ficha</span>
+        <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        {/* Sin el autocompletado: Edge ofrecía aquí el correo de quien usa el CRM, porque el texto dice «email». */}
+        <input autoComplete="off" value={busqueda} onChange={(e) => onBusqueda(e.target.value)} placeholder="Buscar por nombre, email, DNI o ID de ficha"
+          className="h-8 w-full truncate rounded-[7px] border border-border bg-card pl-8 pr-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20" />
+      </label>
+      <div ref={anclaRef} className="shrink-0">
         <button
           type="button"
           onClick={() => setAbierto(!abierto)}
@@ -109,13 +124,18 @@ export default function MatriculasFiltros({ filtros, onCambio, cursos, campus }:
           <Funnel size={14} weight={pildoras.length > 0 ? 'fill' : 'bold'} />
           Filtros
           {pildoras.length > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[11px] font-medium leading-none">
+            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-foreground text-background text-xs font-medium leading-none">
               {pildoras.length}
             </span>
           )}
           <CaretDown size={11} weight="bold" className={abierto ? 'rotate-180 transition-transform' : 'transition-transform'} />
         </button>
       </div>
+      <button type="button" onClick={onActualizar} aria-label="Actualizar" title="Actualizar"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40">
+        <ArrowClockwise size={16} className={actualizando ? 'animate-spin' : undefined} aria-hidden="true" />
+      </button>
+    </div>
 
       {abierto && pos && createPortal(
         <div
@@ -158,6 +178,8 @@ export default function MatriculasFiltros({ filtros, onCambio, cursos, campus }:
         document.body,
       )}
 
+      {(pildoras.length > 0 || busqueda) && (
+      <div className="flex flex-wrap items-center gap-1.5">
       {pildoras.map((p) => (
         <span key={p.clave} className="inline-flex items-center gap-1 h-7 flex-none whitespace-nowrap rounded-full border border-border bg-muted pl-2.5 pr-1 text-xs font-medium">
           {p.texto}
@@ -167,6 +189,12 @@ export default function MatriculasFiltros({ filtros, onCambio, cursos, campus }:
           </button>
         </span>
       ))}
+        <button type="button" onClick={onLimpiar}
+          className="h-7 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40">
+          Limpiar
+        </button>
+      </div>
+      )}
     </div>
   );
 }

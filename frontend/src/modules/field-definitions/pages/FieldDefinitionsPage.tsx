@@ -8,6 +8,7 @@ import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import { Plus, PencilSimple, Trash, CaretUp, CaretDown, ListChecks, X } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import useFieldDefinitions from '../hooks/useFieldDefinitions';
 import * as api from '../api/fields.api';
 import type { FieldDefinition, FieldEntity, FieldType, FieldOptions } from '../api/fields.api';
@@ -73,7 +74,7 @@ export default function FieldDefinitionsPage() {
   const [guardando, setGuardando] = useState(false);
   const guardandoAhora = useRef(false);
 
-  const { fields, loading, refetch } = useFieldDefinitions(activeProject?.id, entity);
+  const { fields, loading, error, refetch } = useFieldDefinitions(activeProject?.id, entity);
 
   function startCreate(): void {
     setEditing({
@@ -197,6 +198,8 @@ export default function FieldDefinitionsPage() {
 
       {loading ? (
         <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando campos…</p>
+      ) : error ? (
+        <NoSeHaPodidoLeer que="los campos" onReintentar={refetch} />
       ) : fields.length === 0 ? (
         <EmptyState
           icon={ListChecks}

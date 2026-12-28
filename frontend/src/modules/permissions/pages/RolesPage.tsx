@@ -4,6 +4,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import usePermission, { type PermissionMap } from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { cn } from '@/shared/lib/utils';
 import EditorDePermisos from '../components/EditorDePermisos';
 import RegistroDeCambios from '../components/RegistroDeCambios';
@@ -138,7 +139,7 @@ export default function RolesPage() {
         ) : null}
       />
 
-      {error && <p className="border-b border-border bg-destructive-soft px-4 py-2.5 text-normal text-destructive-soft-foreground lg:px-6">{error}</p>}
+      {error && <NoSeHaPodidoLeer que="los roles" onReintentar={cargar} />}
 
       {creando && (
         <section className="space-y-3 border-b border-border bg-card px-4 py-5 lg:px-6">

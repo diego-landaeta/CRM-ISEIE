@@ -4,8 +4,11 @@ import client, { API_BASE_URL } from '@/shared/api/client';
 import Portal from '@/shared/components/ui/portal';
 import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
-import { Upload, X, Copy, FilePdf, ArrowSquareOut } from '@phosphor-icons/react';
+import { X, Copy, FilePdf, ArrowSquareOut } from '@phosphor-icons/react';
 import { ESTADO_LABEL, ESTADO_COLOR, enHoraDeMadrid } from '../lib/estados';
+import { NOMBRE_DOC } from '../lib/documentos';
+import DocumentosFicha from './DocumentosFicha';
+import VisorDocumento, { type DocumentoAbierto } from './VisorDocumento';
 import { invoicesApi } from '@/modules/invoices/api/invoices.api';
 import NombreGestora from '@/shared/components/ui/NombreGestora';
 
@@ -14,7 +17,7 @@ import NombreGestora from '@/shared/components/ui/NombreGestora';
  * prospectos» (ideas de Diego, 01/10):
  *   - cabecera: el nombre, la etiqueta de estado, el curso y el campus;
  *   - datos de la persona, con botón para copiar;
- *   - documentos en miniatura, con visor grande (o de PDF) y «Reemplazar»;
+ *   - documentos, uno por fila y el contrato el primero, con visor grande (o de PDF) y «Reemplazar»;
  *   - vínculos: su prospecto, su venta y su gestora (que se asigna desde aquí);
  *   - las facturas de su venta;
  *   - historial;
@@ -104,22 +107,6 @@ function importeFactura(f: Factura) {
   }
 }
 
-/**
- * Los documentos, en el orden de Diego: «DNI por las dos caras, foto, título,
- * firma». `tipo` es el de la ruta del servidor (el DNI de detrás y la foto,
- * desde la migración 212).
- */
-const DOCUMENTOS: Array<{ clave: string; nombre: string; tipo: string; campo: string }> = [
-  { clave: 'dni_frente', nombre: 'DNI (delante)', tipo: 'dni', campo: 'dni_doc_url' },
-  { clave: 'dni_dorso', nombre: 'DNI (detrás)', tipo: 'dni_dorso', campo: 'dni_dorso_url' },
-  { clave: 'foto', nombre: 'Foto', tipo: 'foto', campo: 'foto_url' },
-  { clave: 'titulo', nombre: 'Título', tipo: 'titulo', campo: 'titulo_doc_url' },
-  { clave: 'firma', nombre: 'Firma', tipo: 'firma', campo: 'firma_url' },
-  // Lo mandan los másteres y diplomados; en los cursos no hay (28/12/2026).
-  { clave: 'contrato', nombre: 'Contrato', tipo: 'contrato', campo: 'contrato_url' },
-];
-const NOMBRE_DOC: Record<string, string> = Object.fromEntries(DOCUMENTOS.map((d) => [d.tipo, d.nombre]));
-
 interface Evento {
   evento: 'recibida' | 'creada' | 'estado' | 'documento';
   estado?: string | null;
@@ -151,10 +138,6 @@ function lineaDelHistorial(e: Evento): string {
   return `${estado}${quien}${cuando}${e.motivo ? `. Motivo: ${e.motivo}` : ''}`;
 }
 
-// La firma se guarda con el fondo transparente (para el diploma) y su trazo es de
-// tinta oscura: sobre el modo oscuro no se veía. Va sobre «papel» blanco siempre.
-const FONDO_FIRMA = 'bg-white';
-
 const CAMPO = 'mt-1 w-full h-9 px-3 rounded-md border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
 
 /**
@@ -177,18 +160,12 @@ const delFormulario = (m: Matricula, clave: string) => {
   return v === undefined || v === null ? '' : String(v);
 };
 
-/** El artículo de cada documento, para el aviso: «el DNI (delante)», «el título», «la foto»… */
-const conArticulo = (nombre: string) => {
-  if (nombre.startsWith('DNI')) return `el ${nombre}`;
-  return /^(Foto|Firma)/.test(nombre) ? `la ${nombre.toLowerCase()}` : `el ${nombre.toLowerCase()}`;
-};
-
 export default function MatriculaDetail({ matricula, onClose, onChange, onEstado, pausada = false, puedeAsignar = false, verFacturas = false }: Props) {
   const [m, setM] = useState<Matricula>(matricula);
   // Si ya se ha escrito en «A mano», lo que llegue del servidor no lo pisa.
   const tocado = useRef(false);
   const [uploading, setUploading] = useState<string | null>(null);
-  const [visor, setVisor] = useState<{ nombre: string; url: string; formato: 'pdf' | 'imagen'; tipo: string } | null>(null);
+  const [visor, setVisor] = useState<DocumentoAbierto | null>(null);
   const [fallidos, setFallidos] = useState<Record<string, boolean>>({});
 
   /** La ficha completa (gestora, historial y enlaces firmados recién hechos), sin pisar lo escrito a mano. */
@@ -376,14 +353,14 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Datos de la persona, con botón para copiar. */}
             <section aria-label="Datos de la persona">
-              <h3 className="mb-2 text-sm font-semibold">Datos de la persona</h3>
-              <dl className="divide-y divide-border">
+              <h3 className="text-sm font-semibold mb-2">Datos de la persona</h3>
+              <dl>
                 {datos.map(({ etiqueta, valor }) => (
-                  <div key={etiqueta} className="flex min-h-10 items-center justify-between gap-3 py-1.5">
-                    <div className="min-w-0">
-                      <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
+                  <div key={etiqueta} className="flex min-h-8 items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-baseline gap-3">
+                      <dt className="w-[124px] shrink-0 text-xs text-muted-foreground">{etiqueta}</dt>
                       {/* «No indicado» y no «—»: la raya casi no se veía y parecía que el dato de debajo era el suyo (#198, prueba a mano). */}
-                      <dd className="text-sm truncate">{valor || <span className="text-muted-foreground italic">No indicado</span>}</dd>
+                      <dd className="min-w-0 truncate text-sm" title={valor || undefined}>{valor || <span className="text-muted-foreground italic">No indicado</span>}</dd>
                     </div>
                     {valor && (
                       <button type="button" onClick={() => copiar(valor, etiqueta)} aria-label={`Copiar ${etiqueta.toLowerCase()}`}
@@ -396,55 +373,18 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
               </dl>
             </section>
 
-            {/* Documentos: miniaturas, visor y «Reemplazar». */}
             <section aria-label="Documentos">
-              <h3 className="mb-2 text-sm font-semibold">Documentos</h3>
-              <div className="grid grid-cols-2 gap-3">
-                {DOCUMENTOS.map(({ clave, nombre, tipo, campo }) => {
-                  const guardada = m[campo] as string | undefined;
-                  const url = guardada ? urlDelDocumento(guardada) : undefined;
-                  const formato = m.documentos_formato?.[tipo];
-                  const fallo = fallidos[tipo];
-                  return (
-                    <div key={clave} className="min-w-0 space-y-1.5">
-                      <p className="text-xs font-medium text-muted-foreground">{nombre}</p>
-                      {url && !fallo ? (
-                        <button type="button" onClick={() => abrirVisor(nombre, tipo, campo)}
-                          aria-label={`Ver ${nombre}`}
-                          className={`block w-full h-24 rounded-lg overflow-hidden ${tipo === 'firma' ? FONDO_FIRMA : 'bg-muted/40'} hover:ring-2 hover:ring-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/40`}>
-                          {formato === 'pdf' ? (
-                            <span className="flex h-full flex-col items-center justify-center gap-1 text-muted-foreground text-xs"><FilePdf size={28} />PDF</span>
-                          ) : (
-                            <img src={url} alt={nombre} className={`h-full w-full ${tipo === 'firma' ? 'object-contain p-1' : 'object-cover'}`}
-                              onError={() => setFallidos((f) => ({ ...f, [tipo]: true }))} />
-                          )}
-                        </button>
-                      ) : fallo ? (
-                        <div className="space-y-1.5">
-                          <p className="text-xs text-destructive">No se pudo abrir {conArticulo(nombre)}. Vuelve a intentarlo; si sigue, súbelo de nuevo.</p>
-                          <button type="button" onClick={() => reintentar(tipo)}
-                            className="h-7 w-full rounded-md border border-border text-xs font-medium hover:bg-muted">
-                            Reintentar
-                          </button>
-                        </div>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">Falta</p>
-                      )}
-                      <label className="block cursor-pointer">
-                        <input type="file" className="hidden" accept="image/*,application/pdf" aria-label={`Subir ${nombre}`}
-                          onChange={(e) => {
-                            handleUpload(tipo, e.target.files?.[0]);
-                            // Vacía la casilla: si no, volver a elegir el mismo archivo (tras un error) no hacía nada.
-                            e.target.value = '';
-                          }} />
-                        <span className="flex h-7 items-center justify-center gap-1.5 rounded-md border border-border text-xs font-medium hover:bg-muted">
-                          <Upload size={14} aria-hidden="true" /> {uploading === tipo ? 'Subiendo…' : url ? 'Reemplazar' : 'Subir'}
-                        </span>
-                      </label>
-                    </div>
-                  );
-                })}
-              </div>
+              <DocumentosFicha
+                curso={m.curso}
+                enlace={(campo) => (m[campo] ? urlDelDocumento(String(m[campo])) : undefined)}
+                formatos={m.documentos_formato}
+                fallidos={fallidos}
+                subiendo={uploading}
+                onVer={abrirVisor}
+                onFallo={(tipo) => setFallidos((f) => ({ ...f, [tipo]: true }))}
+                onReintentar={reintentar}
+                onSubir={handleUpload}
+              />
             </section>
 
             {/* Vínculos: su prospecto, su venta y su gestora. */}
@@ -562,25 +502,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
           )}
         </aside>
 
-        {/* El visor grande: la imagen, o el PDF en su visor. */}
-        {visor && (
-          <div role="dialog" aria-label={`Visor: ${visor.nombre}`} className="absolute inset-0 z-[70] flex items-center justify-center bg-black/70 p-4" onClick={() => setVisor(null)}>
-            <div className="relative w-full max-w-4xl h-[85vh] bg-card rounded-lg overflow-hidden flex flex-col" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center justify-between px-4 py-2 border-b border-border">
-                <p className="text-sm font-semibold">{visor.nombre}</p>
-                <div className="flex items-center gap-2">
-                  <a href={visor.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline inline-flex items-center gap-1">Abrir aparte <ArrowSquareOut size={12} /></a>
-                  <button onClick={() => setVisor(null)} aria-label="Cerrar visor" className="p-1.5 rounded hover:bg-muted"><X size={16} weight="bold" /></button>
-                </div>
-              </div>
-              <div className={`flex-1 min-h-0 ${visor.tipo === 'firma' ? FONDO_FIRMA : 'bg-muted/30'} flex items-center justify-center`}>
-                {visor.formato === 'pdf'
-                  ? <iframe src={visor.url} title={visor.nombre} className="w-full h-full" />
-                  : <img src={visor.url} alt={visor.nombre} className="max-h-full max-w-full object-contain" />}
-              </div>
-            </div>
-          </div>
-        )}
+        {visor && <VisorDocumento documento={visor} onCerrar={() => setVisor(null)} />}
       </div>
     </Portal>
   );
