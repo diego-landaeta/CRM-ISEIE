@@ -9,6 +9,7 @@ import { esDeLaGestora } from './parteDeGestora.js';
 import { CLASE_FACTURA, FACTURA_REAL } from '../invoices/clase.sql.js';
 import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro, negarSiLaVentaNoSeBorra, cobroOcupado } from './cobro-facturado.js';
 import { comoLista } from '../../shared/utils/ambito.js';
+import { VENTA_VENCIDA, SUSCRIPCION_SIN_PLAN } from './venta-vencida.js';
 
 // EL DÍA DE UNA VENTA ES EL DE MADRID (#693). `CURRENT_DATE` es el día en la
 // zona de la sesión de PostgreSQL, que en el servidor no tiene por qué ser la
@@ -233,6 +234,10 @@ export async function findById(id) {
     // la pantalla avise si no cuadra. Pendiente nunca negativo: lo cobrado de
     // más va en su propio campo.
     `SELECT c.*,
+            -- Suscripción de Stripe activa sin plan de cuotas (CRM#1570): no sale «vencida».
+            ${SUSCRIPCION_SIN_PLAN('c')} AS suscripcion_sin_plan,
+            -- Vencida con la regla de todo el CRM (CRM#1570): con plan, por sus cuotas.
+            (${VENTA_VENCIDA('c')} AND cob.cobrado < c.importe_total - 0.005) AS vencida,
             l.nombre as lead_nombre, l.email as lead_email,
             p.nombre as proyecto_nombre, p.slug as proyecto_slug,
             cob.cobrado AS importe_pagado,
@@ -316,6 +321,10 @@ export async function findByLead(leadId) {
   // Devuelve payments y refunds embebidos (json_agg) para evitar N+1 desde el front.
   const { rows } = await query(
     `SELECT c.*,
+            -- Suscripción de Stripe activa sin plan de cuotas (CRM#1570): no sale «vencida».
+            ${SUSCRIPCION_SIN_PLAN('c')} AS suscripcion_sin_plan,
+            -- Vencida con la regla de todo el CRM (CRM#1570): con plan, por sus cuotas.
+            (${VENTA_VENCIDA('c')} AND cob.cobrado < c.importe_total - 0.005) AS vencida,
             -- De los pagos, como el detalle de la venta (#692).
             cob.cobrado AS importe_pagado,
             GREATEST(c.importe_total - cob.cobrado, 0) AS importe_pendiente,
@@ -364,7 +373,8 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
   if (pendiente === 'true') { conditions.push(`${COBRADO_DE('c')} < c.importe_total`); }
   if (pendiente === 'false') { conditions.push(`${COBRADO_DE('c')} >= c.importe_total`); }
   if (vencido === 'true') {
-    conditions.push(`c.fecha_compromiso_pago IS NOT NULL AND c.fecha_compromiso_pago < CURRENT_DATE AND ${COBRADO_DE('c')} < c.importe_total`);
+    // Con plan, por sus cuotas; sin plan, por el compromiso, salvo suscripción activa (CRM#1570).
+    conditions.push(`${VENTA_VENCIDA('c')} AND ${COBRADO_DE('c')} < c.importe_total`);
   }
   // pendingBilling: conversion sin importe (backfill u otras a completar)
   if (pendingBilling === 'true') {

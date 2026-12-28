@@ -46,8 +46,8 @@ export function elegirProbables(filas) {
 
 const POR_NIVEL = { 1: 'el correo', 2: 'el nombre', 3: 'una cuota pendiente del mismo importe' };
 
-/** Las ventas candidatas de los cargos sin asociar (y sin avisar) de esos campus. */
-async function candidatas(projectIds, margen) {
+/** Las ventas candidatas de los cargos sin asociar de esos campus. Sin `conAvisados`, solo los que aún no se avisaron. */
+export async function candidatas(projectIds, margen, { conAvisados = false } = {}) {
   const { rows } = await query(
     `WITH k AS (
        SELECT sp.id, sp.project_id, sp.amount, sp.stripe_created_at::date AS dia,
@@ -60,7 +60,7 @@ async function candidatas(projectIds, margen) {
           AND COALESCE(sp.refunded, false) = false
           AND COALESCE(sp.disputed, false) = false
           AND UPPER(COALESCE(sp.currency, 'EUR')) = 'EUR'
-          AND sp.aviso_comercial_at IS NULL
+          ${conAvisados ? '' : 'AND sp.aviso_comercial_at IS NULL'}
           AND sp.stripe_created_at > NOW() - make_interval(days => ${DIAS_ATRAS})
           AND sp.stripe_created_at < NOW() - interval '1 hour'
         LIMIT 300

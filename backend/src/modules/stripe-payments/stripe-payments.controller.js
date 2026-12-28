@@ -154,8 +154,8 @@ export async function deLaVenta(req, res, next) {
 export async function unlink(req, res, next) {
   try {
     const cargo = await cargoSuyo(req);
-    await model.linkPayment(cargo.id, { leadId: null, conversionId: null, conversionPaymentId: null, userId: req.user?.userId, method: null });
-    res.json({ success: true });
+    const data = await service.deshacerAsociacion(cargo, { userId: req.user?.userId, ip: req.ip });
+    res.json({ success: true, data });
   } catch (e) { next(e); }
 }
 

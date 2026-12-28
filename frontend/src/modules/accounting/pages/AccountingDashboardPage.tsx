@@ -304,13 +304,13 @@ export default function AccountingDashboardPage() {
                       <Td numero>{fmt(r.importe_pagado)}</Td>
                       <Td numero className="font-medium">{fmt(r.importe_pendiente)}</Td>
                       <Td>
-                        {r.fecha_compromiso_pago ? (
+                        {r.vence ? (
                           r.vencido ? (
                             <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-destructive/10 px-2 text-xs font-medium text-destructive">
                               <WarningCircle size={12} weight="fill" aria-hidden="true" />
-                              Vencida · {formatDate(r.fecha_compromiso_pago)}
+                              Vencida · {formatDate(r.vence)}
                             </span>
-                          ) : formatDate(r.fecha_compromiso_pago)
+                          ) : formatDate(r.vence)
                         ) : (
                           <span className="text-muted-foreground">Sin fecha</span>
                         )}
@@ -339,6 +339,9 @@ export default function AccountingDashboardPage() {
                       <div className="truncate text-xs text-muted-foreground">{r.producto_contratado} · {r.proyecto_nombre}</div>
                     </div>
                     <span className="shrink-0 text-sm font-medium tabular-nums">{fmt(r.importe_pendiente)}</span>
+                    {r.vence && (
+                      <span className={`ml-2 shrink-0 text-xs ${r.vencido ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>Vence {formatDate(r.vence)}</span>
+                    )}
                   </div>
                   {r.fecha_compromiso_pago && (
                     <div className={`text-xs ${r.vencido ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>
