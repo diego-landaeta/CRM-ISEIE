@@ -281,6 +281,7 @@ async function _createLeadCore(project, leadData) {
       landing_url: leadData.landing_url || null,
       referrer: leadData.referrer || null,
       ...clicsDelOrigen(leadData),
+      ctwa_clid: leadData.ctwa_clid || null,
       // IP, navegador y _fbp, para Meta (CRM#1571).
       ...navegadorDelAlta(leadData),
       fbp: limpiarFbp(leadData.fbp),

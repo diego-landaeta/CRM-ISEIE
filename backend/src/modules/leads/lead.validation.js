@@ -32,6 +32,8 @@ export const webhookLeadSchema = z.object({
   gclid: z.string().max(500).optional(),
   fbclid: z.string().max(500).optional(),
   ttclid: z.string().max(500).optional(),
+  // El clic de un anuncio de Meta que abre WhatsApp (CRM#1571).
+  ctwa_clid: z.string().max(500).optional(),
   // Para la API de conversiones de Meta (CRM#1571): la cookie _fbp, la IP y el
   // navegador. Si no vienen, la IP y el navegador salen de los campos de Elementor.
   fbp: z.string().max(255).optional(),

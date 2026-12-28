@@ -1585,7 +1585,8 @@ export async function aplicarEtiquetasPendientes({ instancia, jid }) {
 /**
  * Apunta en la conversación el anuncio de Meta del que vino un mensaje. Manda
  * el clic más reciente: si vuelve a escribir desde otro anuncio, ese es el que
- * cuenta para atribuir la venta. Devuelve la conversación como queda.
+ * cuenta para atribuir la venta. Un anuncio que llega SIN clic no quita uno que
+ * lo tiene: es el dato con el que Meta reconoce la conversión. Devuelve la conversación como queda.
  */
 export async function apuntarAnuncio(conversacionId, anuncio, cuando = null) {
   const { rows } = await query(
@@ -1594,6 +1595,7 @@ export async function apuntarAnuncio(conversacionId, anuncio, cuando = null) {
             anuncio_at = COALESCE($6::timestamptz, NOW())
       WHERE id = $1
         AND (anuncio_at IS NULL OR anuncio_at <= COALESCE($6::timestamptz, NOW()))
+        AND ($2::text IS NOT NULL OR anuncio_ctwa_clid IS NULL)
       RETURNING id, lead_id, anuncio_ctwa_clid, anuncio_id, anuncio_lead_id`,
     [conversacionId, anuncio.ctwaClid, anuncio.anuncioId, anuncio.url, anuncio.titulo, cuando || null]);
   return rows[0] || null;
@@ -1613,7 +1615,7 @@ export async function apuntarAnuncio(conversacionId, anuncio, cuando = null) {
 export async function anuncioAlProspecto(conversacionId) {
   const { rows: [c] } = await query(
     `SELECT lead_id, anuncio_ctwa_clid, anuncio_id, anuncio_at FROM wa_conversaciones
-      WHERE id = $1 AND lead_id IS NOT NULL AND anuncio_ctwa_clid IS NOT NULL
+      WHERE id = $1 AND lead_id IS NOT NULL AND anuncio_at IS NOT NULL
         AND anuncio_lead_id IS DISTINCT FROM lead_id`,
     [conversacionId]);
   if (!c) return false;
