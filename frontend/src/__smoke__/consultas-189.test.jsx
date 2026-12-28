@@ -279,3 +279,26 @@ describe('#189 · lo que salió en la revisión final (18/10)', () => {
     expect(screen.getByRole('link', { name: /Mi carga/ })).toBeTruthy();
   });
 });
+
+describe('si falla la carga lo dice y deja reintentar, no «no hay nada» (#1307)', () => {
+  const alumnos = { success: true, data: { alumnos: [], diasAmbar: 5, diasRojo: 7 } };
+  it.each([
+    ['Consultas', 'tutor', () => <ConsultasPage />, 'mias', 'No se han podido cargar las consultas', 'Nada pendiente', { success: true, data: { consultas: [], plazoHoras: 24 } }],
+    ['Alumnos sin mensajes', 'tutor', () => <AlumnosSinMensajesPage />, 'alumnosSinMensajes', 'No se han podido cargar los alumnos', 'Nadie sin contactar', alumnos],
+    ['Tutores', 'admin', () => <TutoresConsultasPage />, 'panelDeTutores', 'No se ha podido cargar el panel de tutores', 'No hay tutores aquí', { success: true, data: { tutores: [], campusSinTutor: [], diasPlazoCarga: 7 } }],
+    ['Métricas', 'tutor', () => <MetricasConsultasPage />, 'metricas', 'No se han podido cargar las métricas', 'Primera respuesta', { success: true, data: metricas() }],
+  ])('%s', async (_, role, pagina, pide, titulo, bien, respuesta) => {
+    api.user = { role };
+    api[pide].mockReset();
+    api[pide].mockRejectedValueOnce(new Error('No hay conexión con el servidor.'));
+    api[pide].mockResolvedValue(respuesta);
+    enRuta(pagina());
+    const aviso = await screen.findByRole('alert');
+    expect(within(aviso).getByText(titulo)).toBeTruthy();
+    expect(within(aviso).getByText('No hay conexión con el servidor.')).toBeTruthy();
+    expect(screen.queryByText(bien)).toBeNull();
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText(bien)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
