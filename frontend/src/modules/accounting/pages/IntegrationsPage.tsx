@@ -1510,9 +1510,9 @@ function queDijoMoodle(codigo?: string): string {
  * que lea el campus (antes decía «no antes de 03 dic» el 04/12, revisión de Novedades).
  */
 export function proximoIntento(proximoAt?: string | null, ahora: Date = new Date()): string {
-  if (!proximoAt) return 'cuando se renueve el token';
-  if (new Date(proximoAt) <= ahora) return 'en la próxima lectura del campus';
-  return `no antes de ${fmt(proximoAt)}`;
+  if (!proximoAt) return 'Cuando se renueve el token';
+  if (new Date(proximoAt) <= ahora) return 'En la próxima lectura del campus';
+  return `No antes de ${fmt(proximoAt)}`;
 }
 
 /**
@@ -1522,7 +1522,7 @@ export function proximoIntento(proximoAt?: string | null, ahora: Date = new Date
  */
 function TokenRechazado({ rechazo, conPlugin, verTutorial }: { rechazo: RechazoDelToken; conPlugin: boolean; verTutorial: () => void }) {
   const datos: Array<[string, string]> = [
-    ['Desde', rechazo.desde ? fmt(rechazo.desde) : 'hace un tiempo'],
+    ['Desde', rechazo.desde ? fmt(rechazo.desde) : 'Hace un tiempo'],
     ['Último error', queDijoMoodle(rechazo.codigo)],
     ['Último intento', rechazo.ultimo_at ? fmt(rechazo.ultimo_at) : '—'],
     ['Próximo intento', proximoIntento(rechazo.proximo_at)],
