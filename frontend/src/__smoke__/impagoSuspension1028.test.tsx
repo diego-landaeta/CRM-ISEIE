@@ -195,7 +195,7 @@ describe('Finanzas › Impagos y suspensiones (#1028, gemela de CRM#1439)', () =
     pagina();
     fireEvent.click(await screen.findByRole('button', { name: 'Cambiar' }));
     fireEvent.change(screen.getByLabelText('Días hasta suspender'), { target: { value: '40' } });
-    fireEvent.change(screen.getByLabelText('Correo de facturación que ve el alumno'), { target: { value: 'no-es-correo' } });
+    fireEvent.change(screen.getByLabelText('Correo de facturación'), { target: { value: 'no-es-correo' } });
     expect(screen.getByRole('alert')).toHaveTextContent('Los días, de 1 a 30.');
     expect(screen.getByRole('alert')).toHaveTextContent('Ese correo no es válido.');
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
@@ -263,7 +263,7 @@ describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM
     respuestas({});
     pagina();
     fireEvent.click(await screen.findByRole('button', { name: 'Cambiar' }));
-    fireEvent.change(screen.getByLabelText('Correo de facturación que ve el alumno'), { target: { value: 'cobros@ejemplo.test' } });
+    fireEvent.change(screen.getByLabelText('Correo de facturación'), { target: { value: 'cobros@ejemplo.test' } });
     await act(async () => { fireEvent.click(screen.getByTestId('ver-correo-alumno')); });
     const d = screen.getByTestId('correo-alumno');
     expect(red.get).toHaveBeenCalledWith('/impagos/ajustes/3/correo?tipo=suspendido&correo=cobros%40ejemplo.test');
@@ -272,7 +272,7 @@ describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM
     expect(d.querySelector('iframe')?.getAttribute('sandbox')).toBe('');
     await act(async () => { fireEvent.click(within(d).getByRole('tab', { name: 'Al reactivar' })); });
     expect(await within(d).findByText('Tu acceso al campus vuelve a estar activo')).toBeInTheDocument();
-    fireEvent.click(within(d).getByRole('button', { name: 'Cerrar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(screen.queryByTestId('correo-alumno')).toBeNull();
   });
 
@@ -286,3 +286,24 @@ describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM
 });
 
 afterEach(cleanup);
+
+/* Pasada 1 del rediseño: las listas vacías no pesan como las que tienen gente. */
+describe('Impagos: primero lo que tiene gente (pasada 1)', () => {
+  it('las listas con gente van primero; las vacías, en una línea y con su explicación para el lector', async () => {
+    respuestas({
+      mananaSuspende: [FILA],
+      reactivados: [{ id: 2, lead_id: 9, alumno: 'Alumno Reactivado', campus: 'Campus Inventado', suspendida_at: '2026-12-01T10:00:00Z', reactivada_at: '2026-12-07T10:00:00Z', cursos: 1 }],
+    });
+    pagina();
+    await screen.findByTestId('seccion-manana');
+    const orden = screen.getAllByTestId(/^seccion-/).map((s) => s.getAttribute('data-testid'));
+    expect(orden.slice(0, 2)).toEqual(['seccion-manana', 'seccion-reactivados']);
+    const vacia = screen.getByTestId('seccion-vencen-hoy');
+    expect(vacia.querySelector('ul')).toBeNull();
+    expect(vacia).toHaveTextContent('Hoy no vence ninguna cuota sin pagar.');
+    expect(vacia).toHaveAttribute('title', expect.stringContaining('Su comercial ya tiene el aviso'));
+    // Rojo solo «Se suspenden mañana» con alguien dentro; los demás iconos, en gris.
+    expect(screen.getByTestId('seccion-manana').querySelector('svg')).toHaveClass('text-destructive');
+    expect(screen.getByTestId('seccion-suspendidos').querySelector('svg')).toHaveClass('text-muted-foreground');
+  });
+});
