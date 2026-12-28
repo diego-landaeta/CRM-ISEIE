@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoHaCargado from '../components/NoHaCargado';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import { inputClass } from '@/shared/lib/ui';
 import { consultasApi, haceCuanto, type Metricas, type MediaMediana, type FilaRanking } from '../api/consultas.api';
-import NoHaCargado from '../components/NoHaCargado';
 import ConsultasNav, { useQuienSoy, VistaMiasTodas, mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';

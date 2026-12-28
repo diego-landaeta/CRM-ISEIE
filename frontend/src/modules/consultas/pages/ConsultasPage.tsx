@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoHaCargado from '../components/NoHaCargado';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import { inputClass } from '@/shared/lib/ui';
@@ -14,7 +15,6 @@ import usePermission from '@/shared/hooks/usePermission';
 import {
   consultasApi, semaforo, haceCuanto, type ConsultaFila, type FiltrosConsultas, type CampusSinTutor,
 } from '../api/consultas.api';
-import NoHaCargado from '../components/NoHaCargado';
 import ConsultasNav from '../components/ConsultasNav';
 import CampusSinTutorAviso from '../components/CampusSinTutorAviso';
 
