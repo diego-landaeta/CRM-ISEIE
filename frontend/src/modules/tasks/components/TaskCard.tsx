@@ -1,6 +1,6 @@
 import type { DragEvent } from 'react';
 import { Buildings, CalendarBlank, ChatCircle, CheckCircle, CheckSquare, ClockCounterClockwise, DotsSixVertical, LinkSimple, Rocket, WarningCircle } from '@phosphor-icons/react';
-import { avatarColorFor, getInitials } from '@/shared/lib/ui';
+import { getInitials } from '@/shared/lib/ui';
 import { PRIORITY, dueInfo, tagChip, boardColor, nombreCorto } from '../lib/taskUi';
 import { fechaCorta, fechaYHora } from '../lib/periodo';
 import type { Task } from '../types';
@@ -157,7 +157,7 @@ export function TaskCard({
             </span>
             <span
               aria-hidden
-              className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-semibold ${avatarColorFor(task.assigned_to)}`}
+              className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-semibold bg-muted text-muted-foreground"
             >
               {getInitials(task.assigned_to_name)}
             </span>

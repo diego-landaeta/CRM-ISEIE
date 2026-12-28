@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import RangoRapido, { rangoDe } from '@/shared/components/ui/RangoRapido';
+import { rangoDe } from '@/shared/components/ui/RangoRapido';
 import usePermission from '@/shared/hooks/usePermission';
 import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
 import { toast } from '@/shared/hooks/useToast';
@@ -21,7 +21,7 @@ import {
   monitaskApi, errorDe, horasEscritas,
   type EstadoMonitask, type ActividadPersona, type DiaPersona, type Cotejo, type Personas,
 } from '../api/monitask.api';
-import EntreFechas from '@/shared/components/ui/EntreFechas';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 
 /*
   EQUIPO › ACTIVIDAD (#236): qué hace cada colaborador según Monitask.
@@ -236,10 +236,7 @@ function VistaActividad() {
   return (
     <div>
       <div className={BARRA} data-recorrido="monitask-filtros">
-        <RangoRapido valor={rango} alElegir={setRango} />
-        <EntreFechas desde={rango.from} hasta={rango.to}
-          onDesde={(d) => setRango({ ...rango, from: d })}
-          onHasta={(d) => setRango({ ...rango, to: d })} />
+        <SelectorPeriodo id="monitask" valor={rango} alElegir={setRango} obligatorio />
         {(empresas.length > 1 || empresa) && (
           <select value={empresa} onChange={(e) => setEmpresa(e.target.value)} aria-label="Empresa"
             className={`${CAMPO} min-w-0 flex-[1_1_7rem] sm:max-w-56`}>

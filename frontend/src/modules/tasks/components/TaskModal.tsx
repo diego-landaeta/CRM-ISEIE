@@ -1036,7 +1036,7 @@ export function TaskModal({
           <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border bg-muted/20">
             <div>
               {puedeArchivar && (
-                <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setConfirmarArchivo(true)}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmarArchivo(true)}>
                   <Trash size={15} className="mr-1.5" /> Archivar
                 </Button>
               )}

@@ -1,4 +1,4 @@
-import { avatarColorFor, getInitials } from '@/shared/lib/ui';
+import { getInitials } from '@/shared/lib/ui';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import type { AreaMetric, TeamMemberMetric } from '../types';
 import { boardColor } from '../lib/taskUi';
@@ -55,7 +55,7 @@ export function TeamTasksMetrics({ metrics, loading, onSelectUser }: TeamTasksMe
           >
             <Td>
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${avatarColorFor(m.user_id)}`}>
+                <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-semibold bg-muted text-muted-foreground">
                   {getInitials(m.user_name)}
                 </span>
                 <span className="truncate font-medium">{m.user_name}</span>
