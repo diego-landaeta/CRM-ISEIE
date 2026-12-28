@@ -227,6 +227,8 @@ function TarjetaDeEmpresa({ inicial }: { inicial: EmpresaZadarma }) {
   const [clave, setClave] = useState('');
   const [secreto, setSecreto] = useState('');
   const [zona, setZona] = useState(inicial.zona_horaria);
+  const [avisarA, setAvisarA] = useState(inicial.aviso_saldo_correo || '');
+  const [minimo, setMinimo] = useState(String(inicial.aviso_saldo_minimo ?? 5));
   const [guardando, setGuardando] = useState(false);
   const [probando, setProbando] = useState(false);
   const [copiado, setCopiado] = useState(false);
@@ -244,6 +246,8 @@ function TarjetaDeEmpresa({ inicial }: { inicial: EmpresaZadarma }) {
         zona_horaria: zona.trim() || 'Europe/Madrid',
         ...(clave.trim() ? { api_key: clave.trim() } : {}),
         ...(secreto.trim() ? { api_secret: secreto.trim() } : {}),
+        ...(avisarA.trim() !== (data.aviso_saldo_correo || '') ? { aviso_saldo_correo: avisarA.trim() } : {}),
+        ...(minimo.trim() && Number(minimo) !== (data.aviso_saldo_minimo ?? 5) ? { aviso_saldo_minimo: Number(minimo) } : {}),
       });
       setData(nueva);
       setClave(''); setSecreto(''); setVuelta((v) => v + 1);
@@ -340,6 +344,19 @@ function TarjetaDeEmpresa({ inicial }: { inicial: EmpresaZadarma }) {
           <input id={`zadarma-zona-${issuerId}`} value={zona} onChange={(e) => setZona(e.target.value)} placeholder="Europe/Madrid"
             className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
           <p className="text-[11px] text-muted-foreground mt-1">Zadarma manda la hora de cada llamada en la de la cuenta.</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label htmlFor={`zadarma-saldo-correo-${issuerId}`} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Avisar del saldo bajo a</label>
+            <input id={`zadarma-saldo-correo-${issuerId}`} type="email" value={avisarA} onChange={(e) => setAvisarA(e.target.value)} placeholder="correo@empresa.com"
+              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
+            <p className="text-[11px] text-muted-foreground mt-1">Un correo al día, como mucho. Vacío: no se avisa.</p>
+          </div>
+          <div>
+            <label htmlFor={`zadarma-saldo-minimo-${issuerId}`} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Cuando quede esto o menos (€)</label>
+            <input id={`zadarma-saldo-minimo-${issuerId}`} type="number" min={0} step="0.5" value={minimo} onChange={(e) => setMinimo(e.target.value)}
+              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
+          </div>
         </div>
 
         {data.last_test_at && (

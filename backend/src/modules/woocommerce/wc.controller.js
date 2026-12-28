@@ -63,7 +63,7 @@ export const upsertCreds = async (req, res, next) => {
     if (!parsed.success) {
       const first = parsed.error.errors[0];
       const fieldPath = first.path.join('.');
-      throw new AppError(`Campo invalido: ${fieldPath} - ${first.message}`, 400, 'VALIDATION_ERROR');
+      throw new AppError(`Campo no válido: ${fieldPath} - ${first.message}`, 400, 'VALIDATION_ERROR');
     }
     // El campus es el de projectAccess, nunca el del cuerpo: con
     // `?projectId=<el mío>` y `project_id: <otro>` se guardaban las

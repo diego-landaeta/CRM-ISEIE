@@ -108,7 +108,7 @@ export async function activityLog(req, res, next) {
 export async function getById(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirPersonaDeSusCampus(req, id);
     const user = await userService.getById(id);
     res.json({ success: true, data: user });
@@ -162,7 +162,7 @@ export async function create(req, res, next) {
 export async function update(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = updateUserSchema.safeParse(req.body);
     if (!parsed.success) {
       throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
@@ -245,7 +245,7 @@ export async function update(req, res, next) {
 export async function deactivate(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const result = await userService.deactivate(id);
 
     // Una baja tambien quita el acceso, y por el mismo motivo: quien ya no
@@ -260,7 +260,7 @@ export async function deactivate(req, res, next) {
 export async function reactivate(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const result = await userService.reactivate(id);
     res.json({ success: true, data: result });
   } catch (err) { next(err); }
@@ -270,7 +270,7 @@ export async function reactivate(req, res, next) {
 export async function setPassword(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     // El super admin, a cualquiera. El admin, solo a un TUTOR de sus campus (Diego,
     // 09/10, #246: «sí, y admin»). A nadie más: ni a una gestora ni a otro admin.
     // Quién puede: la ruta pide «Contraseña de otros» (#423). A quién: el
@@ -303,7 +303,7 @@ export async function setPassword(req, res, next) {
 export async function avisoCorreo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     res.json({ success: true, data: await userService.avisoCambioCorreo(id) });
   } catch (err) { next(err); }
 }
@@ -313,7 +313,7 @@ export async function avisoCorreo(req, res, next) {
 export async function uploadAvatar(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     if (!req.file) throw new AppError('Imagen requerida (campo file)', 400, 'FILE_REQUIRED');
 
     // Permiso: solo el propio usuario o superadmin
@@ -341,7 +341,7 @@ export async function uploadAvatar(req, res, next) {
 export async function getAvatar(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const user = await userModel.findById(id);
     if (!user?.avatar_key) return res.status(404).end();
 
@@ -357,7 +357,7 @@ export async function getAvatar(req, res, next) {
 export async function deleteAvatar(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     if (req.user.userId !== id && req.user.role !== 'superadmin') {
       throw new AppError('Solo puedes editar tu propio avatar', 403, 'FORBIDDEN');
     }
@@ -471,7 +471,7 @@ export async function cambiarMiAviso(req, res, next) {
 export async function getEquipoComercial(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirPersonaDeSusCampus(req, id);
     res.json({ success: true, data: await equipoComercial(id) });
   } catch (err) { next(err); }
@@ -485,7 +485,7 @@ export async function getEquipoComercial(req, res, next) {
 export async function setEquipoComercial(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = equipoComercialSchema.safeParse(req.body);
     if (!parsed.success) {
       throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
@@ -515,7 +515,7 @@ export async function brevoBloqueos(req, res, next) {
 export async function desbloquearBrevo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirPersonaDeSusCampus(req, id);
     const { desbloquear } = await import('./brevo-bloqueos.js');
     res.json({ success: true, data: await desbloquear({ userId: id, porQuien: req.user?.userId }) });
@@ -552,7 +552,7 @@ async function exigirPersonaSuyaParaCorreo(req, id) {
 export async function cambiosDeCorreo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirPersonaSuyaParaCorreo(req, id);
     const { cambiosDeLaPersona } = await import('./cambio-de-correo.js');
     res.json({ success: true, data: await cambiosDeLaPersona(id) });
@@ -563,7 +563,7 @@ export async function cambiosDeCorreo(req, res, next) {
 export async function anularCambioDeCorreo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirPersonaSuyaParaCorreo(req, id);
     const { anularPendiente } = await import('./cambio-de-correo.js');
     res.json({ success: true, data: await anularPendiente({ userId: id, porUserId: req.user?.userId, ip: req.ip }) });

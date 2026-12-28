@@ -5,7 +5,7 @@ import { veTodoElCrm, campusDeLaPersona } from '../../shared/utils/ambito.js';
 import { probarZadarma, zonaHorariaValida } from '../integrations/integrations.controller.js';
 import { extensionesDelCampus } from './zadarma.service.js';
 import * as model from './zadarma.model.js';
-import { extensionesDeLaCentralita } from './zadarma.client.js';
+import { extensionesDeLaCentralita, saldo } from './zadarma.client.js';
 
 /*
   ZADARMA POR EMPRESA (Diego, 23/12/2026: «tiene que ser por empresa»).
@@ -25,7 +25,8 @@ import { extensionesDeLaCentralita } from './zadarma.client.js';
 const CONECTADO = `(pi.active AND pi.encrypted_value IS NOT NULL AND pi.config_public ? 'zadarma_secret_encrypted')`;
 
 async function filas(user, issuerId = null) {
-  const campus = veTodoElCrm(user) ? null : await campusDeLaPersona(user.userId);
+  // Sin persona: la tarea del saldo, que mira todas las empresas.
+  const campus = !user || veTodoElCrm(user) ? null : await campusDeLaPersona(user.userId);
   const { rows } = await query(
     `SELECT i.id AS issuer_id, i.razon_social, p.id AS project_id, p.nombre,
             pi.encrypted_value, pi.iv, pi.auth_tag, pi.config_public,
@@ -47,6 +48,9 @@ async function filas(user, issuerId = null) {
 const deReferencia = (suyas) => suyas.filter((f) => f.conectado)
   .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))[0] || null;
 
+/** Con cuánto saldo se avisa si la empresa no dice otra cosa (Diego, 23/12/2026). */
+const SALDO_MINIMO = 5;
+
 /** Lo que ve la pantalla. Nunca una clave, ni cifrada. */
 function resumen(suyas) {
   const ref = deReferencia(suyas);
@@ -63,6 +67,8 @@ function resumen(suyas) {
     secret_preview: preview,
     zadarma_secret_preview: ref?.config_public?.zadarma_secret_preview || null,
     zona_horaria: ref?.config_public?.zona_horaria || 'Europe/Madrid',
+    aviso_saldo_correo: ref?.config_public?.aviso_saldo_correo || '',
+    aviso_saldo_minimo: ref?.config_public?.aviso_saldo_minimo ?? SALDO_MINIMO,
     last_test_status: ref?.last_test_status || null,
     last_test_message: ref?.last_test_message || null,
     last_test_at: ref?.last_test_at || null,
@@ -99,7 +105,9 @@ async function enTransaccion(hacer) {
 }
 
 /** Guarda la cuenta en todos los campus de la empresa: o en todos o en ninguno. */
-export async function guardar(user, issuerId, { api_key: clave, api_secret: secreto, zona_horaria: zona }) {
+export async function guardar(user, issuerId, {
+  api_key: clave, api_secret: secreto, zona_horaria: zona, aviso_saldo_correo: correo, aviso_saldo_minimo: minimo,
+}) {
   const suyas = await deLaEmpresa(user, issuerId);
   const ref = deReferencia(suyas);
   if ((!clave && !ref) || (!secreto && !ref)) {
@@ -111,6 +119,8 @@ export async function guardar(user, issuerId, { api_key: clave, api_secret: secr
   }
   const k = clave ? encrypt(clave) : { encrypted: ref.encrypted_value, iv: ref.iv, authTag: ref.auth_tag };
   const config = { ...(ref?.config_public || {}), zona_horaria: zonaHoraria };
+  if (correo !== undefined) config.aviso_saldo_correo = correo;
+  if (minimo !== undefined) config.aviso_saldo_minimo = minimo;
   if (secreto) {
     const s = encrypt(secreto);
     Object.assign(config, {
@@ -171,6 +181,31 @@ export async function probar(user, issuerId) {
     [suyas.filter((f) => f.conectado).map((f) => f.project_id), r.ok ? 'success' : 'error', String(r.message || '').slice(0, 1000)]
   );
   return r;
+}
+
+/**
+ * El saldo de cada empresa que tenga un correo al que avisar. Si Zadarma no contesta
+ * en una, sale con su `error` y las demás siguen.
+ */
+export async function saldosQueSeVigilan() {
+  const porEmpresa = new Map();
+  for (const f of await filas(null)) porEmpresa.set(f.issuer_id, [...(porEmpresa.get(f.issuer_id) || []), f]);
+  const cuentas = [];
+  for (const suyas of porEmpresa.values()) {
+    const ref = deReferencia(suyas);
+    const correo = ref?.config_public?.aviso_saldo_correo;
+    if (!correo) continue;
+    const cuenta = { issuer_id: Number(ref.issuer_id), empresa: ref.razon_social, correo, minimo: Number(ref.config_public.aviso_saldo_minimo ?? SALDO_MINIMO) };
+    try {
+      const credenciales = await model.credencialesDelCampus(ref.project_id);
+      if (!credenciales) throw new Error('claves no descifrables');
+      const r = await saldo(credenciales);
+      const queda = Number.parseFloat(r.balance);
+      if (!Number.isFinite(queda)) throw new Error('Zadarma no ha dado el saldo');
+      cuentas.push({ ...cuenta, saldo: queda, moneda: r.currency || 'EUR' });
+    } catch (err) { cuentas.push({ ...cuenta, error: String(err.message).slice(0, 200) }); }
+  }
+  return cuentas;
 }
 
 /** Las extensiones que hay en Zadarma, para elegirlas en vez de escribir el número. */
