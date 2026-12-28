@@ -13,6 +13,26 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.30",
+    "fecha": "2026-12-28",
+    "titulo": "Versión 3.1.30",
+    "intro": "El fichero de prospectos para Wasapi vuelve a salir con su curso.",
+    "grupos": [
+      {
+        "titulo": "Prospectos",
+        "items": [
+          {
+            "titulo": "Exportar para Wasapi, con el curso",
+            "texto": "Las columnas del curso salían vacías en todas las filas. Ahora cada prospecto sale con el suyo. Si descargaste un fichero estos días, vuelve a bajarlo. Quien no tiene curso apuntado en su ficha sigue saliendo en blanco.",
+            "roles": ["superadmin", "admin", "gestor"],
+            "ruta": "/prospectos",
+            "boton": "Ir a Prospectos"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.29",
     "fecha": "2026-12-28",
     "titulo": "Versión 3.1.29",
