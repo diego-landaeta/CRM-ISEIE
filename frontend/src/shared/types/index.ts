@@ -25,6 +25,7 @@ export type LeadOrigen =
   | 'directo'
   | 'web'
   | 'whatsapp'
+  | 'meta_whatsapp'
   | 'chatgpt_ia'
   | 'otro';
 
