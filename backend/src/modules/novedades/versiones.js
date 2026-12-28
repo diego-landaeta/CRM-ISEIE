@@ -13,6 +13,26 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.31",
+    "fecha": "2026-12-28",
+    "titulo": "Versión 3.1.31",
+    "intro": "Los contratos de admisión que lleguen desde ahora ocupan mucho menos.",
+    "grupos": [
+      {
+        "titulo": "Solicitud de admisión",
+        "items": [
+          {
+            "titulo": "El contrato se monta al abrirlo también con la firma de la web",
+            "texto": "El CRM no reconocía la firma tal como la manda el formulario y guardaba el PDF entero. Ahora guarda solo los datos y la firma. En la ficha se ve igual.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/matriculas",
+            "boton": "Ir a Solicitud de admisión"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.30",
     "fecha": "2026-12-28",
     "titulo": "Versión 3.1.30",
