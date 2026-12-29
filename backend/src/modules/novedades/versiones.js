@@ -70,6 +70,7 @@ const LISTA = [
           },
           {
             "titulo": "Botón «Suspender ahora» en la ficha",
+            "captura": "suspender-ahora.jpg",
             "texto": "Para las cuotas vencidas de antes. Si la cuenta ya estaba suspendida en Moodle, se apunta y se avisa cuando pague.",
             "roles": [
               "superadmin",
