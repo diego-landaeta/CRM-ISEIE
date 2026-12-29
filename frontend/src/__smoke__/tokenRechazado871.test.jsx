@@ -127,6 +127,20 @@ describe('#871 · «Sin conexión: el token no vale»', () => {
     await waitFor(() => expect(within(tarjeta).queryByTestId('token-rechazado')).toBeNull());
     // Y lo escrito no se queda pintado.
     expect(document.body.textContent).not.toContain(TOKEN);
+  });
+
+  it('al guardar y al probar, «Tus conexiones» se vuelve a leer sin recargar la página', async () => {
+    const lecturas = () => api.get.mock.calls.filter(([u]) => String(u).startsWith('/integrations/conexiones')).length;
+    api.moodle = moodle({ token_rechazado: RECHAZADO });
+    api.put.mockResolvedValue({ success: true, data: moodle({}) });
+    api.post.mockResolvedValue({ success: true, data: { ok: true, message: 'Conexión OK' } });
+    const tarjeta = await tarjetaMoodle();
+    await waitFor(() => expect(lecturas()).toBe(1));
+    fireEvent.change(tarjeta.querySelector('input[type="password"]'), { target: { value: TOKEN } });
+    fireEvent.click(within(tarjeta).getByRole('button', { name: /^\s*Guardar\s*$/ }));
+    await waitFor(() => expect(lecturas()).toBe(2));
+    fireEvent.click(within(tarjeta).getByRole('button', { name: /Probar conexión/ }));
+    await waitFor(() => expect(lecturas()).toBe(3));
   });
 });
 

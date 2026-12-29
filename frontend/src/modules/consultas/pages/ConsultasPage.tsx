@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoHaCargado from '../components/NoHaCargado';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import { inputClass } from '@/shared/lib/ui';
@@ -93,6 +94,8 @@ export default function ConsultasPage() {
   const [total, setTotal] = useState(0);
   const [plazo, setPlazo] = useState(24);
   const [cargando, setCargando] = useState(true);
+  // El motivo si la última carga ha fallado: entonces no se enseña el estado vacío.
+  const [fallo, setFallo] = useState<string | null>(null);
   const [leyendo, setLeyendo] = useState(false);
 
   const ambito = useMemo(() => ({ projectId: activeIssuerId ? null : activeProject?.id ?? null, issuerId: activeIssuerId }),
@@ -105,13 +108,14 @@ export default function ConsultasPage() {
     try {
       const r = vista === 'mias' ? await consultasApi.mias(f) : await consultasApi.panel(ambito, { ...f, sinTutor });
       if (yo !== ultima.current) return;
-      if (r.success && r.data) { setLista(r.data.consultas); setTotal(r.data.total ?? r.data.consultas.length); setPlazo(r.data.plazoHoras); }
+      if (r.success && r.data) { setLista(r.data.consultas); setTotal(r.data.total ?? r.data.consultas.length); setPlazo(r.data.plazoHoras); setFallo(null); }
     } catch (e: unknown) {
       if (yo !== ultima.current) return;
       // Sin datos viejos debajo de la cabecera nueva: si no se ha podido cargar, la lista va vacía.
       setLista([]);
       setTotal(0);
       const err = e as { data?: { error?: string }; message?: string };
+      setFallo(err?.data?.error || err?.message || 'Inténtalo de nuevo en un momento.');
       toast({ title: 'No se han podido cargar las consultas', description: err?.data?.error || err?.message, variant: 'destructive' });
     } finally { if (yo === ultima.current) setCargando(false); }
   }, [vista, pestana, buscarYa, sinTutor, ambito]);
@@ -226,6 +230,8 @@ export default function ConsultasPage() {
 
       {cargando ? (
         <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
+      ) : fallo ? (
+        <NoHaCargado titulo="No se han podido cargar las consultas" motivo={fallo} onReintentar={cargar} />
       ) : lista.length === 0 ? (
         <EmptyState icon={ChatCircleText} title={pestana === 'pendientes' ? 'Nada pendiente' : 'No hay consultas aquí'}
           description={pestana === 'pendientes' ? 'Ningún alumno espera respuesta.' : 'Cambia de pestaña o de filtro.'} />

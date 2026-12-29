@@ -4,6 +4,7 @@ import { ArrowsClockwise, PaperPlaneRight, UserCircleMinus } from '@phosphor-ico
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoHaCargado from '../components/NoHaCargado';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import Field from '@/shared/components/ui/Field';
 import { Button } from '@/shared/components/ui/button';
@@ -89,6 +90,8 @@ export default function AlumnosSinMensajesPage() {
   const [total, setTotal] = useState(0);
   const [dias, setDias] = useState({ ambar: 5, rojo: 7 });
   const [cargando, setCargando] = useState(true);
+  // El motivo si la última carga ha fallado: entonces no se enseña el estado vacío.
+  const [fallo, setFallo] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<number | null>(null);
   const [sincronizando, setSincronizando] = useState(false);
 
@@ -106,11 +109,13 @@ export default function AlumnosSinMensajesPage() {
         setLista(r.data.alumnos);
         setTotal(r.data.total ?? r.data.alumnos.length);
         setDias({ ambar: r.data.diasAmbar, rojo: r.data.diasRojo });
+        setFallo(null);
       }
     } catch (e) {
       if (!vale()) return;
       setLista([]);
       setTotal(0);
+      setFallo(mensajeDeError(e) || 'Inténtalo de nuevo en un momento.');
       toast({ title: 'No se han podido cargar los alumnos', description: mensajeDeError(e), variant: 'destructive' });
     } finally { if (vale()) setCargando(false); }
   }, [vista, ambito, nueva]);
@@ -182,6 +187,8 @@ export default function AlumnosSinMensajesPage() {
 
         {cargando ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
+        ) : fallo ? (
+          <NoHaCargado titulo="No se han podido cargar los alumnos" motivo={fallo} onReintentar={cargar} />
         ) : lista.length === 0 ? (
           <EmptyState icon={UserCircleMinus} title="Nadie sin contactar"
             description={deTodos ? 'Todos los alumnos matriculados tienen ya una conversación con su tutor.' : 'Ya has hablado con todos tus alumnos.'} />
