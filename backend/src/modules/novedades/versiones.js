@@ -13,6 +13,126 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.32",
+    "fecha": "2026-12-28",
+    "titulo": "Versión 3.1.32",
+    "intro": "Un abono por el total deja la factura anulada, las ventas con suscripción ya no salen vencidas por error y Consultas avisa cuando no puede cargar.",
+    "grupos": [
+      {
+        "titulo": "Facturas y ventas",
+        "items": [
+          {
+            "titulo": "El abono por el total anula la factura",
+            "texto": "Al abonar una factura entera, queda anulada sola, sin un segundo paso. Si el abono es de una parte, sigue vigente. Tampoco se puede abonar dos veces ni por más de lo que queda.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          },
+          {
+            "titulo": "Facturas por revisar",
+            "texto": "Las que ya tenían un abono por el total y seguían vigentes salen juntas en Facturas. Revísalas y, si procede, márcalas como anuladas. No cambia ninguna sola.",
+            "captura": "facturas-por-revisar.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          },
+          {
+            "titulo": "Una venta con suscripción ya no sale vencida por error",
+            "texto": "Si Stripe la cobra cada mes y va al día, no sale en rojo. Cuando le falta el plan de cuotas, la ficha lo dice.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/ventas",
+            "boton": "Ir a Ventas"
+          },
+          {
+            "titulo": "Si el plan de cuotas no carga, se dice",
+            "texto": "Antes parecía que no había plan y se podía crear otro encima. Ahora avisa y deja reintentar.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/ventas",
+            "boton": "Ir a Ventas"
+          }
+        ]
+      },
+      {
+        "titulo": "Alumnos y prospectos",
+        "items": [
+          {
+            "titulo": "Consultas avisa cuando no puede cargar",
+            "texto": "Antes ponía «Nada pendiente» aunque hubiera fallado la carga. Ahora lo dice y tiene el botón «Reintentar».",
+            "captura": "consultas-no-cargan.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "tutor"
+            ],
+            "ruta": "/consultas",
+            "boton": "Ir a Consultas"
+          },
+          {
+            "titulo": "Canal «Meta · WhatsApp»",
+            "texto": "Quien escribe por WhatsApp desde un anuncio de Meta entra con su propio canal. Los prospectos de antes se quedan como estaban.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/prospectos",
+            "boton": "Ir a Prospectos"
+          }
+        ]
+      },
+      {
+        "titulo": "Productos y conexiones",
+        "items": [
+          {
+            "titulo": "El profesorado se lee bien",
+            "texto": "En los productos salían símbolos raros en lugar de tildes y comillas. Al editar un producto, solo se guarda lo que cambias.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ]
+          },
+          {
+            "titulo": "Moodle avisa si un campus rechaza la conexión",
+            "texto": "Sale «Con error» en Integraciones, y ya no anuncia un próximo intento que no iba a funcionar.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/integrations",
+            "boton": "Ir a Integraciones"
+          }
+        ]
+      },
+      {
+        "titulo": "Ayuda",
+        "items": [
+          {
+            "titulo": "Recorridos guiados nuevos",
+            "texto": "El botón «Ver recorrido» está ahora también en Historial de tareas, Configurar tablero, Reportes, PayPal y banco, y Novedades.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.31",
     "fecha": "2026-12-28",
     "titulo": "Versión 3.1.31",

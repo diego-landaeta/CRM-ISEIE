@@ -4,7 +4,15 @@
  */
 import { query } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
-import { acotarProyectos, alcanceDelAmbito } from './mcp.acceso.js';
+import { acotarProyectos } from './mcp.acceso.js';
+
+/**
+ * De quién puede tocar prospectos: null = de todo su campus; una lista = solo
+ * de esas personas (ella, o ella y su equipo). La misma regla que `personaDentro`.
+ */
+const alcanceDelAmbito = (ambito) => (Array.isArray(ambito?.alcance)
+  ? ambito.alcance.map(Number)
+  : (ambito?.soloLoSuyo ? [Number(ambito.userId)] : null));
 
 /** Los permisos de esta persona, leídos de la base en esta petición. */
 async function mapaDe(userId) {

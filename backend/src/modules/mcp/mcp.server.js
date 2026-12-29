@@ -64,14 +64,20 @@ export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, a
     }
   );
 
-  for (const h of HERRAMIENTAS) {
+  const registrar = (h) => {
     server.registerTool(
       h.nombre,
       {
         title: h.titulo,
         description: h.descripcion,
         inputSchema: h.entrada,
-        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        annotations: {
+          readOnlyHint: h.soloLectura !== false,
+          // Unir duplicados no se deshace desde Claude: que el cliente lo trate con cuidado.
+          destructiveHint: h.destructiva === true,
+          idempotentHint: h.soloLectura !== false,
+          openWorldHint: false,
+        },
       },
       async (args) => {
         const inicio = Date.now();
