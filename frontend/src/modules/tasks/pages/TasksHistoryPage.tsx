@@ -18,6 +18,8 @@ import {
 import { alternarPersona, ordenarFichas } from '../lib/porIntegrante';
 import type { Assignee, FichaDeIntegrante, HistorialTarea, Team, TipoEquipo } from '../types';
 import { opcionesDeTipo } from '../lib/tiposDeEquipo';
+// El recorrido guiado de la pantalla (#941, tanda J).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /*
  * «HISTORIAL DE TAREAS» (CRM-ISEIE#419, Diego y Carlos, 10/11/2026). Sustituye a «Por
@@ -168,8 +170,10 @@ export default function TasksHistoryPage() {
         subtitle="Lo hecho: quién lo hizo, quién lo cerró y cuándo"
         backTo="/tareas"
         backLabel="Volver al tablero"
+        recorridoVolver="historial-volver"
         actions={(
           <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+            <VerRecorrido id="historial-tareas" listo={!cargando} />
             <Button variant="outline" size="icon" onClick={cargar} aria-label="Recargar">
               <ArrowClockwise size={16} />
             </Button>
@@ -178,7 +182,7 @@ export default function TasksHistoryPage() {
       />
 
       <div className="border-b border-border bg-card">
-        <div className="fila-desliza flex flex-wrap items-center gap-2 px-4 py-2.5 lg:px-6" role="group" aria-label="Filtros del historial">
+        <div className="fila-desliza flex flex-wrap items-center gap-2 px-4 py-2.5 lg:px-6" role="group" aria-label="Filtros del historial" data-recorrido="historial-filtros">
           <label className="relative min-w-[11rem] flex-1">
             <MagnifyingGlass size={16} aria-hidden="true" className="pointer-events-none absolute left-[9px] top-1/2 -translate-y-1/2 text-tenue" />
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar en título o descripción…"
@@ -207,7 +211,7 @@ export default function TasksHistoryPage() {
               ariaLabel="Equipo" size="sm" className="w-44"
             />
           )}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5" data-recorrido="historial-periodo">
             <div role="tablist" aria-label="Periodo" className="inline-flex overflow-hidden rounded-[7px] border border-border">
               {PERIODOS.map((p) => (
                 <button key={p.value} type="button" role="tab" aria-selected={tipoPeriodo === p.value}
@@ -238,7 +242,7 @@ export default function TasksHistoryPage() {
 
       {!error && porPersona.length > 0 && (
         // Una cifra por persona, en franja (rediseño, gemela de CRM#1441): pulsarla filtra.
-        <section aria-label="Por integrante" className="border-b border-border bg-card">
+        <section aria-label="Por integrante" className="border-b border-border bg-card" data-recorrido="historial-integrantes">
           <h2 className="px-4 pt-3 text-xs text-tenue lg:px-6">Por integrante</h2>
           <div className="flex overflow-x-auto" data-testid="fichas-por-integrante">
             {fichas.map((f) => {
@@ -283,7 +287,7 @@ export default function TasksHistoryPage() {
         </div>
       ) : (
         // Una tarea por fila, de borde a borde.
-        <div className="bg-card">
+        <div className="bg-card" data-recorrido="historial-lista">
           <ul data-testid="historial-tareas">
             {filas.map((f) => (
               <li key={f.id} className="flex flex-col gap-2 border-b border-border/60 px-4 py-3 lg:flex-row lg:items-center lg:gap-4 lg:px-6">

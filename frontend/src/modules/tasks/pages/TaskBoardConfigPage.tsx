@@ -15,6 +15,8 @@ import { BOARD_COLORS, boardColor } from '../lib/taskUi';
 import type { Assignee, TaskArea, TaskColumn, TaskExternalProject } from '../types';
 import { EquiposConfig } from '../components/EquiposConfig';
 import { GithubConfig } from '../components/GithubConfig';
+// El recorrido guiado de la pantalla (#941, tanda J).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 type Pestana = 'columnas' | 'areas' | 'proyectos' | 'equipos' | 'github';
 
@@ -56,17 +58,19 @@ export default function TaskBoardConfigPage() {
         subtitle="Columnas, áreas y proyectos propios del Equipo de Desarrollo"
         backTo="/tareas"
         backLabel="Tablero"
+        recorridoVolver="configurar-volver"
+        actions={<VerRecorrido id="configurar-tablero" />}
       />
-      <div role="tablist" aria-label="Qué configurar" className="inline-flex max-w-full overflow-x-auto bg-muted p-0.5 rounded-md text-sm">
-        {([['columnas', 'Columnas'], ['areas', 'Áreas'], ['proyectos', 'Proyectos propios'],
-          ...(can('tasks.manage_teams') ? [['equipos', 'Equipos'] as const] : []),
-          // CRM-ISEIE#435: el tablero, al día con GitHub. Solo el superadmin (tasks.github).
-          ...(can('tasks.github') ? [['github', 'GitHub'] as const] : [])] as const).map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={pestana === k} onClick={() => setPestana(k)}
-            className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded font-medium ${pestana === k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
-            {l}
-          </button>
-        ))}
+      <div className="border-b border-border bg-card px-4 lg:px-6" data-recorrido="configurar-pestanas">
+        <Pestanas<Pestana> activa={pestana} onCambiar={setPestana} etiqueta="Qué configurar" className="border-b-0"
+          pestanas={[
+            { clave: 'columnas', texto: 'Columnas' },
+            { clave: 'areas', texto: 'Áreas' },
+            { clave: 'proyectos', texto: 'Proyectos propios' },
+            ...(can('tasks.manage_teams') ? [{ clave: 'equipos' as const, texto: 'Equipos' }] : []),
+            // CRM-ISEIE#435: el tablero, al día con GitHub. Solo el superadmin (tasks.github).
+            ...(can('tasks.github') ? [{ clave: 'github' as const, texto: 'GitHub' }] : []),
+          ]} />
       </div>
       {pestana === 'columnas' && <Columnas />}
       {pestana === 'areas' && <Areas />}
@@ -205,14 +209,14 @@ function Columnas() {
         Las 4 fijas no se archivan: «En revisión» es donde el programador deja lo suyo para que lo cierre su supervisor y «Hecha» la que cierra.
         Una columna con tareas tampoco: primero hay que moverlas.
       </p>
-      <form onSubmit={crear} className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+      <form onSubmit={crear} data-recorrido="configurar-nueva" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={100} placeholder="Nueva columna, p. ej. «Bloqueada»"
           aria-label="Nombre de la columna" className={`${inputClass} flex-1 min-w-[12rem] max-sm:basis-full`} />
         <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32 max-sm:flex-1" />
         <Button type="submit" disabled={!claveDe(nombre)}><Plus size={14} /> Añadir</Button>
       </form>
       <Estado cargando={cargando} error={error} vacio={items.length === 0} onRetry={recargar}>
-        <ul>
+        <ul data-recorrido="configurar-lista">
           {activas.map((c, i) => (
             <li key={c.id} className="flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-2 lg:px-6">
               {editando === c.id ? (

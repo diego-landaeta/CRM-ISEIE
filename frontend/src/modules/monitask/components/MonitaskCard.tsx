@@ -295,6 +295,8 @@ export default function MonitaskCard() {
   const { can } = usePermission();
   // Con MONITASK_ACTIVO apagado en el servidor no se pregunta nada (contestaría 404).
   const encendido = useFuncionEncendida('monitask');
+  // Solo la ve quien la configura: a los demás no se les pide el estado (contestaría 403).
+  const puedeConfigurar = can('monitask.configurar');
   const [estado, setEstado] = useState<EstadoMonitask | null>(null);
   const [sociedades, setSociedades] = useState<Sociedad[]>([]);
   const [ayuda, setAyuda] = useState(false);
@@ -302,7 +304,7 @@ export default function MonitaskCard() {
   const [creando, setCreando] = useState(false);
 
   const cargar = useCallback(async () => {
-    if (!encendido) { setEstado(null); return null; }
+    if (!encendido || !puedeConfigurar) { setEstado(null); return null; }
     try {
       const r = await monitaskApi.estado();
       const e = r.data || null;
@@ -312,7 +314,7 @@ export default function MonitaskCard() {
       setEstado(null);   // apagado o sin permiso: la tarjeta no sale
       return null;
     }
-  }, [encendido]);
+  }, [encendido, puedeConfigurar]);
 
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -343,7 +345,7 @@ export default function MonitaskCard() {
     return () => clearInterval(t);
   }, [estado?.sincronizando, cargar]);
 
-  if (!estado?.activo || !can('monitask.configurar')) return null;
+  if (!estado?.activo || !puedeConfigurar) return null;
 
   async function crear(b: { nombre: string; issuer_id: number | null }) {
     setCreando(true);
