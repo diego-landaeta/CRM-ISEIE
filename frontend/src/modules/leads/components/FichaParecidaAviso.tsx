@@ -86,7 +86,7 @@ export default function FichaParecidaAviso({ fichas, onCancelar, onCrearIgualmen
                 </p>
                 <div className="flex items-center gap-3 pt-0.5">
                   {!f.de_otra_gestora && (
-                    <Link to={`/prospectos/${f.id}`} target="_blank" rel="noreferrer" className="text-xs text-primary font-semibold hover:underline">
+                    <Link to={`/leads/${f.id}`} target="_blank" rel="noreferrer" className="text-xs text-primary font-semibold hover:underline">
                       Ver ficha
                     </Link>
                   )}
