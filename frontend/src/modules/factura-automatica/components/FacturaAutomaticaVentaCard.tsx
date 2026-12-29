@@ -113,7 +113,7 @@ export default function FacturaAutomaticaVentaCard({ conversionId }: { conversio
     <div className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" data-recorrido="venta-factura-automatica">
       <h3 className="text-sm font-semibold">Factura automática</h3>
       {p ? (
-        <div className="text-xs space-y-0.5">
+        <div className="space-y-0.5 text-xs [overflow-wrap:anywhere]">
           <p className="font-medium">{devuelta ? 'En pausa: corrige los datos y emítela' : (ESTADO[p.estado] || p.estado)}</p>
           {p.enviado_a && <p className="text-muted-foreground">Formulario enviado a {p.enviado_a} · {fecha(p.enviado_at)}</p>}
           {p.estado === 'pendiente' && <p className="text-muted-foreground">Plazo hasta el {fecha(p.caduca_at)}</p>}
