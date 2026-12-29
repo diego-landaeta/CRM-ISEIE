@@ -115,10 +115,14 @@ export function hoyEnMadrid(ahora: Date = new Date()): string {
  * `new Date('2026-03-01')` es medianoche UTC; con `setMonth` (hora local) y
  * vuelta a `toISOString`, en Latinoamérica la cuota del 1 de abril salía el 29
  * de marzo. Todo en UTC, el día no se mueve.
+ *
+ * Del 31 al mes corto, su último día: 31/01 + 1 mes = 28/02. `setUTCMonth` se
+ * pasaba al mes siguiente (03/03) y el plan de cuotas se saltaba febrero (CRM#1570).
  */
 export function sumarMeses(iso: string, meses: number): string {
   const d = new Date(`${String(iso).slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
-  d.setUTCMonth(d.getUTCMonth() + meses);
-  return d.toISOString().slice(0, 10);
+  const [anio, mes] = [d.getUTCFullYear(), d.getUTCMonth() + meses];
+  const ultimo = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(anio, mes, Math.min(d.getUTCDate(), ultimo))).toISOString().slice(0, 10);
 }

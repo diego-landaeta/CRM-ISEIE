@@ -9,9 +9,6 @@ import {
 } from '@phosphor-icons/react';
 import { monitaskApi, errorDe, type EstadoMonitask, type ConexionMonitask } from '../api/monitask.api';
 
-// La etiqueta «PRUEBAS» (en ISEIE no hay componente compartido para esto).
-const EtiquetaEnPruebas = () => <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning-soft text-warning-soft-foreground">PRUEBAS</span>;
-
 /*
   MONITASK EN INTEGRACIONES (#236).
 
@@ -238,7 +235,13 @@ function BloqueConexion({ c, sincronizando, sociedades, usadas, onEstado, recarg
         </div>
       </div>
 
+      {c.cuenta_repetida_con && (
+        <p data-testid="monitask-cuenta-repetida" className="rounded-md border border-warning/30 bg-warning-soft p-2 text-xs text-warning-soft-foreground">
+          Es la misma cuenta de Monitask que «{c.cuenta_repetida_con}». Pulsa «Volver a conectar» y entra con la de {titulo}.
+        </p>
+      )}
       <div className="text-xs text-muted-foreground space-y-1">
+        {c.conectada && c.cuenta && <p>Cuenta de Monitask: <strong className="text-foreground">{c.cuenta}</strong></p>}
         {c.conectada && (
           <p>Conectado {c.conectada_at ? `el ${fmt(c.conectada_at)}` : ''}{c.conectada_por ? ` por ${c.conectada_por}` : ''}.
             {c.renueva_sola ? ' El acceso se renueva solo.' : ' Sin renovación: habrá que volver a conectar cuando caduque.'}</p>
@@ -294,6 +297,8 @@ export default function MonitaskCard() {
   const { can } = usePermission();
   // Con MONITASK_ACTIVO apagado en el servidor no se pregunta nada (contestaría 404).
   const encendido = useFuncionEncendida('monitask');
+  // Solo la ve quien la configura: a los demás no se les pide el estado (contestaría 403).
+  const puedeConfigurar = can('monitask.configurar');
   const [estado, setEstado] = useState<EstadoMonitask | null>(null);
   const [sociedades, setSociedades] = useState<Sociedad[]>([]);
   const [ayuda, setAyuda] = useState(false);
@@ -301,7 +306,7 @@ export default function MonitaskCard() {
   const [creando, setCreando] = useState(false);
 
   const cargar = useCallback(async () => {
-    if (!encendido) { setEstado(null); return null; }
+    if (!encendido || !puedeConfigurar) { setEstado(null); return null; }
     try {
       const r = await monitaskApi.estado();
       const e = r.data || null;
@@ -311,7 +316,7 @@ export default function MonitaskCard() {
       setEstado(null);   // apagado o sin permiso: la tarjeta no sale
       return null;
     }
-  }, [encendido]);
+  }, [encendido, puedeConfigurar]);
 
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -342,7 +347,7 @@ export default function MonitaskCard() {
     return () => clearInterval(t);
   }, [estado?.sincronizando, cargar]);
 
-  if (!estado?.activo || !can('monitask.configurar')) return null;
+  if (!estado?.activo || !puedeConfigurar) return null;
 
   async function crear(b: { nombre: string; issuer_id: number | null }) {
     setCreando(true);
@@ -372,7 +377,7 @@ export default function MonitaskCard() {
           <Timer size={22} weight="duotone" />
         </div>
         <div className="flex-1">
-          <h3 className="font-semibold text-base flex items-center gap-2">Monitask <EtiquetaEnPruebas /></h3>
+          <h3 className="font-semibold text-base flex items-center gap-2">Monitask</h3>
           <p className="text-xs text-muted-foreground">
             Una cuenta por sociedad. Cada noche trae las horas, el % de actividad, los proyectos y las tareas
             de cada persona (nunca las capturas) y las coteja con las facturas de colaboradores.

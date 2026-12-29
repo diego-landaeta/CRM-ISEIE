@@ -53,6 +53,7 @@ const MATRICULA_TARGETS = [
   { key: 'foto', label: 'Foto (archivo)' },
   { key: 'titulo_doc', label: 'Título (archivo)' },
   { key: 'firma', label: 'Firma (archivo)' },
+  { key: 'contrato', label: 'Contrato (archivo)' },
 ];
 
 export default function WebhooksTab({ project }: { project: Project | null | undefined }) {

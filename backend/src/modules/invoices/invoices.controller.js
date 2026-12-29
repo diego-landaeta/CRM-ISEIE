@@ -557,7 +557,7 @@ export async function markPaid(req, res, next) {
 export async function cobrarProforma(req, res, next) {
   try {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) throw new AppError('Proforma no valida', 400, 'BAD_ID');
+    if (!Number.isInteger(id) || id <= 0) throw new AppError('Proforma no válida', 400, 'BAD_ID');
     const parsed = cobrarProformaSchema.safeParse(req.body || {});
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
     const inv = await service.cobrarProforma(id, parsed.data, req.user);
@@ -681,13 +681,13 @@ export async function rectificar(req, res, next) {
       throw new AppError('Solo puedes emitir abonos de tus propias facturas.', 403, 'FORBIDDEN');
     }
     const { motivo, parcial, issuerId } = req.body || {};
-    const rect = await model.createRectificativa(id, {
+    const { abono, factura } = await model.rectificarConAutoAnulacion(id, {
       motivo,
       parcial: parcial != null && parcial !== '' ? Number(parcial) : null,
       overrideIssuerId: issuerId ? Number(issuerId) : null,
       userId: req.user?.userId,
     });
-    res.json({ success: true, data: rect });
+    res.json({ success: true, data: { ...abono, anulada_automaticamente: !!factura } });
   } catch (e) {
     logger.error({ e: e.message }, 'rectificar invoice failed');
     next(e);
@@ -859,6 +859,34 @@ export async function ventasSinFactura(req, res, next) {
   } catch (e) { next(e); }
 }
 
+// GET /pendientes-de-anular — CRM-ISEIE#1025. Facturas con abono por el
+// total pero sin marcar anuladas (el hueco histórico), para revisar y marcar.
+export async function pendientesDeAnular(req, res, next) {
+  try {
+    const pid = projectId(req);
+    // Mismo alcance que Facturas y Ventas sin factura: una líder ve lo suyo y
+    // lo de su equipo; una gestora sin equipo, todo el campus (revisión del PR #1085).
+    const personas = await alcanceDeFacturas(req.user, alcanceDeLider);
+    res.json({ success: true, data: await model.listFacturasConAbonoTotalSinAnular(pid, { personas }) });
+  } catch (e) { next(e); }
+}
+
+// POST /:id/marcar-anulada-por-abono — CRM-ISEIE#1025. Marca a mano una de
+// la lista de arriba, tras revalidar en el servidor que sigue cumpliendo.
+export async function marcarAnuladaPorAbono(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    if (!(await model.esFacturaQueGestiona(req.user.userId, req.user.role, id))) {
+      throw new AppError('Solo puedes anular tus propias facturas.', 403, 'FORBIDDEN');
+    }
+    const factura = await model.marcarAnuladaPorAbono(id, req.user?.userId);
+    res.json({ success: true, data: factura });
+  } catch (e) {
+    logger.error({ e: e.message }, 'marcar anulada por abono failed');
+    next(e);
+  }
+}
+
 export async function listSequences(req, res, next) {
   try {
     const pid = projectId(req);
@@ -921,7 +949,7 @@ export async function setFacturacionAlDia(req, res, next) {
     // Solo quien lleva la facturacion mueve el corte. El superadmin siempre puede.
     // El flag no viaja en el token, asi que se consulta en la base de datos.
     if (!(await tienePermiso(req, 'facturas.cola'))) {
-      throw new AppError('Solo quien gestiona la facturacion puede mover esta fecha', 403, 'FORBIDDEN');
+      throw new AppError('Solo quien gestiona la facturación puede mover esta fecha', 403, 'FORBIDDEN');
     }
     const r = await service.setFacturacionAlDia(projectId, alDiaHasta, req.user.userId, req.body?.stripeOkHasta || null);
     res.json({ success: true, data: r });
@@ -935,7 +963,7 @@ export async function generarDeCola(req, res, next) {
     const paymentId = parseInt(req.body?.paymentId);
     if (!projectId || !paymentId) throw new AppError('projectId y paymentId requeridos', 400, 'BAD_REQUEST');
     if (!(await tienePermiso(req, 'facturas.cola'))) {
-      throw new AppError('Solo quien gestiona la facturacion puede emitir desde la cola', 403, 'FORBIDDEN');
+      throw new AppError('Solo quien gestiona la facturación puede emitir desde la cola', 403, 'FORBIDDEN');
     }
     const inv = await service.generarFacturaDePago(projectId, paymentId, req.user.userId,
       {
@@ -952,7 +980,7 @@ export async function generarDeCola(req, res, next) {
 export async function cobrosDeVentaEnCola(req, res, next) {
   try {
     const conversionId = Number(req.params.conversionId);
-    if (!Number.isInteger(conversionId) || conversionId <= 0) throw new AppError('Venta no valida', 400, 'BAD_ID');
+    if (!Number.isInteger(conversionId) || conversionId <= 0) throw new AppError('Venta no válida', 400, 'BAD_ID');
     const data = await service.cobrosDeVentaEnCola(conversionId, { personas: await alcanceDeLider(req.user) });
     // Si puede emitirlos aquí mismo: el botón «Emitir ya» solo sale con «Emitir desde la cola».
     res.json({ success: true, data: { ...data, puede_emitir: await tienePermiso(req, 'facturas.cola') } });
@@ -966,7 +994,7 @@ export async function emitirColaHasta(req, res, next) {
     const hasta = req.body?.hasta;
     if (!projectId || !hasta) throw new AppError('projectId y hasta requeridos', 400, 'BAD_REQUEST');
     if (!(await tienePermiso(req, 'facturas.cola'))) {
-      throw new AppError('Solo quien gestiona la facturacion puede emitir desde la cola', 403, 'FORBIDDEN');
+      throw new AppError('Solo quien gestiona la facturación puede emitir desde la cola', 403, 'FORBIDDEN');
     }
     // «Emitir hasta» emite la cola ENTERA del campus: con equipo comercial no
     // (QA del 09/11/2026); sus cobros, uno a uno desde su cola.
@@ -993,7 +1021,7 @@ export async function siguienteNumero(req, res, next) {
 export async function marcarEntregada(req, res, next) {
   try {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) throw new AppError('Factura no valida', 400, 'BAD_ID');
+    if (!Number.isInteger(id) || id <= 0) throw new AppError('Factura no válida', 400, 'BAD_ID');
     const fila = await model.marcarEntregada(id, {
       entregada: req.body?.entregada !== false,
       userId: req.user?.userId,

@@ -51,6 +51,9 @@ export const diasSchema = z.object({ desde: dia, hasta: dia })
   .refine((r) => r.desde <= r.hasta, 'La fecha «desde» va antes que «hasta»')
   .refine((r) => diasEntre(r.desde, r.hasta) <= 400, 'Como mucho un año de una vez');
 
+export const diaDePersonaSchema = z.object({ id: z.coerce.number().int().positive(), dia });
+export const capturaSchema = z.object({ id: z.coerce.number().int().positive(), dia, ms: z.coerce.number().int().positive() });
+
 export const cotejoSchema = z.object({
   mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mes no válido (AAAA-MM)'),
 });

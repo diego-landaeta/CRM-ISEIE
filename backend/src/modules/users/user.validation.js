@@ -5,7 +5,7 @@ import { contrasenaNueva } from '../auth/auth.validation.js';
 // espacios y en minúsculas.
 export const correoSchema = z.preprocess(
   (v) => (typeof v === 'string' ? v.trim().toLowerCase() : v),
-  z.string().email('Email invalido').max(255)
+  z.string().email('Email no válido').max(255)
 );
 
 const projectAssignmentSchema = z.object({
@@ -32,8 +32,8 @@ export const puedeTenerEmpresa = (role, rolesExtra = []) =>
   role === 'admin' || role === 'colaborador' || (rolesExtra || []).includes('colaborador');
 
 export const createUserSchema = z.object({
-  nombre: z.string().min(2, 'Nombre minimo 2 caracteres').max(200),
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()),
+  nombre: z.string().min(2, 'Nombre mínimo 2 caracteres').max(200),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()),
   role: z.enum(ROLES_QUE_SE_DAN, { message: 'Rol debe ser admin, gestor, líder de equipo, soporte, tutor, colaborador o tutor redactor' }),
   // Roles de MAS. Superadmin no cabe: un rol añadido no puede dar acceso total.
   roles_extra: z.array(z.enum(ROLES_QUE_SE_DAN)).optional(),

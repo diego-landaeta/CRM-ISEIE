@@ -124,7 +124,7 @@ export async function pay(req, res, next) {
     const parsed = paySchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.issues[0]?.message || 'Invalid', 400, 'VALIDATION_ERROR');
     const c = await model.payCommission(Number(req.params.id), parsed.data.fecha_pago, parsed.data.notas);
-    if (!c) throw new AppError('Comision no encontrada o ya pagada', 404, 'NOT_FOUND');
+    if (!c) throw new AppError('Comisión no encontrada o ya pagada', 404, 'NOT_FOUND');
     res.json({ success: true, data: c });
   } catch (err) { next(err); }
 }
