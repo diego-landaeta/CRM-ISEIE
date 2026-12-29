@@ -164,9 +164,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const [sql, lista] of [
+    // Los avisos de estas ventas van también a los administradores de verdad: se borran por su venta.
+    [`DELETE FROM admin_notifications WHERE type = 'stripe_cobro_cancelado'
+        AND (metadata->>'conversion_id')::int IN (SELECT id FROM conversions WHERE project_id = ANY($1))`, ids.projects],
     ['DELETE FROM projects WHERE id = ANY($1)', ids.projects],
     ['DELETE FROM user_activity_log WHERE user_id = ANY($1)', ids.users],
-    ['DELETE FROM admin_notifications WHERE target_user_ids && $1::int[]', ids.users],
+    ['DELETE FROM admin_notifications WHERE cardinality(target_user_ids) > 0 AND target_user_ids <@ $1::int[]', ids.users],
     ['DELETE FROM user_projects WHERE user_id = ANY($1)', ids.users],
     ['DELETE FROM users WHERE id = ANY($1)', ids.users],
   ]) {

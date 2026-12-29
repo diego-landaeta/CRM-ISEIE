@@ -79,6 +79,23 @@ describe('Producto (#106)', () => {
     })));
   });
 
+  it('las plazas y los módulos en blanco se mandan en blanco, no como 0 (#234)', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const { container } = await abrir(onSubmit);
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Máster TCC' } });
+    fireEvent.change(screen.getByLabelText('Profesorado'), { target: { value: 'Lucía Prado' } });
+    await enviar(container);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ profesores_texto: 'Lucía Prado', num_modulos: '', plazas_totales: '', plazas_ocupadas_previas: '' });
+  });
+
+  it('el Profesorado y los Módulos se editan limpios, como en la ficha (#234)', async () => {
+    const producto = { id: 7, nombre: 'Curso de Ejemplo', profesores_texto: 'Luc&iacute;a Prado', modulos_texto: '<ul class="t"><li>M&oacute;dulo 1</li><li>M&oacute;dulo 2</li></ul>' };
+    render(<ProductFormDialog open onClose={vi.fn()} product={producto} onSubmit={vi.fn()} />);
+    await waitFor(() => expect(screen.getByLabelText('Módulos / Temario').value).toBe('• Módulo 1\n• Módulo 2'));
+    expect(screen.getByLabelText('Profesorado').value).toBe('Lucía Prado');
+  });
+
   it('sin nombre y con un número mal: los dos en el mismo aviso', async () => {
     const onSubmit = vi.fn();
     const { container } = await abrir(onSubmit);
