@@ -12,7 +12,9 @@ import {
   empresaDelTutorSchema, campusDelTutorSchema, disponibleSchema,
   avisoTutorQuerySchema, avisarTutorSchema,
   supervisionTutorSchema, supervisionMiCampusSchema,
+  remitenteAvisoSchema, empresaRemitenteSchema,
 } from './tutor.validation.js';
+import { empresasDelAviso, guardarRemitente, probarRemitente } from './avisoTutorRemitente.js';
 import * as campusTutor from './tutor.campus.js';
 import * as campusDeLaTutora from './tutor.micampus.js';
 import { redaccionEnMoodle } from './tutor.redaccion.js';
@@ -276,7 +278,7 @@ export async function crearColaboracion(req, res, next) {
     if (choques.length) {
       const c = choques[0];
       throw new AppError(
-        `Ya hay una colaboracion suya en esa formacion del ${String(c.vigente_desde).slice(0, 10)}`
+        `Ya hay una colaboración suya en esa formación del ${String(c.vigente_desde).slice(0, 10)}`
         + `${c.vigente_hasta ? ' al ' + String(c.vigente_hasta).slice(0, 10) : ' en adelante'}.`
         + ' Ciérrala antes de abrir otra.',
         409, 'SOLAPE'
@@ -325,7 +327,7 @@ export async function editarColaboracion(req, res, next) {
           : (actual.vigente_hasta && String(actual.vigente_hasta).slice(0, 10)),
         excluirId: id,
       });
-      if (choques.length) throw new AppError('Esas fechas se solapan con otra colaboracion suya', 409, 'SOLAPE');
+      if (choques.length) throw new AppError('Esas fechas se solapan con otra colaboración suya', 409, 'SOLAPE');
     }
 
     res.json({ success: true, data: await model.actualizarColaboracion(id, d) });
@@ -347,7 +349,7 @@ export async function cambiarCobraDesde(req, res, next) {
   try {
     await exigirGestion(req);
     const id = parseInt(req.params.id);
-    if (!Number.isInteger(id)) throw new AppError('Tutor no valido', 400, 'VALIDATION_ERROR');
+    if (!Number.isInteger(id)) throw new AppError('Tutor no válido', 400, 'VALIDATION_ERROR');
     await exigirTutorDeMisCampus(req, id);
     const d = valida(cobraDesdeSchema, req.body);
     res.json({ success: true, data: await model.cambiarCobraDesde(id, d.desde) });
@@ -386,6 +388,39 @@ export async function guardarAjustes(req, res, next) {
     }
     const d = valida(ajustesSchema, req.body);
     res.json({ success: true, data: await model.guardarAjustes({ ...d, updatedBy: req.user.userId }) });
+  } catch (err) { next(err); }
+}
+
+// ── El remitente del aviso al tutor, por empresa (CRM#1251 / CRM-ISEIE#869) ─────────────────
+//
+// Norma del 27/11: el buzón de facturación y el nombre del remitente se ponen
+// en la pantalla, no en AVISO_TUTOR_FROM / AVISO_TUTOR_FROM_NAME del `.env`
+// (que quedan de respaldo). Verlo, con gestionar colaboraciones; cambiarlo y
+// probarlo, con `tutores.ajustes`. Siempre de las empresas de sus campus.
+
+// GET /api/tutores/ajustes/remitentes
+export async function remitentesDelAviso(req, res, next) {
+  try {
+    await exigirGestion(req);
+    res.json({ success: true, data: await empresasDelAviso(req) });
+  } catch (err) { next(err); }
+}
+
+// PUT /api/tutores/ajustes/remitentes/:issuerId — { email, nombre }; los dos vacíos = quitarlo.
+export async function guardarRemitenteDelAviso(req, res, next) {
+  try {
+    const { issuerId } = valida(empresaRemitenteSchema, req.params);
+    const d = valida(remitenteAvisoSchema, req.body || {});
+    res.json({ success: true, data: await guardarRemitente(req, issuerId, d) });
+  } catch (err) { next(err); }
+}
+
+// POST /api/tutores/ajustes/remitentes/:issuerId/probar — a quien pulsa; { email, nombre } sin guardar, opcionales.
+export async function probarRemitenteDelAviso(req, res, next) {
+  try {
+    const { issuerId } = valida(empresaRemitenteSchema, req.params);
+    const d = valida(remitenteAvisoSchema, req.body || {});
+    res.json({ success: true, data: await probarRemitente(req, issuerId, d) });
   } catch (err) { next(err); }
 }
 
@@ -502,7 +537,7 @@ export async function cambiarEstadoComision(req, res, next) {
     const c = await model.cambiarEstadoComision(parseInt(req.params.id), estado);
     if (!c) {
       throw new AppError(
-        'Ese estado no vale aqui, o la comision ya esta pagada o revertida',
+        'Ese estado no vale aquí, o la comisión ya está pagada o revertida',
         409, 'ESTADO_NO_PERMITIDO'
       );
     }
@@ -612,7 +647,7 @@ export async function marcarBusqueda(req, res, next) {
   try {
     await exigirGestion(req);
     const productId = parseInt(req.params.productId, 10);
-    if (!Number.isInteger(productId)) throw new AppError('Formacion no valida', 400, 'VALIDATION_ERROR');
+    if (!Number.isInteger(productId)) throw new AppError('Formación no válida', 400, 'VALIDATION_ERROR');
     await exigirFormacionMia(req, productId);
     const d = valida(busquedaDeTutorSchema, req.body || {});
     const b = await model.marcarBusquedaDeTutor({
@@ -623,7 +658,7 @@ export async function marcarBusqueda(req, res, next) {
       nota: d.nota || null,
       userId: req.user.userId,
     });
-    if (!b) throw new AppError('Esa formacion no existe', 404, 'NOT_FOUND');
+    if (!b) throw new AppError('Esa formación no existe', 404, 'NOT_FOUND');
     res.json({ success: true, data: b });
   } catch (err) { next(err); }
 }

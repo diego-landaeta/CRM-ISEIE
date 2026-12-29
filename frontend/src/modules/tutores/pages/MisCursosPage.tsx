@@ -5,11 +5,14 @@ import {
 } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
 import { tieneRol, ROLES_DE_TUTOR, soloEsTutorRedactor } from '@/shared/lib/roles';
+import { textoDeSeccion } from '@/shared/lib/entidadesHtml';
 import { Navigate } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import KpiCard from '@/shared/components/ui/KpiCard';
 import LoQueFactura, { cuentaDelMes } from '../components/LoQueFactura';
 import EmptyState from '@/shared/components/ui/EmptyState';
+// El recorrido guiado de la pantalla (#619, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import {
   tutoresApi, type Colaboracion, type ResumenComision, type ComisionReal, type CursoFicha,
 } from '../api/tutores.api';
@@ -131,10 +134,14 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
 
   useEffect(() => {
     if (elegido == null) { setFicha(null); return; }
+    // Si falla, fuera la del curso anterior; y una respuesta que llega tarde no pisa la nueva.
+    let vigente = true;
     setCargandoFicha(true);
     tutoresApi.curso(elegido)
-      .then((r) => setFicha(r.success ? r.data : null))
-      .finally(() => setCargandoFicha(false));
+      .then((r) => { if (vigente) setFicha(r.success ? r.data : null); })
+      .catch(() => { if (vigente) setFicha(null); })
+      .finally(() => { if (vigente) setCargandoFicha(false); });
+    return () => { vigente = false; };
   }, [elegido]);
 
   // Lo del mes elegido, por curso.
@@ -207,11 +214,14 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
   };
 
   return (
-    <div className="space-y-3">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda I): que la
+       barra fija de arriba no tape el principio de lo señalado. */
+    <div className="space-y-3 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       {incrustada ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">Lo que te corresponde por lo que se ha cobrado de tus formaciones</p>
-          <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes"
+          <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
+            data-recorrido="miscursos-mes" aria-label="Mes"
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
         </div>
       ) : (
@@ -219,13 +229,17 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           title="Mis cursos"
           subtitle="Lo que te corresponde por lo que se ha cobrado de tus formaciones"
           actions={(
-            <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes"
-              className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
+            <div className="flex flex-wrap items-center gap-2">
+              <VerRecorrido id="mis-cursos" listo={!cargando} />
+              <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
+                data-recorrido="miscursos-mes" aria-label="Mes"
+                className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
+            </div>
           )}
         />
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div data-recorrido="miscursos-cifras" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <KpiCard icon={Coins} iconBg="bg-warning-soft text-warning-soft-foreground"
           label="Pendiente de cobro" value={euros(pendiente)} />
         <KpiCard icon={Coins} iconBg="bg-success-soft text-success-soft-foreground"
@@ -240,9 +254,11 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
       {/* Con el mes ya pagado dice «Todo pagado» en vez de no enseñar nada,
           que parecia un fallo: le paso a Sara en septiembre (Diego, 13/10). */}
       {/* La cuenta, la del servidor para ese mes (CRM#164): la misma del correo. */}
-      <LoQueFactura cuenta={cuentaDelMes(historico, periodo)} titulo="Lo que tienes que facturar" comisiones={comisiones} />
+      <div data-recorrido="miscursos-facturar">
+        <LoQueFactura cuenta={cuentaDelMes(historico, periodo)} titulo="Lo que tienes que facturar" comisiones={comisiones} />
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div data-recorrido="miscursos-graficas" className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div className="bg-card border border-border rounded-lg p-4">
           <p className="text-sm font-semibold">Cómo va mes a mes</p>
           <p className="text-xs text-muted-foreground mb-3">Lo que te ha correspondido en cada mes</p>
@@ -310,7 +326,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] gap-3 items-start">
         {/* Mis cursos: la lista. Pulsar uno abre su ficha al lado. */}
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <div data-recorrido="miscursos-lista" className="bg-card border border-border rounded-lg overflow-hidden">
           <div className="px-4 py-3 border-b border-border">
             <span className="text-sm font-semibold">
               {cargando ? 'cargando…' : `Mis cursos · ${cursos.length}`}
@@ -412,12 +428,12 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                 ['Para qué te prepara', ficha.para_que_te_prepara_texto],
                 ['Beneficios', ficha.beneficios_texto],
                 ['Preguntas frecuentes', ficha.faqs_texto],
-              ].filter(([, v]) => v && String(v).trim()).map(([titulo, texto]) => (
+              ].map(([titulo, v]) => [titulo, textoDeSeccion(String(v || '')).trim()]).filter(([, v]) => v).map(([titulo, texto]) => (
                 <section key={String(titulo)}>
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                     {titulo}
                   </h3>
-                  <p className="text-sm leading-relaxed whitespace-pre-line">{String(texto).trim()}</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-line">{texto}</p>
                 </section>
               ))}
             </div>
@@ -429,7 +445,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           Cada cobro de sus cursos, con lo que le correspondio. Va DESPUES de
           las graficas a proposito: primero el resumen, y quien quiera
           comprobarlo tiene aqui el detalle, cobro a cobro. */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <div data-recorrido="miscursos-historial" className="bg-card border border-border rounded-lg overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="font-bold">Historial de ventas</h2>
           <p className="text-xs text-muted-foreground flex-1">
