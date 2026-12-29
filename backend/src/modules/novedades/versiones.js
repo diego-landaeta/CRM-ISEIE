@@ -13,6 +13,29 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.35",
+    "fecha": "2026-12-29",
+    "titulo": "Versión 3.1.35",
+    "intro": "Los correos a varios administradores vuelven a llegar a todos.",
+    "grupos": [
+      {
+        "titulo": "Avisos",
+        "items": [
+          {
+            "titulo": "El correo de «Facturación pausada» llega a todos",
+            "texto": "Cuando la auditoría para la facturación, el correo llega a cada administrador. También los avisos de Google Ads y Meta cuando caduca la conexión.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
+          }
+        ]
+      }
+    ],
+    "arreglos": []
+  },
+  {
     "version": "3.1.34",
     "fecha": "2026-12-29",
     "titulo": "Versión 3.1.34",
