@@ -41,7 +41,7 @@ import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import {
   usuarioPor, usuarioPorCorreo, cuentaDelCampus, cursosDe, matriculadosDe, urlDelCampus, MoodleError,
-  esRolExtraDeTutora, esRolDeRedactora,
+  esRolDeTutora, esRolExtraDeTutora, esRolDeRedactora,
 } from '../../shared/services/moodle.client.js';
 import { campusDelTutor, conexionDelCampus } from './tutor.campus.js';
 
@@ -122,6 +122,7 @@ const cursoSinMirar = (c, estado) => ({
   curso_nombre: c.curso_nombre,
   estado,          // 'profesora' | 'sin_edicion' | 'otro_rol' | 'sin_matricula' | 'sin_comprobar'
   roles: [],
+  atiende: false,  // con alguno de sus roles corrige y recibe las dudas (`esRolDeTutora`)
   enlace: null,
 });
 
@@ -199,6 +200,7 @@ async function comprobarCampus({ tutor, projectId, campus, cursos, tieneCampus, 
       }
       c.roles = roles.get(c.curso_moodle_id);
       c.estado = estadoPorRoles(c.roles, conexion);
+      c.atiende = c.roles.some((r) => esRolDeTutora(r, conexion));
     }
 
     if (tieneCampus && !entrada.vinculada_en_crm && !cuenta.suspendido && !datos?.esAdministrador) {

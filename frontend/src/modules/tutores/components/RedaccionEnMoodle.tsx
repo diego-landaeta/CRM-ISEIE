@@ -63,8 +63,8 @@ const TUTOR_REDACTOR = 'tutorredactor';
 /** «Profesor» de verdad, o lista con otro rol que el campus da a sus tutoras (MOODLE_ROLES_TUTORA, ISEIE: «Gestor»). */
 const conRolDeTutora = (c: CursoRedaccion) => c.estado === 'profesora' && !c.roles.includes('editingteacher') && c.roles.length > 0;
 
-/** Lista por «Tutor redactor», sin «Profesor»: redacta, pero no corrige ni recibe las dudas. */
-const comoRedactora = (c: CursoRedaccion) => conRolDeTutora(c) && c.roles.includes(TUTOR_REDACTOR);
+/** Lista solo por «Tutor redactor»: redacta, pero no corrige ni recibe las dudas. Si otro rol, o su campus, le deja atender, no. */
+const comoRedactora = (c: CursoRedaccion) => conRolDeTutora(c) && !c.atiende && c.roles.includes(TUTOR_REDACTOR);
 
 /** El texto del estado: «Profesor», «Tutor redactor» o, con otro rol que el campus da a sus tutoras, «Rol de tutora». */
 const estadoDe = (c: CursoRedaccion): Estado => {

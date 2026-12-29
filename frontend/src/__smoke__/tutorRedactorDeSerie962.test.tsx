@@ -61,6 +61,15 @@ describe('#962 · «Tutor redactor» en la redacción en Moodle', () => {
     expect(screen.queryByText(/no corrige ni recibe las dudas del curso/)).toBeNull();
   });
 
+  it('si además atiende el curso (otro rol, o su campus lo cuenta como tutora), no dice que no corrige', async () => {
+    const c = { ...cursoRedaccion(3, 'profesora', ['teacher', 'tutorredactor']), atiende: true };
+    get.mockResolvedValue({ success: true, data: redaccion([c], true) });
+    render(<MemoryRouter><RedaccionEnMoodle tutorId={5} /></MemoryRouter>);
+    expect(await screen.findByText('Rol de tutora')).toBeInTheDocument();
+    expect(screen.getByText('(teacher, tutorredactor)')).toBeInTheDocument();
+    expect(screen.queryByText(/no corrige ni recibe las dudas del curso/)).toBeNull();
+  });
+
   it('en «Mi campus», ella lee que «Tutor redactor» le deja redactar pero no recibir dudas', async () => {
     get.mockResolvedValue({ success: true, data: redaccion([cursoRedaccion(2, 'profesora', ['tutorredactor'])], true) });
     render(<MemoryRouter><RedaccionEnMoodle propia /></MemoryRouter>);
