@@ -305,7 +305,8 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth() + 1);
   const [periods, setPeriods] = useState<PayrollPeriod[]>([]);
-  const [users, setUsers] = useState<PayrollPlan[]>([]);
+  // null: aún no ha llegado, o no ha cargado. No es lo mismo que no tener planes.
+  const [users, setUsers] = useState<PayrollPlan[] | null>(null);
   const [loading, setLoading] = useState(true);
 
   const turno = useTurno();
@@ -321,6 +322,10 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
       if (!vale()) return;
       if (p.success) setPeriods(Array.isArray(p.data) ? (p.data as PayrollPeriod[]) : []);
       if (u.success) setUsers(Array.isArray(u.data) ? (u.data as PayrollPlan[]) : []);
+    } catch (err) {
+      if (!vale()) return;
+      setUsers(null);
+      toast(avisoDeFallo('No se han podido cargar los periodos', err));
     } finally { if (vale()) setLoading(false); }
   }, [project?.id, ambito.activeIssuerId, year, month]);
 
@@ -348,6 +353,8 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
 
   async function generateAll(): Promise<void> {
     if (!project?.id) return;
+    // Sin la lista no se sabe a quién generar: antes decía «No había periodos que generar» (#1288).
+    if (!users) { toast({ title: 'No se han generado los periodos', description: 'No ha cargado la lista de planes. Inténtalo otra vez.', variant: 'destructive' }); return; }
     const r: ResultadoGenerar = { hechos: 0, cerrados: 0, fallos: [] };
     for (const u of users) {
       if (u.active === false) continue;
@@ -381,7 +388,7 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
           ariaLabel="Mes"
           className="w-20"
         />
-        <button onClick={() => unaVez(generateAll)} disabled={ocupado} className="disabled:opacity-50 ml-auto px-3 py-1.5 rounded bg-primary text-white text-xs font-bold">Generar/recalcular periodos</button>
+        <button onClick={() => unaVez(generateAll)} disabled={ocupado || loading} className="disabled:opacity-50 ml-auto px-3 py-1.5 rounded bg-primary text-white text-xs font-bold">Generar/recalcular periodos</button>
       </div>
       {loading ? <SkeletonTable rows={4} columns={8} /> : periods.length === 0 ? (
         <EmptyState icon={Calendar} title="Sin periodos" description="Genera los periodos del mes" />

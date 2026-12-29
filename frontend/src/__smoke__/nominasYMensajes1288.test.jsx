@@ -103,6 +103,42 @@ describe('Nóminas › generar periodos (#1288)', () => {
   });
 });
 
+describe('Nóminas › generar antes de que llegue la lista de planes (#1288)', () => {
+  const conPlanes = (respuesta) => {
+    const bien = api.get.getMockImplementation();
+    api.get.mockImplementation((url) => (url.startsWith('/payroll/plans') ? respuesta() : bien(url)));
+  };
+
+  it('espera a la lista: no genera a nadie ni dice que no había periodos', async () => {
+    let llega;
+    await enPestana('Periodos');
+    await screen.findAllByText('Persona 11');
+    conPlanes(() => new Promise((ok) => { llega = () => ok({ success: true, data: planes }); }));
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '2031' } });
+    const boton = () => screen.getByRole('button', { name: 'Generar/recalcular periodos' });
+    expect(boton()).toBeDisabled();
+    fireEvent.click(boton());
+    expect(toast).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
+    await act(async () => { llega(); });
+    await waitFor(() => expect(boton()).toBeEnabled());
+    fireEvent.click(boton());
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Periodos generados' })));
+    expect(api.post).toHaveBeenCalledTimes(2);
+  });
+
+  it('si la lista no carga, lo dice en vez de dar el mes por hecho', async () => {
+    render(<PayrollPage />);
+    conPlanes(async () => { throw fallo('Error interno'); });
+    fireEvent.click(screen.getByRole('button', { name: 'Periodos' }));
+    const boton = screen.getByRole('button', { name: 'Generar/recalcular periodos' });
+    await waitFor(() => expect(boton).toBeEnabled());
+    await act(async () => { fireEvent.click(boton); });
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'No se han generado los periodos', variant: 'destructive' }));
+    expect(api.post).not.toHaveBeenCalled();
+  });
+});
+
 describe('Nóminas › cerrar, pagar y borrar horas (#1288)', () => {
   it.each([
     ['Cerrar', '/payroll/periods/11/close', 'No se ha cerrado el periodo'],
