@@ -330,10 +330,8 @@ export default function DocumentsPage() {
                             {TYPE_LABEL[doc.type]}
                           </span>
                         </Td>
-                        <Td className="text-muted-foreground">
-                          {/* Un nombre largo se corta: empujaba la fecha y las acciones fuera de la pantalla. */}
-                          <div className="max-w-[260px] truncate" title={doc.client_nombre || undefined}>{doc.client_nombre || '—'}</div>
-                        </Td>
+                        {/* La columna se queda con el sitio que sobra y corta el nombre: uno largo sacaba la tabla de la pantalla. */}
+                        <Td className="w-full max-w-0 truncate text-muted-foreground" title={doc.client_nombre || undefined}>{doc.client_nombre || '—'}</Td>
                         <Td className="text-muted-foreground text-xs">
                           {new Date(doc.created_at).toLocaleDateString('es-ES')}
                         </Td>
