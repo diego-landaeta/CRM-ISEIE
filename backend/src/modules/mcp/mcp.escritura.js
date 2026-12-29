@@ -47,12 +47,15 @@ async function mapaDe(userId) {
 }
 
 /** Si esta persona puede usar las herramientas que escriben. */
-export async function puedeEscribirProspectos(userId) {
-  return (await mapaDe(userId))[PERMISO_ESCRITURA] === true;
+export const puedeEscribirProspectos = (userId) => tienePermisoMcp(userId, PERMISO_ESCRITURA);
+
+/** Un permiso del MCP, leído de la base en esta petición. */
+export async function tienePermisoMcp(userId, clave) {
+  return (await mapaDe(userId))[clave] === true;
 }
 
 /** Además del permiso del MCP, el de la pantalla que hace lo mismo. */
-async function exigirPermiso(ambito, clave, nombre) {
+export async function exigirPermiso(ambito, clave, nombre) {
   if ((await mapaDe(ambito.userId))[clave] !== true) {
     throw new AppError(`Para esto hace falta el permiso «${nombre}» (${clave}) también en el CRM, y no lo tienes.`, 403, 'MCP_SIN_PERMISO');
   }
@@ -62,7 +65,7 @@ async function exigirPermiso(ambito, clave, nombre) {
  * El prospecto, si es de sus campus y de su alcance. Si no, un «no» claro: no
  * se dice si existe (un número de otro campus no tiene por qué saberse).
  */
-async function prospectoDeSuAlcance(ambito, id) {
+export async function prospectoDeSuAlcance(ambito, id) {
   const { rows } = await query(
     `SELECT id, project_id, responsable_id, nombre, producto_interes_id
        FROM leads WHERE id = $1 AND deleted_at IS NULL`, [id]);
@@ -77,7 +80,7 @@ async function prospectoDeSuAlcance(ambito, id) {
 }
 
 /** Una nota en la ficha: qué se cambió, desde Claude y a petición de quién. */
-async function anotar(leadId, userId, texto) {
+export async function anotar(leadId, userId, texto) {
   await query(
     `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha) VALUES ($1, 'nota', $2, $3, NOW())`,
     [leadId, `🤖 Desde Claude (MCP): ${texto}`, userId]);

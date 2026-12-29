@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoHaCargado from '../components/NoHaCargado';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import { inputClass } from '@/shared/lib/ui';
@@ -84,6 +85,8 @@ export default function MetricasConsultasPage() {
   const [tutores, setTutores] = useState<Array<{ id: number; nombre: string }>>([]);
   const [m, setM] = useState<Metricas | null>(null);
   const [cargando, setCargando] = useState(true);
+  // El motivo si la última carga ha fallado: entonces no se enseña el estado vacío.
+  const [fallo, setFallo] = useState<string | null>(null);
 
   const ambito = useMemo(() => ({ projectId: activeIssuerId ? null : activeProject?.id ?? null, issuerId: activeIssuerId }),
     [activeProject?.id, activeIssuerId]);
@@ -108,11 +111,12 @@ export default function MetricasConsultasPage() {
       const f = { desde: desde || undefined, hasta: hasta || undefined, tutorId };
       const r = await consultasApi.metricas(f, deTodos ? ambito : undefined);
       if (!vale()) return;
-      if (r.success && r.data) setM(r.data);
+      if (r.success && r.data) { setM(r.data); setFallo(null); }
     } catch (e) {
       if (!vale()) return;
       // Sin cifras del ámbito anterior debajo de la cabecera nueva.
       setM(null);
+      setFallo(mensajeDeError(e) || 'Inténtalo de nuevo en un momento.');
       toast({ title: 'No se han podido cargar las métricas', description: mensajeDeError(e), variant: 'destructive' });
     } finally { if (vale()) setCargando(false); }
   }, [desde, hasta, tutorId, deTodos, ambito, nueva]);
@@ -153,6 +157,8 @@ export default function MetricasConsultasPage() {
 
       {cargando && !m ? (
         <p className="text-sm text-muted-foreground">Cargando…</p>
+      ) : fallo ? (
+        <NoHaCargado titulo="No se han podido cargar las métricas" motivo={fallo} onReintentar={cargar} />
       ) : c && a && m ? (
         <>
           <section aria-label="Consultas" data-recorrido="consultas-metricas-cifras" className="space-y-2">

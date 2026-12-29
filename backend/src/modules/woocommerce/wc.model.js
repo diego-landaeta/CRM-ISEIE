@@ -272,7 +272,8 @@ export async function upsertProductFromWc({ projectId, wcId, data }) {
     modulos_texto:            data.modulos_texto ?? null,
     metodologia_texto:        data.metodologia_texto ?? null,
     faqs_texto:               data.faqs_texto ?? null,
-    profesores_texto:         data.profesores_texto ?? null,
+    // Se pinta como texto (#234): sin entidades venga de la web o de un campo del mapeo.
+    profesores_texto:         decodificarEntidades(data.profesores_texto) ?? null,
     otras_secciones:          data.otras_secciones ? JSON.stringify(data.otras_secciones) : null,
   };
 
