@@ -20,7 +20,7 @@ import { proyectosDeCentro } from './certifex.programa.js';
  * Lo ajeno no se distingue de lo que no existe: listados vacios y, en las acciones, 404.
  */
 
-const NO_ENCONTRADA = 'Matricula no encontrada (o no es de tus campus).';
+const NO_ENCONTRADA = 'Matrícula no encontrada (o no es de tus campus).';
 const NO_ENCONTRADO = 'Diploma no encontrado (o no es de tus campus).';
 
 /**
