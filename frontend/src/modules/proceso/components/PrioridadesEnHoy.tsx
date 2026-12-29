@@ -14,8 +14,8 @@ const CUANTAS = 3;
 const PUNTO: Record<string, string> = { alta: 'bg-destructive', media: 'bg-warning', baja: 'bg-muted-foreground/50' };
 const NIVEL: Record<string, string> = { alta: 'Prioridad alta', media: 'Prioridad media', baja: 'Puede esperar' };
 
-export default function PrioridadesEnHoy({ projectId, projectIds = null, onAbrir }: {
-  projectId?: number | null; projectIds?: string | null;
+export default function PrioridadesEnHoy({ projectId, onAbrir }: {
+  projectId?: number | null;
   /** Abre la ficha de esa persona. */
   onAbrir: (leadId: number) => void;
 }) {
@@ -26,11 +26,11 @@ export default function PrioridadesEnHoy({ projectId, projectIds = null, onAbrir
   useEffect(() => {
     if (!puede) return undefined;
     let vivo = true;
-    traerPrioridadesIA({ projectId, projectIds })
+    traerPrioridadesIA({ projectId })
       .then((f) => { if (vivo) setFilas(f); })
       .catch(() => { if (vivo) setFilas([]); });
     return () => { vivo = false; };
-  }, [puede, projectId, projectIds]);
+  }, [puede, projectId]);
 
   if (!filas.length) return null;
   const variasGestoras = new Set(filas.map((f) => f.gestora)).size > 1;
