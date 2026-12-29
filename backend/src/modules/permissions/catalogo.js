@@ -590,6 +590,9 @@ export const SECCIONES = [
           a('usar', 'Usar el MCP', 'Conectar su Claude al CRM con su URL personal.', ADMIN, { nunca: ['tutor', 'tutor_redactor', 'colaborador'], nuncaPrincipal: ['tutor', 'tutor_redactor', 'colaborador'], soloPrincipal: true }),
           a('administrar', 'Administrar el MCP', 'Dar o quitar el MCP a personas de sus campus y ver qué se ha consultado.', ADMIN),
           a('supervisar', 'Apagar el MCP', 'El interruptor de emergencia y rechazar conexiones ajenas.', NADIE),
+          // Tarea 2059 (28/12/2026): asociar un cobro de Stripe a su alumno. Ningún rol lo trae.
+          a('asociar_cobros', 'Asociar cobros desde Claude', 'Desde Claude conectado por MCP: asociar un cobro de Stripe a su alumno y marcar la cuota como pagada, y deshacerlo. No emite facturas, no reembolsa y no crea ventas.', NADIE,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar', 'stripe.edit'] }),
         ],
       },
       {

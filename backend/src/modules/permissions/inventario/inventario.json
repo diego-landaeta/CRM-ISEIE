@@ -23679,6 +23679,30 @@
   "puerta": "mcp.rechazar_ajenas"
  },
  {
+  "id": "POST /api/mcp/ · mcp.asociar_cobros",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "asociar cobros de Stripe desde Claude (tarea 2059)",
+  "regla": "soloSuperadmin",
+  "puerta": "mcp.asociar_cobros"
+ },
+ {
+  "id": "POST /api/mcp/u/:secreto · mcp.asociar_cobros",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/u/:secreto",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "asociar cobros de Stripe desde Claude (tarea 2059)",
+  "regla": "soloSuperadmin",
+  "puerta": "mcp.asociar_cobros"
+ },
+ {
   "id": "GET /api/whatsapp/chats · whatsapp.supervisar",
   "tipo": "condicion",
   "modulo": "whatsapp",

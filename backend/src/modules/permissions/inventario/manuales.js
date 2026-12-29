@@ -163,6 +163,11 @@ export const PUERTAS = [
     donde: 'mcp.conexiones.js · decidir', controladores: ['decidirConexion'],
     condicion: 'rechazar un Claude conectado a la URL de otra persona',
   },
+  {
+    id: 'mcp.asociar_cobros', modulo: 'mcp', regla: 'soloSuperadmin',
+    donde: 'mcp.server.js · atenderPeticion (puedeAsociarCobros)', controladores: ['atenderPeticion'],
+    condicion: 'asociar cobros de Stripe desde Claude (tarea 2059)',
+  },
 
   // ── WhatsApp ──
   {
