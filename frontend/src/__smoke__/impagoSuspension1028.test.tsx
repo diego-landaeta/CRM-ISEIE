@@ -103,6 +103,33 @@ describe('la ficha: pagos y acceso al campus (#1028, gemela de CRM#1439)', () =>
     expect(screen.queryByRole('button', { name: /Acordar/ })).not.toBeInTheDocument();
   });
 
+  it('«Suspender ahora»: pide confirmación, lo suspende y enseña la ficha nueva', async () => {
+    red.get.mockResolvedValue({ success: true, data: { ...FICHA, suspensiones: [] } });
+    red.post.mockResolvedValue({ success: true, data: { estado: 'suspendida', motivo: null, ficha: FICHA } });
+    render(<ImpagoFichaCard leadId={7} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Suspender ahora' }));
+    expect(red.post).not.toHaveBeenCalled();
+    const dialogo = screen.getByRole('dialog', { name: 'Suspender el acceso al campus' });
+    await act(async () => { fireEvent.click(within(dialogo).getByRole('button', { name: 'Suspender ahora' })); });
+    expect(red.post).toHaveBeenCalledWith('/impagos/cuotas/41/suspender', {});
+    expect(await screen.findByTestId('suspendido-impago')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Suspender ahora' })).toBeNull();
+  });
+
+  it('«Suspender ahora» no sale sin permiso ni dentro de los días de margen', async () => {
+    permisos.mapa['impagos.gestionar'] = false;
+    red.get.mockResolvedValue({ success: true, data: { ...FICHA, suspensiones: [] } });
+    const { unmount } = render(<ImpagoFichaCard leadId={7} />);
+    await screen.findByRole('button', { name: 'Acordar otra fecha' });
+    expect(screen.queryByRole('button', { name: 'Suspender ahora' })).toBeNull();
+    unmount();
+    permisos.mapa['impagos.gestionar'] = true;
+    red.get.mockResolvedValue({ success: true, data: { ...FICHA, suspensiones: [], cuotas: [{ ...CUOTA, fecha_vencimiento: '2026-12-07' }] } });
+    render(<ImpagoFichaCard leadId={7} />);
+    await screen.findByRole('button', { name: 'Acordar otra fecha' });
+    expect(screen.queryByRole('button', { name: 'Suspender ahora' })).toBeNull();
+  });
+
   it('ficha de otra gestora (403): la tarjeta no sale, sin error rojo', async () => {
     red.get.mockRejectedValue({ status: 403, data: { error: 'Ese contacto es de otra gestora' } });
     const { container } = render(<ImpagoFichaCard leadId={7} />);

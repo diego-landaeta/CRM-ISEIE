@@ -13,6 +13,77 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.33",
+    "fecha": "2026-12-29",
+    "titulo": "Versión 3.1.33",
+    "intro": "La app de WhatsApp es obligatoria para el equipo comercial, y Claude prepara cada mañana los pendientes a partir de tus chats.",
+    "grupos": [
+      {
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "La app de WhatsApp, obligatoria para el equipo comercial",
+            "texto": "Descárgala, entra con tu usuario del CRM y vincula el WhatsApp del trabajo con el código QR. Nunca el personal.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/whatsapp/app-escritorio",
+            "boton": "Descargar la app"
+          },
+          {
+            "titulo": "Tus pendientes de WhatsApp, cada mañana",
+            "texto": "En la Cola del día sale a quién toca escribir hoy, en qué se quedó cada conversación y qué puedes decirle. El CRM no envía nada: lo decides tú.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads/cola",
+            "boton": "Ir a la Cola del día"
+          },
+          {
+            "titulo": "Conectar Claude, una conexión por empresa",
+            "texto": "La pantalla da los pasos, la conexión y las instrucciones de cada empresa. Un Claude no puede leer los chats de otra empresa.",
+            "roles": [
+              "superadmin"
+            ],
+            "ruta": "/conexion/lectura-mensajes",
+            "boton": "Ir a Lectura de mensajes con IA"
+          }
+        ]
+      },
+      {
+        "titulo": "Impagos",
+        "items": [
+          {
+            "titulo": "Los avisos de impago llegan también a administración",
+            "texto": "Cuando una cuota vence, se suspende o se reactiva un acceso, lo reciben la comercial y el correo de facturación de la empresa.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/accounting/impagos",
+            "boton": "Ir a Impagos"
+          },
+          {
+            "titulo": "Botón «Suspender ahora» en la ficha",
+            "captura": "suspender-ahora.jpg",
+            "texto": "Para las cuotas vencidas de antes. Si la cuenta ya estaba suspendida en Moodle, se apunta y se avisa cuando pague.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/impagos",
+            "boton": "Ir a Impagos"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.32",
     "fecha": "2026-12-28",
     "titulo": "Versión 3.1.32",

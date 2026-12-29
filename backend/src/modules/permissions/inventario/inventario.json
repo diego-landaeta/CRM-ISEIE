@@ -2515,6 +2515,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/connectors/lectura-mensajes",
+  "tipo": "ruta",
+  "modulo": "connectors",
+  "metodo": "GET",
+  "ruta": "/api/connectors/lectura-mensajes",
+  "relativa": "GET /lectura-mensajes",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "connectors.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/connectors/lectura-mensajes/:empresaId/control",
+  "tipo": "ruta",
+  "modulo": "connectors",
+  "metodo": "GET",
+  "ruta": "/api/connectors/lectura-mensajes/:empresaId/control",
+  "relativa": "GET /lectura-mensajes/:empresaId/control",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "mcp.administrar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/connectors/:id/mcp-url",
   "tipo": "ruta",
   "modulo": "connectors",
@@ -7650,6 +7694,28 @@
   "ruta": "/api/impagos/cuotas/:id/revisar",
   "relativa": "POST /cuotas/:id/revisar",
   "controlador": "revisarOtraVez",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/impagos/cuotas/:id/suspender",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "POST",
+  "ruta": "/api/impagos/cuotas/:id/suspender",
+  "relativa": "POST /cuotas/:id/suspender",
+  "controlador": "suspenderAhora",
   "publica": false,
   "guardias": [
    {
@@ -21646,6 +21712,29 @@
   ]
  },
  {
+  "id": "GET /api/whatsapp/seguimiento",
+  "tipo": "ruta",
+  "modulo": "whatsapp",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp/seguimiento",
+  "relativa": "GET /seguimiento",
+  "controlador": "seguimiento",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar",
+     "whatsapp.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/whatsapp/chats",
   "tipo": "ruta",
   "modulo": "whatsapp",
@@ -23701,6 +23790,30 @@
   "condicion": "asociar cobros de Stripe desde Claude (tarea 2059)",
   "regla": "soloSuperadmin",
   "puerta": "mcp.asociar_cobros"
+ },
+ {
+  "id": "POST /api/mcp/ · whatsapp.evaluar_ia",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "las herramientas del seguimiento de WhatsApp con IA (CRM#1572)",
+  "regla": "soloSuperadmin",
+  "puerta": "whatsapp.evaluar_ia"
+ },
+ {
+  "id": "POST /api/mcp/u/:secreto · whatsapp.evaluar_ia",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/u/:secreto",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "las herramientas del seguimiento de WhatsApp con IA (CRM#1572)",
+  "regla": "soloSuperadmin",
+  "puerta": "whatsapp.evaluar_ia"
  },
  {
   "id": "GET /api/whatsapp/chats · whatsapp.supervisar",
