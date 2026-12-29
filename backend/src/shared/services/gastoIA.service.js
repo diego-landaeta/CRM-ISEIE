@@ -193,7 +193,7 @@ export async function estado() {
       llamadas: 0,
       inciertas: 0,
       fallosAlApuntar,
-      aviso: 'El tope no esta instalado: falta aplicar la migracion 145. Las llamadas no se estan contando.',
+      aviso: 'El tope no está instalado: falta aplicar la migración 145. Las llamadas no se están contando.',
     };
   }
 

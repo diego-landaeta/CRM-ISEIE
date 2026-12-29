@@ -512,7 +512,13 @@ export interface ResultadoAprobarEmitir {
   /** Sin programa del CRM (se usó lo de Moodle): por qué. */
   sinPrograma?: string;
 }
-export interface RespuestaAvisos { correoActivo: boolean; resultados: { nexpediente: string | null; ok: boolean; resultado?: ResultadoAviso; error?: string }[] }
+/**
+ * #1611: con «Enviar» (no con «Reenviar»), Certifex no manda lo que el alumno ya recibió y lo
+ * devuelve con `ok: false` y `omitido`: «ya_enviado» (lo mandó un CRM) o «entregado» (el panel de
+ * Certifex). No es un error.
+ */
+export type OmitidoPorCertifex = 'ya_enviado' | 'entregado';
+export interface RespuestaAvisos { correoActivo: boolean; resultados: { nexpediente: string | null; ok: boolean; resultado?: ResultadoAviso; error?: string; omitido?: OmitidoPorCertifex }[] }
 /** #1201: por qué un diploma no entra en un envío en lote (lo decide el servidor). */
 export type MotivoSinEnviar = 'ya_enviado' | 'entregado' | 'sin_correo' | 'fuera_del_crm' | 'revocado' | 'anulado' | 'en_curso' | 'no_encontrado';
 /**
@@ -553,7 +559,9 @@ export const diplomasApi = {
     client.post('/certifex/diplomas/emitir', { matriculaIds }) as R<{ resultados: ResultadoAprobarEmitir[] }>,
   rechazar: (matriculaIds: number[], motivo: string) =>
     client.post('/certifex/diplomas/rechazar', { matriculaIds, motivo }) as R<{ resultados: ResultadoDecision[] }>,
-  avisos: (nexpedientes: string[]) => client.post('/certifex/diplomas/avisos', { nexpedientes }) as R<RespuestaAvisos>,
+  /** #1611: `reenviar` solo con «Reenviar»; sin él, Certifex no manda lo que ya salió. */
+  avisos: (nexpedientes: string[], { reenviar = false }: { reenviar?: boolean } = {}) =>
+    client.post('/certifex/diplomas/avisos', { nexpedientes, reenviar }) as R<RespuestaAvisos>,
   /** #1201: «Enviar al alumno (n)» desde Emitidos, hasta 10 por llamada. */
   avisosLote: (nexpedientes: string[]) => client.post('/certifex/diplomas/avisos/lote', { nexpedientes }) as R<RespuestaAvisosLote>,
   avisosRechazo: (matriculaIds: number[]) =>

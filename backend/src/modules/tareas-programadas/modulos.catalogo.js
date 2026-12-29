@@ -15,8 +15,9 @@ import { disputasActivas, correoActivo as disputasCorreoActivo } from '../stripe
 import { cierreActivo } from '../stripe-payments/suscripciones.service.js';
 import { asociacionV2Activa } from '../stripe-payments/asociacion.config.js';
 import { compraDirectaActiva } from '../stripe-payments/compra-directa.service.js';
+import { correoSinAsociarActivo } from '../../jobs/stripeSinAsociarCorreo.js';
+import { asociarClarosActivo } from '../stripe-payments/asociar-claros.js';
 import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
-import { correosActivos as resumenSupervisionActivo } from '../tutores/supervisionResumen.interruptor.js';
 import { nombreDelPermiso } from '../../shared/utils/faltaPermiso.js';
 
 /**
@@ -69,16 +70,7 @@ export const MODULOS = [
     frase: 'Apagado, el freno está puesto: a ningún tutor le sale ningún correo del CRM. Ni la bienvenida con el enlace para poner contraseña (al darle de alta hay que escribírsela), ni el código para cambiar su correo, ni «Avisar al tutor» con sus comisiones, ni los avisos de consultas nuevas, de plazo y de carga, ni el resumen de consultas, ni el de entregas sin corregir. La campana sí, y también «He olvidado la contraseña», que lo piden ellos (#1101). Encendido, les vuelven a salir todos.',
     encendido: () => !noEscribirATutores(),
   },
-  {
-    // CRM-ISEIE#877 (gemela de CRM#1259): el resumen de los lunes al supervisor de tutores (norma del 27/11: todo
-    // ajuste con su pantalla). El `.env` queda como valor de serie
-    // (tutores/supervisionResumen.interruptor.js).
-    clave: 'SUPERVISION_RESUMEN_CORREOS_ACTIVOS', grupo: 'correos', tipo: 'interruptor', deSerie: false,
-    titulo: 'Resumen semanal de tutores (supervisión)',
-    frase: 'Los lunes por la mañana, a quien tiene «Supervisar tutores» por su rol o por excepción, un correo con lo atrasado de cada tutor de sus campus. Apagado, el correo se arma y queda en el registro, pero no sale. Cada persona lo apaga en Mis preferencias, y a un supervisor que también es tutor lo para además el freno de correos a tutores. La hora, en su tarea de abajo.',
-    encendido: () => resumenSupervisionActivo(),
-  },
-
+ 
   // ── Paso a producción ──────────────────────────────────────────────────────
   {
     clave: 'TAREAS_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', pantallasAlCompilar: true, titulo: 'Tablero de tareas',
@@ -166,6 +158,16 @@ export const MODULOS = [
     clave: 'STRIPE_ASOCIACION_V2_ACTIVA', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Asociar cobros con las reglas nuevas',
     frase: 'Un cargo de Stripe se asocia mirando el pedido de la web, las fichas duplicadas y la suscripción. Apagado, como siempre: por el correo, a la ficha más nueva convertida. Es dinero: mira antes qué cargos cambiarían.',
     encendido: () => asociacionV2Activa(),
+  },
+  {
+    clave: 'STRIPE_SIN_ASOCIAR_CORREO_ACTIVO', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Correo de cobros sin asociar',
+    frase: 'A las 9:00, 16:00 y 21:00, un correo a cada comercial con los cobros de Stripe que siguen sin venta. Los que no se sabe de quién son van a los correos de su empresa.',
+    encendido: () => correoSinAsociarActivo(),
+  },
+  {
+    clave: 'STRIPE_ASOCIAR_CLAROS_ACTIVO', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Asociar solos los cobros claros',
+    frase: 'En cada pasada del correo de cobros sin asociar, apunta los que son de una única venta (por correo o nombre) y encajan con una cuota pendiente. No emite factura y se puede deshacer. Necesita encendido el correo de cobros sin asociar.',
+    encendido: () => asociarClarosActivo(),
   },
   {
     clave: 'COMPRA_DIRECTA_ACTIVA', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Compra directa en la web',

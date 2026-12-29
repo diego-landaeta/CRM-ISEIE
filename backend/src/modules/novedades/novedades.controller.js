@@ -4,9 +4,9 @@ import * as service from './novedades.service.js';
 import { PARA, rolesDePara } from './novedades.para.js';
 import { rolesDe } from '../../shared/utils/roles.js';
 
-// GET /api/novedades — todas las versiones, la actual primero. Cualquiera con sesión.
-export async function listar(_req, res, next) {
-  try { res.json({ success: true, data: service.listar() }); } catch (e) { next(e); }
+// GET /api/novedades — las versiones con lo de sus roles, la actual primero. Cualquiera con sesión.
+export async function listar(req, res, next) {
+  try { res.json({ success: true, data: service.listar(rolesDe(req.user)) }); } catch (e) { next(e); }
 }
 
 // GET /api/novedades/:version/pdf
