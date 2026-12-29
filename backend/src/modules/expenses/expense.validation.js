@@ -69,7 +69,8 @@ const filtrosShape = {
   categoria: z.enum(CATEGORIES).optional(),
   from: z.string().regex(FECHA).optional(),
   to: z.string().regex(FECHA).optional(),
-  q: z.string().trim().max(100).optional(),
+  // Lo mismo que admite el concepto: con 100, buscar una nómina de nombre largo daba 400 (#1288).
+  q: z.string().trim().max(255).optional(),
   origen: z.enum(['manual', 'auto']).optional(),
 };
 
