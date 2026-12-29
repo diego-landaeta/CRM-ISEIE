@@ -3,6 +3,14 @@ import { AppError } from '../../shared/utils/AppError.js';
 import { recalcularCobrado } from './cobrado.js';
 import { saldarCuotas, cargosStripeSueltos, MARGEN } from './saldar-cuotas.js';
 
+/** El mismo día, `meses` después; si ese mes no lo tiene, su último día (31/01 → 28/02 → 31/03). */
+export function sumarMeses(iso, meses) {
+  const d = new Date(`${(iso instanceof Date ? iso.toISOString() : String(iso)).slice(0, 10)}T00:00:00Z`);
+  const [anio, mes] = [d.getUTCFullYear(), d.getUTCMonth() + meses];
+  const ultimo = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(anio, mes, Math.min(d.getUTCDate(), ultimo))).toISOString().slice(0, 10);
+}
+
 export async function listByConversion(conversionId) {
   // Se añade la factura emitida por el pago de cada cuota (por payment_id) para
   // poder verla desde el plan de cuotas. Y el método y la referencia de su
@@ -52,10 +60,8 @@ export async function generateInstallments(conversionId, numCuotas, importeTotal
       }
     } else {
       const importeCuota = Math.round((Number(importeTotal) / numCuotas) * 100) / 100;
-      const start = new Date(fechaInicio);
       for (let i = 0; i < numCuotas; i++) {
-        const venc = new Date(start);
-        venc.setMonth(venc.getMonth() + i);
+        const venc = sumarMeses(fechaInicio, i);
         const importe = i === numCuotas - 1
           // ultima cuota = total - sum(anteriores) para evitar redondeos
           ? Math.round((Number(importeTotal) - importeCuota * (numCuotas - 1)) * 100) / 100
@@ -63,7 +69,7 @@ export async function generateInstallments(conversionId, numCuotas, importeTotal
         await c.query(
           `INSERT INTO conversion_installments (conversion_id, numero, importe_previsto, fecha_vencimiento, concepto)
            VALUES ($1, $2, $3, $4, $5)`,
-          [conversionId, ultima + i + 1, importe, venc.toISOString().slice(0, 10), conceptoVal]
+          [conversionId, ultima + i + 1, importe, venc, conceptoVal]
         );
       }
     }
