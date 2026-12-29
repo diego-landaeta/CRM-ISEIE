@@ -2,6 +2,7 @@ import { query } from '../../shared/config/db.js';
 import { listaDelAmbito, campusDeTodos } from '../../shared/utils/ambito.js';
 import * as soloEnPruebas from '../../shared/config/soloEnPruebas.js';
 import { paypalActivo } from '../cobros-externos/interruptores.js';
+import { FALLOS_PARA_AVISAR } from '../moodle/moodle.tokenRechazado.js';
 
 /**
  * PANEL DE CONEXIONES (Diego, 04/12/2026: «el panel de conexiones e integraciones
@@ -33,7 +34,8 @@ export async function campusConSusConexiones(projectIds) {
               'provider', i.provider,
               'has_secret', i.encrypted_value IS NOT NULL,
               'last_test_status', i.last_test_status,
-              'last_test_at', i.last_test_at
+              'last_test_at', i.last_test_at,
+              'token_fallos', COALESCE((i.config_public->'token_rechazado'->>'fallos')::int, 0)
             ) ORDER BY i.provider) FILTER (WHERE i.id IS NOT NULL), '[]') AS integraciones
        FROM projects p
        LEFT JOIN project_integrations i ON i.project_id = p.id
@@ -73,6 +75,19 @@ export async function conexionesDeGoogle(projectIds) {
     if (err?.code === '42P01') return []; // sin la tabla en este entorno
     throw err;
   }
+}
+
+/**
+ * Un campus cuyo Moodle rechaza el token (lo apuntan las tareas en `config_public.token_rechazado`)
+ * no está «Conectado» aunque su última prueba a mano diera bien: sale «Con error», como en su
+ * tarjeta y en la campana, con el mismo umbral de fallos. Quita `token_fallos`, que solo sirve para esto.
+ */
+export function conTokenRechazado(campus, fallosParaAvisar = FALLOS_PARA_AVISAR) {
+  return (campus || []).map((c) => ({
+    ...c,
+    integraciones: (c.integraciones || []).map(({ token_fallos: fallos, ...i }) => (
+      i.provider === 'moodle' && Number(fallos) >= fallosParaAvisar ? { ...i, last_test_status: 'error' } : i)),
+  }));
 }
 
 /** Junta en cada campus sus conexiones de Google. */
@@ -121,7 +136,7 @@ export async function panel(req, res, next) {
   try {
     const env = process.env;
     const lista = (await listaDelAmbito(req)) || await campusDeTodos(req);
-    const campus = await conStripePrestado(await campusConSusConexiones(lista));
+    const campus = await conStripePrestado(conTokenRechazado(await campusConSusConexiones(lista)));
     const google = await conexionesDeGoogle(campus.map((c) => Number(c.id)));
     res.json({
       success: true,
