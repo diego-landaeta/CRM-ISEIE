@@ -300,7 +300,7 @@ export default function CorreosPage() {
                   </span>
                 )}
                 {c.campus && (
-                  <span className="text-xs text-tenue shrink-0">{c.campus}</span>
+                  <span className="text-xs text-tenue shrink-0 max-w-full truncate" title={c.campus}>{c.campus}</span>
                 )}
                   </span>
                 </span>
