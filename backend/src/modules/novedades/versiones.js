@@ -16,32 +16,11 @@ const LISTA = [
     "version": "3.1.32",
     "fecha": "2026-12-28",
     "titulo": "Versión 3.1.32",
-    "intro": "Un abono por el total deja la factura anulada, las ventas con suscripción ya no salen vencidas por error y Consultas avisa cuando no puede cargar.",
+    "intro": "Las ventas con suscripción ya no salen vencidas por error, y Consultas y el plan de cuotas avisan cuando no pueden cargar.",
     "grupos": [
       {
-        "titulo": "Facturas y ventas",
+        "titulo": "Ventas",
         "items": [
-          {
-            "titulo": "El abono por el total anula la factura",
-            "texto": "Al abonar una factura entera, queda anulada sola, sin un segundo paso. Si el abono es de una parte, sigue vigente. Tampoco se puede abonar dos veces ni por más de lo que queda.",
-            "roles": [
-              "superadmin",
-              "admin"
-            ],
-            "ruta": "/accounting/facturas",
-            "boton": "Ir a Facturas"
-          },
-          {
-            "titulo": "Facturas por revisar",
-            "texto": "Las que ya tenían un abono por el total y seguían vigentes salen juntas en Facturas. Revísalas y, si procede, márcalas como anuladas. No cambia ninguna sola.",
-            "captura": "facturas-por-revisar.jpg",
-            "roles": [
-              "superadmin",
-              "admin"
-            ],
-            "ruta": "/accounting/facturas",
-            "boton": "Ir a Facturas"
-          },
           {
             "titulo": "Una venta con suscripción ya no sale vencida por error",
             "texto": "Si Stripe la cobra cada mes y va al día, no sale en rojo. Cuando le falta el plan de cuotas, la ficha lo dice.",
