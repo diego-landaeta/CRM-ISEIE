@@ -25,13 +25,19 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
+// Las cuotas se rellenan un instante después de salir el botón: pulsar antes da «Añade al menos una cuota».
+const botonListo = async () => {
+  await screen.findByText('#1');
+  return screen.getByRole('button', { name: /Guardar cuotas/ });
+};
+
 describe('Guardar cuotas', () => {
   const conversion = { id: 7, importe_total: 900, importe_pagado: 0, metodo_pago: 'tarjeta' };
   it('un doble clic crea el plan una sola vez', async () => {
     let acaba;
     api.generateInstallments.mockReturnValue(new Promise((r) => { acaba = r; }));
     render(<InstallmentsDialog conversion={conversion} onClose={vi.fn()} onSaved={vi.fn()} />);
-    const b = await screen.findByRole('button', { name: /Guardar cuotas/ });
+    const b = await botonListo();
     b.click(); b.click();
     await waitFor(() => expect(screen.getByRole('button', { name: /Guardando/ })).toBeDisabled());
     acaba({ success: true });
@@ -41,7 +47,7 @@ describe('Guardar cuotas', () => {
   it('si falla, se puede volver a intentar', async () => {
     api.generateInstallments.mockRejectedValueOnce(new Error('caído')).mockResolvedValue({ success: true });
     render(<InstallmentsDialog conversion={conversion} onClose={vi.fn()} onSaved={vi.fn()} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Guardar cuotas/ }));
+    fireEvent.click(await botonListo());
     await waitFor(() => expect(screen.getByRole('button', { name: /Guardar cuotas/ })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: /Guardar cuotas/ }));
     await waitFor(() => expect(api.generateInstallments).toHaveBeenCalledTimes(2));
