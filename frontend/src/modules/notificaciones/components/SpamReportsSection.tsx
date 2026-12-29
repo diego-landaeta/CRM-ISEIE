@@ -105,9 +105,9 @@ export default function SpamReportsSection() {
                       {r.lead_nombre}
                     </button>
                   </Persona>
-                  <Badge variant="secondary">{r.proyecto_nombre}</Badge>
+                  <Badge variant="secondary" className="min-w-0 max-w-full"><span className="truncate" title={r.proyecto_nombre}>{r.proyecto_nombre}</span></Badge>
                 </div>
-                {r.motivo && <p className="mt-1.5 text-sm sm:pl-[42px]">«{r.motivo}»</p>}
+                {r.motivo && <p className="mt-1.5 text-sm [overflow-wrap:anywhere] sm:pl-[42px]">«{r.motivo}»</p>}
                 <p className="mt-1 text-xs text-tenue sm:pl-[42px]">
                   Reportado por <span className="font-medium text-foreground">{r.reportado_por_nombre}</span> el {new Date(r.created_at).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                 </p>

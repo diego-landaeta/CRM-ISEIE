@@ -47,7 +47,7 @@ function Fila({ n, alAbrir }: { n: Aviso; alAbrir: (n: Aviso) => void }) {
         <span aria-hidden="true" className={`mt-1.5 h-2 w-2 flex-shrink-0 rounded-full ${sinLeer ? 'bg-primary' : 'border border-border'}`} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start sm:items-center justify-between gap-2">
-            <span className={`min-w-0 text-sm sm:truncate ${sinLeer ? 'font-semibold' : 'font-medium text-muted-foreground'}`}>
+            <span className={`min-w-0 text-sm [overflow-wrap:anywhere] sm:truncate ${sinLeer ? 'font-semibold' : 'font-medium text-muted-foreground'}`}>
               {n.title}
             </span>
             <span className="flex-shrink-0 text-xs text-tenue tabular-nums">{conMayuscula(haceCuanto(n.created_at))}</span>
