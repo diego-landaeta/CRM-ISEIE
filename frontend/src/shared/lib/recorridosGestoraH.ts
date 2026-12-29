@@ -44,8 +44,8 @@ import { FINAL_RECORRIDO as FINAL, anclaje } from '@/shared/lib/recorridosComun'
 
 /** Lo único que cambia en los textos entre los dos CRM. */
 const EN_ESTE_CRM = {
-  descargar: '«Descargar Excel» baja el resumen, la evolución y el detalle por asesora; «Descargar PDF», lo mismo para enviarlo.',
-  cifras: 'Prospectos, ventas, ingresos y tasa de conversión, comparados con el periodo anterior, y debajo la gráfica de su evolución.',
+  descargar: '«Excel» baja el resumen, la evolución y el detalle por asesora; «PDF», lo mismo para enviarlo.',
+  cifras: 'Prospectos, ventas, ingresos y tasa de conversión, comparados con el periodo anterior. La gráfica de su evolución va más abajo.',
 };
 
 export type IdRecorridoGestoraH =
@@ -157,7 +157,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('reportes-periodo'),
         titulo: 'El periodo',
-        texto: 'Empieza en «Este mes». Elige otro atajo o pon las fechas a mano: cambian todas las cifras de abajo. Justo debajo dice qué periodo estás viendo.',
+        texto: 'Empieza en «Este mes». Elige otro atajo o pon las fechas a mano: cambian todas las cifras de abajo. Junto al título dice qué periodo estás viendo.',
       },
       {
         donde: anclaje('reportes-exportar'),
