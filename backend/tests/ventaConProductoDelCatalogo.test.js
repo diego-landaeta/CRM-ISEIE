@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import app from '../src/app.js';
 import pool from '../src/shared/config/db.js';
+import { createSale } from '../src/modules/sales/sales.service.js';
 import jwt from 'jsonwebtoken';
 
 /**
@@ -116,6 +117,62 @@ describe('el alta por el formulario de Ventas', () => {
       'SELECT producto_contratado, producto_contratado_id FROM conversions WHERE id = $1', [id]);
     expect(rows[0].producto_contratado).toBe(CATALOGO);
     expect(rows[0].producto_contratado_id).toBe(productoId);
+  });
+});
+
+/*
+  Lo que quedaba abierto después de la #378 (revisión del 24/12): el texto malo
+  todavía podía guardarse, o quedarse, por estos tres caminos.
+*/
+describe('los otros caminos por los que se colaba un texto que no es el curso', () => {
+  it('poner solo el curso («Atar») cambia también el nombre del programa', async () => {
+    const id = await fichaDirecta('Pedro Sanchez Producto Test');
+    await pool.query('UPDATE conversions SET producto_contratado_id = NULL WHERE id = $1', [id]);
+
+    const res = await request.patch(`/api/conversions/${id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ producto_contratado_id: productoId });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(await textoDe(id)).toBe(CATALOGO);
+  });
+
+  it('cambiar otra cosa no toca el programa', async () => {
+    const id = await fichaDirecta('Curso con el nombre de antes');
+    const res = await request.patch(`/api/conversions/${id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ notas_pago: 'Nota de prueba' });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(await textoDe(id)).toBe('Curso con el nombre de antes');
+  });
+
+  it('con un producto de otro campus, tampoco se guarda el nombre del cliente', async () => {
+    const { rows: [otro] } = await pool.query(
+      `INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $2, $2) RETURNING id`,
+      ['Otro campus 160', `otro-160-${Date.now().toString(36)}`]);
+    const { rows: [ajeno] } = await pool.query(
+      `INSERT INTO products (project_id, nombre, precio, active) VALUES ($1, 'Curso de otro campus 160', 300, TRUE) RETURNING id`,
+      [otro.id]);
+    try {
+      const { conversion_id: id } = await createSale({
+        project_id: PROYECTO, lead_id: leadId, producto_interes_id: ajeno.id,
+        importe_total: 60, importe_pagado: 0, metodo_pago: 'transferencia', fecha_pago: FECHA,
+      }, null, { comprobarRepetida: false });
+      creadas.push(id);
+      expect(await textoDe(id)).toBe('Curso de otro campus 160');
+    } finally {
+      await pool.query('UPDATE conversions SET producto_contratado_id = NULL WHERE producto_contratado_id = $1', [ajeno.id]);
+      await pool.query('DELETE FROM products WHERE id = $1', [ajeno.id]);
+      await pool.query('DELETE FROM projects WHERE id = $1', [otro.id]);
+    }
+  });
+
+  it('sin producto (el del link se borró), la venta dice que falta, no quién compró', async () => {
+    const { conversion_id: id } = await createSale({
+      project_id: PROYECTO, lead_id: leadId,
+      importe_total: 60, importe_pagado: 0, metodo_pago: 'transferencia', fecha_pago: FECHA,
+    }, null, { comprobarRepetida: false });
+    creadas.push(id);
+    expect(await textoDe(id)).toBe('Pendiente de registrar');
   });
 });
 

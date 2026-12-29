@@ -14,15 +14,15 @@ import client from '@/shared/api/client';
  * solo estados, nunca una clave. El mismo fichero en el 360 y en ISEIE.
  */
 
-export type Seccion = 'stripe' | 'links-pago' | 'paypal' | 'moodle' | 'brevo' | 'ga4' | 'gsc' | 'google-ads' | 'supabase' | 'monitask';
-type Clave = 'stripe' | 'stripe_links' | 'paypal' | 'moodle' | 'brevo' | 'ga4' | 'gsc' | 'google_ads' | 'supabase';
+export type Seccion = 'stripe' | 'links-pago' | 'paypal' | 'moodle' | 'brevo' | 'ga4' | 'gsc' | 'google-ads' | 'supabase' | 'monitask' | 'zadarma';
+type Clave = 'stripe' | 'stripe_links' | 'paypal' | 'moodle' | 'brevo' | 'ga4' | 'gsc' | 'google_ads' | 'supabase' | 'zadarma';
 type Estado = 'ok' | 'error' | 'sin_probar' | 'sin' | 'apagado';
 
 interface Conexion { provider: string; has_secret: boolean; last_test_status: 'success' | 'error' | null; last_test_at: string | null }
 interface Campus { id: number; nombre: string; type?: string; integraciones: Conexion[]; stripe_prestado_de?: { id: number; nombre?: string } | null }
 interface Datos {
   campus: Campus[];
-  disponibles: { stripe_links: boolean; paypal: boolean; supabase: boolean; google_ads: boolean };
+  disponibles: { stripe_links: boolean; paypal: boolean; supabase: boolean; google_ads: boolean; zadarma?: boolean };
   globales: { monitask: { activo: boolean; conectada: boolean } | null };
 }
 
@@ -55,13 +55,14 @@ export const CONEXIONES: Def[] = [
   { clave: 'paypal', seccion: 'paypal', grupo: 'Cobros', nombre: 'PayPal', frase: 'Los cobros de PayPal entran solos en su venta.', disponible: (d) => d.paypal },
   { clave: 'moodle', seccion: 'moodle', grupo: 'Campus', nombre: 'Campus (Moodle)', frase: 'Alumnos, tutores, consultas y notas del campus virtual.' },
   { clave: 'brevo', seccion: 'brevo', grupo: 'Correo', nombre: 'Correo de avisos (Brevo)', frase: 'Los correos que manda el CRM: avisos, recordatorios y facturas.' },
+  { clave: 'zadarma', seccion: 'zadarma', grupo: 'Llamadas', nombre: 'Zadarma (centralita)', frase: 'Llamar desde la ficha y que cada llamada se apunte sola. Se conecta una vez por empresa.', oculta: (d) => !d.zadarma },
   { clave: 'ga4', seccion: 'ga4', grupo: 'Web y publicidad', nombre: 'Google Analytics', frase: 'Las visitas de la web por día, canal y página.' },
   { clave: 'gsc', seccion: 'gsc', grupo: 'Web y publicidad', nombre: 'Search Console', frase: 'Qué búsquedas de Google traen gente a la web.' },
   { clave: 'google_ads', seccion: 'google-ads', grupo: 'Web y publicidad', nombre: 'Google Ads', frase: 'Campañas y gasto, y lo que cuesta cada venta.', oculta: (d) => !d.google_ads },
   { clave: 'supabase', seccion: 'supabase', grupo: 'Apps de IA', nombre: 'Supabase', frase: 'Usuarios y suscripciones de la app de IA.', oculta: (d) => !d.supabase, soloIA: true },
 ];
 
-const GRUPOS = ['Cobros', 'Campus', 'Correo', 'Web y publicidad', 'Apps de IA', 'Equipo'];
+const GRUPOS = ['Cobros', 'Campus', 'Correo', 'Llamadas', 'Web y publicidad', 'Apps de IA', 'Equipo'];
 
 /** La misma lectura que la tarjeta de cada conexión. */
 export function estadoDe(c: Conexion | undefined): Exclude<Estado, 'apagado'> {

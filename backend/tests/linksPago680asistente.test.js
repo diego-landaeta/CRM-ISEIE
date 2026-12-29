@@ -114,7 +114,7 @@ afterAll(async () => {
   for (const [sql, lista] of [
     ['DELETE FROM projects WHERE id = ANY($1)', ids.projects],
     ['DELETE FROM user_activity_log WHERE user_id = ANY($1)', ids.users],
-    ['DELETE FROM admin_notifications WHERE target_user_ids && $1::int[]', ids.users],
+    ['DELETE FROM admin_notifications WHERE cardinality(target_user_ids) > 0 AND target_user_ids <@ $1::int[]', ids.users],
     ['DELETE FROM user_projects WHERE user_id = ANY($1)', ids.users],
     ['DELETE FROM users WHERE id = ANY($1)', ids.users],
   ]) {
