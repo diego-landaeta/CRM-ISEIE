@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense, type FormEvent } from 'react';
 import { inputClass } from '@/shared/lib/ui';
-import { hoyEnMadrid, sumarMeses } from '@/shared/lib/fechas';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 import Portal from '@/shared/components/ui/portal';
 import Select from '@/shared/components/ui/Select';
 import Field from '@/shared/components/ui/Field';
@@ -32,6 +32,7 @@ import { useEnvioFacturaAlta } from '@/modules/factura-automatica/hooks/useEnvio
 import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, errorDelNif, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
 import { useModoPorEnviar } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
 import { useFacturaAutomaticaActiva } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
+import { fechasMensuales, primeraCuotaPorDefecto } from '../lib/primeraCuota';
 
 const FiscalDataDialog = lazy(() => import('@/modules/invoices/components/FiscalDataDialog'));
 const EmitirBorradorDialog = lazy(() => import('@/modules/invoices/components/EmitirBorradorDialog'));
@@ -83,15 +84,10 @@ interface Installment {
   fecha_vencimiento: string;
 }
 
-// Sin pasar por la zona del navegador: en Latinoamérica la cuota del día 1
-// salía a finales del mes anterior (#693).
-function addMonths(isoDate: string, months: number): string {
-  return sumarMeses(isoDate, months);
-}
-
-function distributeInstallments(total: number, n: number, fechaInicio: string): Installment[] {
+function distributeInstallments(total: number, n: number, fechaInicio: string, fechaVenta?: string | null): Installment[] {
   if (!isFinite(total) || total <= 0 || n < 1) return [];
   const cuotaBase = Math.round((total / n) * 100) / 100;
+  const fechas = fechasMensuales(fechaInicio, n, fechaVenta);
   const result: Installment[] = [];
   for (let i = 0; i < n; i++) {
     const importe = i === n - 1
@@ -99,7 +95,7 @@ function distributeInstallments(total: number, n: number, fechaInicio: string): 
       : cuotaBase;
     result.push({
       importe_previsto: String(importe),
-      fecha_vencimiento: addMonths(fechaInicio, i),
+      fecha_vencimiento: fechas[i],
     });
   }
   return result;
@@ -214,6 +210,9 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
   const [metodoInicial, setMetodoInicial] = useState<MetodoPago>('tarjeta');
   const [numCuotas, setNumCuotas] = useState(3);
   const [fechaPrimeraCuota, setFechaPrimeraCuota] = useState<string>(hoyEnMadrid());
+  // Si la gestora cambió la fecha a mano, ya no se propone otra (CRM#1570).
+  const [primeraTocada, setPrimeraTocada] = useState(false);
+  useEffect(() => { if (open) setPrimeraTocada(false); }, [open]);
   const [installments, setInstallments] = useState<Installment[]>([]);
   const [installmentsDirty, setInstallmentsDirty] = useState(false);
   /*
@@ -382,16 +381,26 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
   // La inicial que se cobra con link: cuota 1, hoy; el resto, en las cuotas.
   const inicialLink = inicialConLink ? Math.max(0, Number(Number(form.importe_pagado || 0).toFixed(2))) : 0;
 
+  // Con pago inicial, ese pago es el de este mes: la primera cuota del resto va
+  // al mes siguiente (CRM#1570). Antes se proponía hoy y el plan quedaba un mes
+  // adelantado respecto a los cobros de Stripe.
+  const hayPagoInicialEnPlan = pagadoInicial > 0 || inicialLink > 0;
+  useEffect(() => {
+    if (primeraTocada) return;
+    setFechaPrimeraCuota(primeraCuotaPorDefecto(hoyEnMadrid(), hayPagoInicialEnPlan, form.fecha_conversion));
+  }, [primeraTocada, hayPagoInicialEnPlan, form.fecha_conversion]);
+
   // Recalcular cuotas si: estoy en fraccionado, las cuotas NO han sido editadas a mano.
   // Se reparte el PENDIENTE neto (total − pago inicial). Las cuotas deben sumar el
   // pendiente, no el total del programa.
   useEffect(() => {
     if (form.metodo_pago !== 'fraccionado' || installmentsDirty) return;
-    const resto = distributeInstallments(Math.max(0, Number((pendienteFrac - inicialLink).toFixed(2))), numCuotas, fechaPrimeraCuota);
+    const resto = distributeInstallments(Math.max(0, Number((pendienteFrac - inicialLink).toFixed(2))), numCuotas, fechaPrimeraCuota,
+      hayPagoInicialEnPlan ? form.fecha_conversion : null);
     setInstallments(inicialLink > 0
       ? [{ importe_previsto: String(inicialLink), fecha_vencimiento: hoyEnMadrid() }, ...resto]
       : resto);
-  }, [form.metodo_pago, pendienteFrac, inicialLink, numCuotas, fechaPrimeraCuota, installmentsDirty]);
+  }, [form.metodo_pago, pendienteFrac, inicialLink, numCuotas, fechaPrimeraCuota, hayPagoInicialEnPlan, form.fecha_conversion, installmentsDirty]);
 
   const activeLink = selectedLinkIdx === 'custom'
     ? customLink
@@ -1359,12 +1368,14 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                     />
                   </Field>
                   <Field label={inicialLink > 0 ? 'Fecha de la cuota 2' : 'Fecha primera cuota'} htmlFor="venta-primera-cuota"
-                    hint="Las siguientes, el mismo día de cada mes (p. ej. el 25). Cada fecha se puede cambiar abajo.">
+                    hint={hayPagoInicialEnPlan
+                      ? 'Con pago inicial, se propone un mes después de la venta: el pago inicial es el de este mes. Las siguientes, el mismo día de cada mes. Cada fecha se puede cambiar abajo.'
+                      : 'Las siguientes, el mismo día de cada mes (p. ej. el 25). Cada fecha se puede cambiar abajo.'}>
                     <input
                       id="venta-primera-cuota"
                       type="date"
                       value={fechaPrimeraCuota}
-                      onChange={e => { setFechaPrimeraCuota(e.target.value); setInstallmentsDirty(false); }}
+                      onChange={e => { setFechaPrimeraCuota(e.target.value); setPrimeraTocada(true); setInstallmentsDirty(false); }}
                       className={inputClass}
                     />
                   </Field>

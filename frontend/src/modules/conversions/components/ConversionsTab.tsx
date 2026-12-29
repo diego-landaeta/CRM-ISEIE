@@ -266,7 +266,13 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
           {conversions.map((c) => {
             const pendiente = Number(c.importe_total) - Number(c.importe_pagado);
             const pagado = pendiente === 0;
-            const vencido = c.fecha_compromiso_pago && pendiente > 0 && new Date(c.fecha_compromiso_pago) < new Date();
+            // Vencida con la regla del servidor (CRM#1570): con plan, por sus cuotas; sin
+            // plan, por el compromiso, salvo que se cobre por una suscripción de Stripe
+            // activa (va al día: lo que falta es el plan). Sin el dato, como antes.
+            const sinPlan = !!c.suscripcion_sin_plan && pendiente > 0;
+            const vencido = typeof c.vencida === 'boolean'
+              ? c.vencida && pendiente > 0
+              : !sinPlan && !!c.fecha_compromiso_pago && pendiente > 0 && new Date(c.fecha_compromiso_pago) < new Date();
 
             return (
               <div key={c.id} className="bg-card border border-border rounded-md p-4">
@@ -283,7 +289,13 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       <h3 className="font-semibold">{c.producto_contratado}</h3>
                       {pagado && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"><CheckCircle size={10} weight="fill" /> Pagado</span>}
                       {vencido && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"><WarningCircle size={10} weight="fill" /> Vencido</span>}
-                      {!pagado && !vencido && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300">Pendiente</span>}
+                      {!pagado && !vencido && !sinPlan && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300">Pendiente</span>}
+                      {sinPlan && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                          title="Stripe la cobra cada mes con una suscripción, pero la venta no tiene plan de cuotas: sin él, el CRM no sabe qué cuota toca ni cuándo.">
+                          <Coins size={10} weight="bold" /> Suscripción sin plan de cuotas
+                        </span>
+                      )}
                       {c.baja_fecha && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground"
                           title={`Alumno de baja desde el ${formatDate(c.baja_fecha)}`}>
@@ -336,7 +348,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                         title={c.metodo_pago === 'fraccionado' ? 'Ver/editar cuotas' : 'Convertir a fraccionado'}
                       >
                         <Coins size={14} weight="bold" />
-                        {c.metodo_pago === 'fraccionado' ? 'Cuotas' : 'Fraccionar'}
+                        {sinPlan ? 'Crear plan de cuotas' : c.metodo_pago === 'fraccionado' ? 'Cuotas' : 'Fraccionar'}
                       </button>
                       <button
                         onClick={() => setBajaConv(c)}
