@@ -79,7 +79,7 @@ afterAll(async () => {
   await q('DELETE FROM task_teams WHERE issuer_id = ANY($1::int[])', [ids.issuers]);
   await q('DELETE FROM colaborador_empresas WHERE colaborador_id = ANY($1::int[])', [ids.colaboradores]);
   await q('DELETE FROM colaboradores WHERE id = ANY($1::int[])', [ids.colaboradores]);
-  await q('DELETE FROM admin_notifications WHERE target_user_ids && $1::int[]', [us]);
+  await q('DELETE FROM admin_notifications WHERE cardinality(target_user_ids) > 0 AND target_user_ids <@ $1::int[]', [us]);
   await q('DELETE FROM user_empresas WHERE user_id = ANY($1::int[])', [us]);
   await q('DELETE FROM user_projects WHERE user_id = ANY($1::int[])', [us]);
   await q('DELETE FROM user_activity_log WHERE user_id = ANY($1::int[])', [us]);

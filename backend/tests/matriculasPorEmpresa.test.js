@@ -132,7 +132,7 @@ describe('el listado de Matrículas sigue a la cabecera', () => {
   it('cada fila dice cuáles de los cinco documentos de Diego han llegado, con los nombres del contrato de la #198', async () => {
     filas.value = [{ id: 1, dni_doc_key: 'matriculas/1/dni.jpg', titulo_doc_key: null, firma_key: null }];
     const { salida } = await listar(MANUEL, {});
-    expect(salida.data[0].documentos).toEqual({ dni_frente: true, dni_dorso: false, foto: false, titulo: false, firma: false });
+    expect(salida.data[0].documentos).toEqual({ dni_frente: true, dni_dorso: false, foto: false, titulo: false, firma: false, contrato: false });
   });
 
   it('los filtros de Diego: campus, curso y fechas (el día, en hora de Madrid), sumados a la empresa', async () => {
