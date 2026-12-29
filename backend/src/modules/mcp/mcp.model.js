@@ -735,6 +735,8 @@ export async function listarPagosStripe(filtros) {
                    WHEN 'auto_compra_directa' THEN 'compra directa en la web (venta creada por el CRM)'
                    WHEN 'manual' THEN 'a mano'
                    WHEN 'manual_dedup' THEN 'a mano (cobro ya apuntado)'
+                   WHEN 'claude' THEN 'desde Claude'
+                   WHEN 'claude_dedup' THEN 'desde Claude (cobro ya apuntado)'
                    ELSE 'otro' END
             END AS asociado_por,
             CASE

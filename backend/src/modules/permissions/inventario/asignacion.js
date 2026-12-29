@@ -98,6 +98,7 @@ export const CONDICIONES = {
   'users.empresas': 'users.empresas',
   'users.cambiar_rol': 'users.excepciones',
   'mcp.rechazar_ajenas': 'mcp.supervisar',
+  'mcp.asociar_cobros': 'mcp.asociar_cobros',
   'whatsapp.supervisar': 'whatsapp.supervisar',
   'whatsapp.plantillas_compartidas': 'whatsapp.plantillas_compartidas',
   'connectors.sistema': 'connectors.sistema',
