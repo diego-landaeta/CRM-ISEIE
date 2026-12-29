@@ -14,8 +14,8 @@ export const ENTRA_SOLO = (l) => `(${l}.idempotency_key IS NOT NULL
   OR EXISTS (SELECT 1 FROM make_webhook_deliveries m WHERE m.lead_id = ${l}.id)
   OR EXISTS (SELECT 1 FROM asignacion_decisiones d WHERE d.lead_id = ${l}.id))`;
 
-/** Su origen es WhatsApp (en el alta a mano, lo elige la gestora). */
-export const POR_WHATSAPP = (l) => `EXISTS (SELECT 1 FROM lead_utms lu WHERE lu.lead_id = ${l}.id AND lu.canal_detectado::text = 'whatsapp')`;
+/** Su origen es WhatsApp, con anuncio de Meta o sin él (en el alta a mano, lo elige la gestora). */
+export const POR_WHATSAPP = (l) => `EXISTS (SELECT 1 FROM lead_utms lu WHERE lu.lead_id = ${l}.id AND lu.canal_detectado::text IN ('whatsapp', 'meta_whatsapp'))`;
 
 /** Lo dio de alta una gestora con origen WhatsApp: lo que llega por el botón de la web. */
 export const ALTA_POR_WHATSAPP = (l) => `(NOT ${ENTRA_SOLO(l)} AND ${POR_WHATSAPP(l)})`;

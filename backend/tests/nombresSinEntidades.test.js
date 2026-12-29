@@ -93,6 +93,16 @@ describe('el import de WooCommerce guarda el nombre limpio', () => {
     expect(update[1]).toContain('Coaching & Liderazgo');
   });
 
+  it('el Profesorado entra con letras aunque el mapeo lo saque de un campo de la web', async () => {
+    query.mockImplementation(async (sql) => (/INSERT INTO products/.test(sql) ? { rows: [{ id: 1 }] } : { rows: [] }));
+    await wc.upsertProductFromWc({
+      projectId: 1, wcId: 9,
+      data: { nombre: 'Curso', precio: '100', profesores_texto: 'Luc&iacute;a Mu&ntilde;oz' },
+    });
+    const [, params] = query.mock.calls.find(([sql]) => /INSERT INTO products/.test(sql));
+    expect(params).toContain('Lucía Muñoz');
+  });
+
   it('una categoría también entra con la letra', async () => {
     query.mockImplementation(async (sql) => {
       if (/INSERT INTO product_categories/.test(sql)) return { rows: [{ id: 3 }], rowCount: 1 };
