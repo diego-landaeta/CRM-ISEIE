@@ -7709,6 +7709,28 @@
   "puertas": []
  },
  {
+  "id": "POST /api/impagos/cuotas/:id/suspender",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "POST",
+  "ruta": "/api/impagos/cuotas/:id/suspender",
+  "relativa": "POST /cuotas/:id/suspender",
+  "controlador": "suspenderAhora",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/incidencias/",
   "tipo": "ruta",
   "modulo": "incidencias",

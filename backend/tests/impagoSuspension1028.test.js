@@ -40,7 +40,7 @@ describe('cuándo no se suspende (CRM#1439)', () => {
     expect(motivoParaNoSuspender({ ...ok, cobrosSinAsociar: 1, cuenta: null })).toMatch(/un cobro de Stripe sin asociar/);
     expect(motivoParaNoSuspender({ ...ok, cobrosSinAsociar: 2 })).toMatch(/2 cobros/);
     expect(motivoParaNoSuspender({ ...ok, cuota: { ...cuota, fecha_venta: '2026-12-05' } })).toMatch(/anterior a la venta/);
-    expect(motivoParaNoSuspender({ ...ok, conexion: null })).toMatch(/no tiene Moodle conectado/);
+    expect(motivoParaNoSuspender({ ...ok, conexion: null })).toMatch(/no tiene Moodle conectado: hay que quitarle el acceso a mano/);
     expect(motivoParaNoSuspender({ ...ok, conexion: { error: 'token caducado' } })).toMatch(/token caducado/);
     expect(motivoParaNoSuspender({ ...ok, cuenta: null })).toMatch(/no tiene cuenta/);
     expect(motivoParaNoSuspender({ ...ok, cuenta: { id: 7, suspendido: true } })).toMatch(/ya estaba suspendida/);

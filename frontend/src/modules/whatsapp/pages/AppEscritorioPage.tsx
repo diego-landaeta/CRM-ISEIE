@@ -74,7 +74,7 @@ export default function AppEscritorioPage() {
     <div className="space-y-4 pb-8 max-w-4xl">
       <PageHeader
         title={(<span className="flex items-center gap-2"><Desktop size={20} /> App de escritorio</span>) as unknown as string}
-        subtitle="Conecta tu WhatsApp con el CRM desde tu ordenador"
+        subtitle="Obligatoria para todo el equipo comercial: instálala y vincula el WhatsApp del trabajo"
       />
 
       {mia && (
