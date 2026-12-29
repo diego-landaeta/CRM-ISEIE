@@ -119,7 +119,7 @@ beforeAll(async () => {
 
 const limpiar = async () => {
   await q('DELETE FROM entregas_sin_corregir_avisos WHERE project_id = $1', [P]);
-  await q('DELETE FROM admin_notifications WHERE target_user_ids && $1::int[]', [[TUTORA]]);
+  await q('DELETE FROM admin_notifications WHERE cardinality(target_user_ids) > 0 AND target_user_ids <@ $1::int[]', [[TUTORA]]);
   await q('DELETE FROM tutor_carga WHERE tutor_id = $1', [TUTORA]);
   await q('DELETE FROM tutor_carga_recordatorios WHERE tutor_id = $1', [TUTORA]);
 };

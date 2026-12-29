@@ -4,6 +4,8 @@ import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Megaphone } from '
 import { RECORRIDOS_DE_PANTALLA, rutaConRecorrido } from '@/shared/components/layout/RecorridoDeLaDireccion';
 import { RECORRIDOS_COBROS, tienePermiso, type RecorridoCobros } from '@/shared/lib/recorridosCobros';
 import usePermission from '@/shared/hooks/usePermission';
+// El recorrido guiado de la pantalla (#941, tanda J).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /** La pantalla del recorrido (la suya, sin «:id»); si no tiene, la de la novedad. */
 const recorridoDe = (id: string) => (RECORRIDOS_COBROS as Record<string, RecorridoCobros | undefined>)[id];
@@ -145,6 +147,7 @@ export default function NovedadesPage() {
         subtitle={`${datos.crm.nombre} · ${v.titulo} · ${fechaLarga(v.fecha)}`}
         actions={(
           <>
+            <VerRecorrido id="novedades" />
             <Button variant="outline" onClick={pdf} disabled={yendo === 'pdf'}>
               <DownloadSimple size={14} weight="bold" aria-hidden="true" /> {yendo === 'pdf' ? 'Preparando…' : 'PDF'}
             </Button>
@@ -153,7 +156,7 @@ export default function NovedadesPage() {
       />
 
       {(datos.versiones.length > 1 || eligePara) && (
-        <FilaFiltros etiqueta="Versión y destinatario">
+        <FilaFiltros etiqueta="Versión y destinatario" recorrido="novedades-version">
           {datos.versiones.length > 1 && (
             <select value={v.version} onChange={(e) => setVersion(e.target.value)} aria-label="Versión"
               className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
@@ -169,7 +172,7 @@ export default function NovedadesPage() {
         </FilaFiltros>
       )}
 
-      <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
+      <section data-recorrido="novedades-resumen" className="border-b border-border bg-card px-4 py-4 lg:px-6">
         <div className="flex items-start gap-3">
           <Megaphone size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
           <div>
@@ -181,7 +184,7 @@ export default function NovedadesPage() {
         </div>
 
         {dirige && (
-          <div className="mt-3 flex flex-col gap-3 border-t border-border/60 pt-3 lg:flex-row lg:items-end lg:justify-between">
+          <div data-recorrido="novedades-envio" className="mt-3 flex flex-col gap-3 border-t border-border/60 pt-3 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-wrap items-end gap-2">
               <label className="block">
                 <span className="text-xs font-medium text-muted-foreground">Mandármelo a mí (prueba)</span>
@@ -210,7 +213,7 @@ export default function NovedadesPage() {
 
       <div className="grid grid-cols-1 border-b border-border lg:grid-cols-[230px_1fr]">
         {/* Índice: los atajos a cada apartado. */}
-        <nav aria-label="Apartados" className="border-b border-border bg-card lg:sticky lg:top-14 lg:self-start lg:border-b-0 lg:border-r">
+        <nav aria-label="Apartados" data-recorrido="novedades-indice" className="border-b border-border bg-card lg:sticky lg:top-14 lg:self-start lg:border-b-0 lg:border-r">
           <ol className="flex gap-1 overflow-x-auto px-4 py-2 lg:flex-col lg:px-3 lg:py-3">
             {v.grupos.map((g, i) => (
               <li key={g.titulo}>
@@ -237,7 +240,7 @@ export default function NovedadesPage() {
           {v.grupos.map((g, i) => (
             <section key={g.titulo} id={`grupo-${i + 1}`} className="scroll-mt-16 border-b border-border last:border-b-0">
               <h2 className="px-4 pb-1.5 pt-4 text-sm font-semibold lg:px-6"><span className="mr-2 text-tenue">{i + 1}.</span>{g.titulo}</h2>
-              <div>
+              <div data-recorrido="novedades-lista">
                 {g.items.map((it) => (
                   <article key={it.titulo} className="flex flex-col border-b border-border/60 px-4 py-3 last:border-b-0 lg:px-6">
                     <h3 className="text-sm font-medium">{it.titulo}</h3>
