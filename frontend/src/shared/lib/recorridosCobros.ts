@@ -19,6 +19,8 @@ import { RECORRIDOS_GESTORA_D, type IdRecorridoGestoraD } from '@/shared/lib/rec
 import { RECORRIDOS_GESTORA_E, type IdRecorridoGestoraE } from '@/shared/lib/recorridosGestoraE';
 // Captación y publicidad (#619, tanda H: Email, Formularios, Widget web y Meta Ads), en su propio fichero.
 import { RECORRIDOS_GESTORA_F, type IdRecorridoGestoraF } from '@/shared/lib/recorridosGestoraF';
+// Las del menú que no estaban en la lista (#619, tanda J: Historial de tareas, Configurar tablero, Reportes, PayPal y banco, Novedades y Correos), en su propio fichero.
+import { RECORRIDOS_GESTORA_H, type IdRecorridoGestoraH } from '@/shared/lib/recorridosGestoraH';
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
 import { RECORRIDOS_CUENTA_MOODLE, type IdRecorridoCuentaMoodle } from '@/shared/lib/recorridosCuentaMoodle';
@@ -92,6 +94,7 @@ export type IdRecorridoCobros =
   | IdRecorridoGestoraD
   | IdRecorridoGestoraE
   | IdRecorridoGestoraF
+  | IdRecorridoGestoraH
   | IdRecorridoLinks
   | IdRecorridoApostillas
   | IdRecorridoAcademico
@@ -552,6 +555,8 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_GESTORA_E,
   // ─── 9 · Captación y publicidad (#619, tanda H): `recorridosGestoraF.ts` ───
   ...RECORRIDOS_GESTORA_F,
+  // ─── 9 · Las del menú que no estaban en la lista (#619, tanda J): `recorridosGestoraH.ts` ───
+  ...RECORRIDOS_GESTORA_H,
 
   // ─── Links de pago y cuotas (CRM#1012): `recorridosLinksYCuotas.ts` ───
   ...RECORRIDOS_LINKS,
