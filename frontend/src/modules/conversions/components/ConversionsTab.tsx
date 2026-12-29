@@ -289,7 +289,13 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
           {conversions.map((c) => {
             const pendiente = Number(c.importe_total) - Number(c.importe_pagado);
             const pagado = pendiente === 0;
-            const vencido = c.fecha_compromiso_pago && pendiente > 0 && new Date(c.fecha_compromiso_pago) < new Date();
+            // Vencida con la regla del servidor (CRM#1570): con plan, por sus cuotas; sin
+            // plan, por el compromiso, salvo que se cobre por una suscripción de Stripe
+            // activa (va al día: lo que falta es el plan). Sin el dato, como antes.
+            const sinPlan = !!c.suscripcion_sin_plan && pendiente > 0;
+            const vencido = typeof c.vencida === 'boolean'
+              ? c.vencida && pendiente > 0
+              : !sinPlan && !!c.fecha_compromiso_pago && pendiente > 0 && new Date(c.fecha_compromiso_pago) < new Date();
 
             return (
               <div key={c.id} className="py-5 last:pb-1">
@@ -304,7 +310,12 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                     <div className="mt-1 text-sm text-muted-foreground [&>*]:mr-2">
                       {pagado && <Badge variant="exito">Pagado</Badge>}
                       {vencido && <Badge variant="destructive">Vencido</Badge>}
-                      {!pagado && !vencido && <Badge variant="aviso">Pendiente</Badge>}
+                      {!pagado && !vencido && !sinPlan && <Badge variant="aviso">Pendiente</Badge>}
+                      {sinPlan && (
+                        <span title="Stripe la cobra cada mes con una suscripción, pero la venta no tiene plan de cuotas: sin él, el CRM no sabe qué cuota toca ni cuándo.">
+                          <Badge variant="aviso">Suscripción sin plan de cuotas</Badge>
+                        </span>
+                      )}
                       {c.baja_fecha && (
                         <Badge variant="secondary" title={`Alumno de baja desde el ${formatDate(c.baja_fecha)}`}>
                           {String(c.baja_fecha).slice(0, 10) > hoyEnMadrid() ? 'Baja programada' : 'De baja'}
@@ -347,7 +358,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                         className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] border border-border bg-card text-foreground text-sm font-medium hover:bg-muted"
                         title={c.metodo_pago === 'fraccionado' ? 'Ver/editar cuotas' : 'Convertir a fraccionado'}
                       >
-                        {c.metodo_pago === 'fraccionado' ? 'Cuotas' : 'Fraccionar'}
+                        {sinPlan ? 'Crear plan de cuotas' : c.metodo_pago === 'fraccionado' ? 'Cuotas' : 'Fraccionar'}
                       </button>
                       <MenuAcciones flotante etiqueta={`Más acciones de ${c.producto_contratado || 'la venta'}`}>
                         <OpcionMenu icono={<PencilSimple size={16} />} onClick={() => setEditDialogConv(c)}
