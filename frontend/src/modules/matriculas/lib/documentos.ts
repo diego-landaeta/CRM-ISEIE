@@ -1,7 +1,8 @@
 /**
  * Los documentos de una solicitud de admisión, en el orden de Diego: «DNI por las dos caras,
- * foto, título, firma». `tipo` es el de la ruta del servidor (el DNI de detrás y la foto, desde
- * la migración 212) y `campo`, el de la ficha con el enlace firmado.
+ * foto, título, firma» (#199). Los cinco siempre, hayan llegado o no. `tipo` es el de
+ * la ruta del servidor (el DNI de detrás y la foto, desde la migración 212) y `campo`, el de
+ * la ficha con el enlace firmado.
  */
 export interface Documento { clave: string; nombre: string; tipo: string; campo: string }
 
