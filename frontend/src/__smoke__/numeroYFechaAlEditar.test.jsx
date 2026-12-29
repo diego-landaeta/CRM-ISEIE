@@ -8,7 +8,8 @@ import { MemoryRouter } from 'react-router-dom';
   En el 360 ya estaba (CRM#1497); en ISEIE faltaba el campo «Número de factura»
   al editar, y aquí lo hacen Bárbara, Raquel y Daniela. Con la fecha que no
   cabe en su número, «Usar la 2026/0349» pone el número del hueco, y al guardar
-  van los dos: el número en la corrección y la fecha en su ruta.
+  van los dos EN LA MISMA petición (28/12/2026): con la fecha aparte, el servidor
+  miraba el número nuevo con la fecha vieja y rechazaba un cambio correcto.
 */
 
 const api = vi.hoisted(() => ({
@@ -67,7 +68,7 @@ describe('Editar factura en ISEIE: número y fecha juntos', () => {
     await waitFor(() => expect(api.getOne).toHaveBeenCalledWith(901, 349), { timeout: 2000 });
   });
 
-  it('al guardar van los dos: el número en la corrección y la fecha en su ruta', async () => {
+  it('al guardar van los dos en la misma petición, y la fecha no se manda otra vez aparte', async () => {
     api.getOne.mockResolvedValue({ success: true, data: FACTURA });
     api.corregir.mockResolvedValue({ success: true, data: { ...FACTURA, numero: 349, codigo: '2026/0349' } });
     api.updateFechas.mockResolvedValue({ success: true, data: {} });
@@ -82,7 +83,21 @@ describe('Editar factura en ISEIE: número y fecha juntos', () => {
     fireEvent.click(guardar);
     await waitFor(() => expect(api.corregir).toHaveBeenCalled());
     expect(api.corregir.mock.calls[0][1].numero).toBe(349);
-    await waitFor(() => expect(api.updateFechas).toHaveBeenCalledWith(901, expect.objectContaining({ fechaEmision: '2026-12-08' })));
+    expect(api.corregir.mock.calls[0][1].fechaEmision).toBe('2026-12-08');
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 50)); });
+    expect(api.updateFechas).not.toHaveBeenCalled();
+  });
+
+  it('la fecha de pago sigue yendo por su ruta, sola', async () => {
+    api.getOne.mockResolvedValue({ success: true, data: { ...FACTURA, margen_fecha: { desde: null, hasta: null } } });
+    api.corregir.mockResolvedValue({ success: true, data: FACTURA });
+    api.updateFechas.mockResolvedValue({ success: true, data: {} });
+    render(<MemoryRouter initialEntries={['/accounting/facturas/nueva?editId=901']}><InvoiceCreatePage /></MemoryRouter>);
+    await screen.findByLabelText('Número de factura');
+    fireEvent.change(screen.getByLabelText('Fecha de pago'), { target: { value: '2026-12-07' } });
+    fireEvent.click(screen.getAllByRole('button').find((b) => /Guardar|Corregir/i.test(b.textContent || '') && !b.disabled));
+    await waitFor(() => expect(api.updateFechas).toHaveBeenCalledWith(901, { fechaPago: '2026-12-07' }));
+    expect(api.corregir.mock.calls[0][1].fechaEmision).toBeUndefined();
   });
 
   it('si no se toca el número, no se manda', async () => {
