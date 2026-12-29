@@ -41,8 +41,14 @@ import TasaDeCierre from '@/modules/reports/components/TasaDeCierre';
 import DondePonerElDinero from '@/modules/reports/components/DondePonerElDinero';
 import PaisesDeEntrada from '@/modules/reports/components/PaisesDeEntrada';
 import InformeMensual from '@/modules/reports/components/InformeMensual';
+// El recorrido guiado de la pantalla (#619, tanda J; gemela de CRM#941).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 // Apostillas de La Haya (gemela de CRM#1130): cuántas, cuánto dinero, por estado, campus y mes.
 import CifrasApostillas from '@/modules/apostillas/components/CifrasApostillas';
+import NoHaCargado from '@/modules/consultas/components/NoHaCargado';
+
+// La envoltura que señala el recorrido no es un bloque: el bloque es el panel de dentro.
+const ENVOLTURA = `empty:hidden !border-0 !p-0 ${BLOQUES_PLANOS}`;
 
 
 // Los atajos van por CALENDARIO y viven en `rangosDeFecha`, el mismo fichero en
@@ -212,20 +218,31 @@ function PantallaDeReportes() {
   const [panelSeguimiento, setPanelSeguimiento] = useState(null);
   const atajoActivo = atajoDe(rango);
   const [panel, setPanel] = useState(null);
+  // Si falla no se pintan ceros: 0 prospectos y 0 € se leían como verdad.
+  const [fallo, setFallo] = useState(null);
+  const [intento, setIntento] = useState(0);
 
   // El resumen sale de /reports/panel: KPIs comparados con el periodo
   // anterior y la serie de la grafica, todo con el rango de arriba.
   useEffect(() => {
     let vivo = true;
+    setFallo(null);
     const q = new URLSearchParams();
     if (activeProject?.id) q.set('projectId', String(activeProject.id));
     if (rango.from) q.set('from', rango.from);
     if (rango.to) q.set('to', rango.to);
     client.get(`/informes/panel?${q.toString()}`)
-      .then((r) => { if (vivo) setPanel(r.success ? r.data : null); })
-      .catch(() => { if (vivo) setPanel(null); });
+      .then((r) => {
+        if (!r.success) throw new Error(r.error || 'El servidor no ha dado el informe.');
+        if (vivo) setPanel(r.data);
+      })
+      .catch((err) => {
+        if (!vivo) return;
+        setPanel(null);
+        setFallo(err?.data?.error || err?.message || 'Vuelve a intentarlo.');
+      });
     return () => { vivo = false; };
-  }, [activeProject?.id, rango.from, rango.to]);
+  }, [activeProject?.id, rango.from, rango.to, intento]);
   const days = diasDelRango(rango);
   const { data: summary, loading } = useDashboardSummary(activeProject?.id, days);
   const [iaModal, setIaModal] = useState(false);
@@ -357,10 +374,12 @@ function PantallaDeReportes() {
         ) : null}
         actions={(
           <>
+            <VerRecorrido id="reportes" />
             <Button variant="ghost" size="sm" className="px-2" onClick={() => window.location.reload()}
               aria-label="Actualizar" title="Refrescar todos los datos del reporte">
               <ArrowsClockwise size={15} />
             </Button>
+            <span className="inline-flex items-center gap-1" data-recorrido="reportes-exportar">
             <Button variant="ghost" size="sm" onClick={descargarPanel} disabled={bajando || !panel} aria-label="Descargar Excel"
               title="Descarga en Excel el resumen, la evolución y el detalle por asesora">
               <Download size={14} weight="bold" /> {bajando ? 'Generando…' : 'Excel'}
@@ -369,11 +388,12 @@ function PantallaDeReportes() {
               title="Descarga el resumen, la evolución y las asesoras en PDF">
               <Download size={14} weight="bold" /> {bajandoPdf ? 'Generando…' : 'PDF'}
             </Button>
+            </span>
           </>
         )}
       />
 
-      <FilaFiltros etiqueta="Periodo del informe">
+      <FilaFiltros etiqueta="Periodo del informe" recorrido="reportes-periodo">
         <div className="flex items-center gap-1.5" role="group" aria-label="Periodos rápidos">
           {ATAJOS.map((a) => (
             <Chip key={a.clave} activo={atajoActivo === a.clave} aria-pressed={atajoActivo === a.clave}
@@ -389,30 +409,40 @@ function PantallaDeReportes() {
       </FilaFiltros>
 
       {/* Lo primero, las cifras del periodo comparadas con el anterior. */}
-      <FranjaCifras etiqueta="Cifras del periodo">
+      {fallo ? (
+        <NoHaCargado titulo="No se ha podido cargar el resumen" motivo={fallo} onReintentar={() => setIntento((n) => n + 1)} />
+      ) : (
+      <FranjaCifras etiqueta="Cifras del periodo" recorrido="reportes-cifras">
         <CifraFranja titulo="Prospectos" cifra={fmt(leads.value)} detalle={frente(leads.trend)} />
         <CifraFranja titulo="Ventas" cifra={fmt(conversiones.value)} detalle={frente(conversiones.trend)} />
         <CifraFranja titulo="Ingresos" cifra={fmtMoney(ingresos.value)} detalle={frente(ingresos.trend)} />
         <CifraFranja titulo="Tasa conv." cifra={`${Math.round(Number(tasa.value || 0))}%`} detalle={frente(tasa.trend)} />
       </FranjaCifras>
+      )}
 
       {/* Cada bloque del informe, de borde a borde y separado por una línea. */}
       <div className={BLOQUES_PLANOS}>
       {/* Actividad por comercial (#203, parte B): arriba del todo, «es lo
           primero que se mira por la mañana». Con sus propios atajos (Ayer por
           defecto), aparte del periodo del resto del informe. */}
-      <ActividadPorComercial ambito={ambitoComoObjeto({ activeProject })} />
+      {/* Las envolturas con `data-recorrido` (#619, tanda J) se esconden si su panel no pinta nada. */}
+      <div data-recorrido="reportes-actividad" className={ENVOLTURA}>
+        <ActividadPorComercial ambito={ambitoComoObjeto({ activeProject })} />
+      </div>
       {/* Las llamadas de la centralita (gemela de CRM#137): solo si algún campus del ámbito tiene Zadarma. */}
       {zadarma && <LlamadasZadarma ambito={ambitoComoObjeto({ activeProject })} />}
 
       {/* La tasa de cierre (#39), con su «¿de dónde sale?» y su baremo. */}
-      <TasaDeCierre activeProject={activeProject} from={rango.from} to={rango.to} />
+      <div data-recorrido="reportes-cierre" className={ENVOLTURA}>
+        <TasaDeCierre activeProject={activeProject} from={rango.from} to={rango.to} />
+      </div>
 
       {/* Seguimiento y tiempos: el mismo bloque que el CRM hermano. */}
       <PanelSeguimiento projectId={activeProject?.id} from={rango.from} to={rango.to}
         onDatos={setPanelSeguimiento} />
 
       {/* La evolución del periodo, con su selector de serie. Las cifras van arriba, en la franja. */}
+      {!fallo && (
       <div>
         {loading ? (
           <div className="h-64 animate-pulse rounded-md bg-muted/40" />
@@ -434,6 +464,7 @@ function PantallaDeReportes() {
           </>
         )}
       </div>
+      )}
 
       {!isAdmin && veGestoras && <AsesorasPanel from={rango.from} to={rango.to} />}
 
@@ -463,7 +494,9 @@ function PantallaDeReportes() {
             <CifrasApostillas conTitulo from={rango.from} to={rango.to} ambito={ambitoComoObjeto({ activeProject })} />
           )}
 
-          <ReportsDownloadSection projectId={activeProject?.id} projectName={activeProject?.nombre} from={rango.from} to={rango.to} />
+          <div data-recorrido="reportes-descargas" className={ENVOLTURA}>
+            <ReportsDownloadSection projectId={activeProject?.id} projectName={activeProject?.nombre} from={rango.from} to={rango.to} />
+          </div>
 
           {/* El informe del mes por equipo y comercial, y el ZIP de facturas para la gestoría (#772). */}
           <InformeMensual issuerId={null} />
