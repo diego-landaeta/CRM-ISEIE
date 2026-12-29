@@ -85,8 +85,9 @@ export default function EnvioFacturaCampos({
   }
 
   return (
+    // `min-w-0`: un fieldset no encoge por debajo de su contenido, y con un correo largo ensanchaba la ficha en el móvil.
     <fieldset
-      className={`rounded-lg border border-border ${compacto ? 'p-2.5' : 'p-3'} space-y-2.5 bg-muted/20`}
+      className={`min-w-0 rounded-lg border border-border ${compacto ? 'p-2.5' : 'p-3'} space-y-2.5 bg-muted/20`}
       data-recorrido="envio-factura"
     >
       <legend className="sr-only">Envío de la factura</legend>
