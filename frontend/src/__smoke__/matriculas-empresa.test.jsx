@@ -111,6 +111,21 @@ describe('el listado sigue a la cabecera', () => {
     expect(screen.getAllByRole('link', { name: 'Ver venta' })[0].getAttribute('href')).toBe('/ventas/44');
   });
 
+  it('la fila abre la ficha, pero no mientras se está seleccionando texto (para copiar un correo)', async () => {
+    cabecera.value = { activeIssuerId: null, activeIssuer: null, activeProject: { id: -1 } };
+    get.mockResolvedValue({ ...VACIA, data: [{ id: 1, estado: 'pendiente', lead_nombre: 'Persona Ejemplo', lead_email: 'persona@example.com' }] });
+    const seleccion = vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'persona@example.com' });
+    try {
+      abrir();
+      const fila = (await screen.findByText('persona@example.com')).closest('tr');
+      fireEvent.click(fila);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      seleccion.mockReturnValue({ toString: () => '' });
+      fireEvent.click(fila);
+      expect(await screen.findByRole('dialog')).toBeTruthy();
+    } finally { seleccion.mockRestore(); }
+  });
+
   it('«Recibida» en hora de Madrid, la misma con la que filtra el servidor, se mire desde donde se mire', async () => {
     cabecera.value = { activeIssuerId: null, activeIssuer: null, activeProject: { id: -1 } };
     // 22:13 UTC del 11/10: en Venezuela, 11 oct a las 18:13; en Madrid, 12 oct a las 00:13.
