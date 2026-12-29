@@ -85,7 +85,8 @@ export default function EnvioFacturaCampos({
   }
 
   return (
-    // `min-w-0`: un fieldset no encoge por debajo de su contenido, y con un correo largo ensanchaba la ficha en el móvil.
+    // `min-w-0`: un <fieldset> no baja, de serie, del ancho de su contenido, y un correo largo
+    // sacaba la ficha de la venta de la pantalla del móvil.
     <fieldset
       className={`min-w-0 rounded-lg border border-border ${compacto ? 'p-2.5' : 'p-3'} space-y-2.5 bg-muted/20`}
       data-recorrido="envio-factura"
@@ -131,7 +132,7 @@ export default function EnvioFacturaCampos({
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            <output id={`${idBase}-email`} className="flex-1 min-w-0 truncate text-sm font-medium">
+            <output id={`${idBase}-email`} title={correo || undefined} className="min-w-0 flex-1 basis-40 truncate text-sm font-medium">
               {correo || <span className="text-muted-foreground whitespace-normal">{textoSinCorreo}</span>}
             </output>
             {value.confirmado
