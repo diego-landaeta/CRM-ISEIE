@@ -51,6 +51,8 @@ router.post('/:id/payments', puede('conversions.cobros'), ctrl.addPayment);
 router.delete('/payments/:paymentId', puede('conversions.cobros'), ctrl.removePayment);
 // Mover un cobro a otra venta, cuando se apuntó en la equivocada (CRM#1433/CRM-ISEIE#1024).
 router.patch('/payments/:paymentId/mover/:destinoId', puede('conversions.cobros'), ctrl.movePayment);
+router.get('/payments/:paymentId/buscar-destino', puede('conversions.cobros'), ctrl.buscarDestino);
+router.patch('/payments/:paymentId/devolver-exceso', puede('conversions.cobros'), ctrl.refundExcess);
 
 // Cuotas (CRM-183)
 router.get('/:id/installments', puede('conversions.view'), ctrl.listInstallments);

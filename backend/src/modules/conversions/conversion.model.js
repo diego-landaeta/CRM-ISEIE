@@ -7,7 +7,7 @@ import { condicionDeCompartidas } from './compartidas.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
 import { esDeLaGestora } from './parteDeGestora.js';
 import { CLASE_FACTURA, FACTURA_REAL } from '../invoices/clase.sql.js';
-import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro, negarSiLaVentaNoSeBorra, cobroOcupado } from './cobro-facturado.js';
+import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro, negarSiLaVentaNoSeBorra, cobroOcupado, negarSiTieneFactura } from './cobro-facturado.js';
 import { comoLista } from '../../shared/utils/ambito.js';
 import { VENTA_VENCIDA, SUSCRIPCION_SIN_PLAN } from './venta-vencida.js';
 
@@ -1086,26 +1086,30 @@ export async function deletePayment(paymentId, { userId = null, ip = null } = {}
  * emitida (mismo motivo que `deletePayment`), y la cuota que tuviera en la
  * venta de origen vuelve a pendiente: ese cobro ya no es suyo.
  */
-export async function movePayment(paymentId, destinoConversionId) {
+export async function movePayment(paymentId, destinoConversionId, { comentario = null, userId = null, ip = null } = {}) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
     const { rows: [pago] } = await client.query(
-      `SELECT id, conversion_id, importe FROM conversion_payments WHERE id = $1 FOR UPDATE`,
+      `SELECT cp.id, cp.conversion_id, cp.importe, c.project_id, c.lead_id
+         FROM conversion_payments cp JOIN conversions c ON c.id = cp.conversion_id
+        WHERE cp.id = $1 FOR UPDATE`,
       [paymentId]
     );
     if (!pago) { await client.query('ROLLBACK'); return { error: 'NOT_FOUND' }; }
     if (pago.conversion_id === Number(destinoConversionId)) { await client.query('ROLLBACK'); return { error: 'SAME_CONVERSION' }; }
-    const { rows: fact } = await client.query(
-      `SELECT codigo FROM invoices WHERE payment_id = $1 AND tipo <> 'proforma' AND estado <> 'cancelada' LIMIT 1`,
-      [paymentId]
-    );
-    if (fact[0]) { await client.query('ROLLBACK'); return { error: 'PAYMENT_HAS_INVOICE', factura: fact[0].codigo }; }
+    // Factura con número (incluida una proforma numerada: es serie fiscal,
+    // revisión de Diego del 28/11) o comisión de tutor ya pagada: misma regla
+    // que para borrar el cobro (antes esto solo miraba `tipo <> 'proforma'`,
+    // revisión de molinangel del 14/12 y del 28/12).
+    await negarSiTieneFactura(client, paymentId);
     const { rows: [destino] } = await client.query(
-      `SELECT c.id, c.importe_total, ${COBRADO_DE('c')} AS cobrado FROM conversions c WHERE c.id = $1 FOR UPDATE`,
+      `SELECT c.id, c.importe_total, c.project_id, c.lead_id, ${COBRADO_DE('c')} AS cobrado FROM conversions c WHERE c.id = $1 FOR UPDATE`,
       [destinoConversionId]
     );
     if (!destino) { await client.query('ROLLBACK'); return { error: 'DESTINO_NOT_FOUND' }; }
+    // Mismo campus siempre (revisión de Diego, 14/12): otra empresa, otra serie de facturas.
+    if (destino.project_id !== pago.project_id) { await client.query('ROLLBACK'); return { error: 'DISTINTO_CAMPUS' }; }
     const nuevoTotalDestino = Number(destino.cobrado) + Number(pago.importe);
     if (nuevoTotalDestino > Number(destino.importe_total)) { await client.query('ROLLBACK'); return { error: 'OVERPAY' }; }
     await client.query(
@@ -1113,13 +1117,144 @@ export async function movePayment(paymentId, destinoConversionId) {
       [paymentId]
     );
     await client.query(`UPDATE conversion_payments SET conversion_id = $2 WHERE id = $1`, [paymentId, destinoConversionId]);
+    // El cargo original (Stripe, PayPal o del extracto del banco) se quedaba
+    // apuntando a la venta vieja (revisión de Diego, 14/12).
+    await client.query(`UPDATE stripe_payments SET conversion_id = $2 WHERE conversion_payment_id = $1`, [paymentId, destinoConversionId]);
+    await client.query(`UPDATE paypal_payments SET conversion_id = $2 WHERE conversion_payment_id = $1`, [paymentId, destinoConversionId]);
+    await client.query(`UPDATE movimientos_banco SET conversion_id = $2 WHERE conversion_payment_id = $1`, [paymentId, destinoConversionId]);
+    // Comisiones de tutor PENDIENTES de este cobro: eran del curso/tutor de la
+    // venta vieja y ya no valen para la nueva; si no se tocan, la próxima
+    // reconciliación crea otra para el tutor nuevo y hay dos por el mismo cobro
+    // (revisión de molinangel, 28/12). Las ya pagadas bloquean arriba.
+    await client.query(
+      `UPDATE tutor_commissions SET estado = 'revertida', updated_at = NOW() WHERE payment_id = $1 AND estado = 'pendiente'`,
+      [paymentId]
+    );
     await recalcularCobrado(client, pago.conversion_id);
     await recalcularCobrado(client, destinoConversionId);
+    // Rastro del movimiento: quién, de qué venta a cuál y por qué (revisión de
+    // Diego, 14/12 y 28/12 — es dinero, no puede quedar sin rastro). En las dos
+    // fichas si son alumnos distintos.
+    if (userId) {
+      await client.query(
+        `INSERT INTO user_activity_log (user_id, action, details, ip_address) VALUES ($1, 'cobro_movido', $2::jsonb, $3)`,
+        [userId, JSON.stringify({
+          payment_id: Number(paymentId), importe: Number(pago.importe),
+          origen_conversion_id: pago.conversion_id, destino_conversion_id: Number(destinoConversionId), comentario,
+        }), ip]
+      );
+      const nota = `Cobro de ${Number(pago.importe).toFixed(2)}€ movido ${pago.lead_id === destino.lead_id ? 'a otra venta del mismo alumno' : 'a la venta de otro alumno'}. Motivo: ${comentario}`;
+      for (const leadId of new Set([pago.lead_id, destino.lead_id].filter(Boolean))) {
+        await client.query(
+          `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha) VALUES ($1, 'nota', $2, $3, NOW())`,
+          [leadId, nota, userId]
+        );
+      }
+    }
     await client.query('COMMIT');
     return { origenId: pago.conversion_id, destinoId: Number(destinoConversionId) };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Buscar venta destino de CUALQUIER alumno del mismo campus que el cobro de
+ * origen (CRM-ISEIE#1143, construida desde cero: no se encontró su rama en el
+ * remoto). Antes «Unir a otra venta» solo ofrecía las demás ventas del MISMO
+ * lead; con un cobro apuntado al alumno equivocado no había forma de
+ * arreglarlo sin tocar la base a mano. El campus y el acceso al cobro de
+ * origen los exige ya la guardia de la ruta (`:paymentId`); aquí dentro,
+ * además, el alcance de quien busca si lleva uno (defensa en profundidad:
+ * el PATCH que mueve de verdad vuelve a comprobar RBAC en el destino).
+ */
+export async function buscarDestino(paymentId, q, { responsableIds = null, limit = 10 } = {}) {
+  const { rows: [origen] } = await query(
+    `SELECT c.id AS conversion_id, c.project_id FROM conversion_payments cp
+       JOIN conversions c ON c.id = cp.conversion_id WHERE cp.id = $1`,
+    [paymentId]
+  );
+  if (!origen) return null;
+  const cond = ['c.project_id = $1', 'c.id <> $2', '(l.nombre ILIKE $3 OR l.email ILIKE $3)'];
+  const params = [origen.project_id, origen.conversion_id, `%${q}%`];
+  let idx = 4;
+  if (responsableIds) { cond.push(`l.responsable_id = ANY($${idx++}::int[])`); params.push(responsableIds); }
+  params.push(limit);
+  const { rows } = await query(
+    `SELECT c.id, c.lead_id, c.producto_contratado, c.importe_total,
+            ${COBRADO_DE('c')} AS importe_pagado,
+            GREATEST(c.importe_total - ${COBRADO_DE('c')}, 0) AS importe_pendiente,
+            l.nombre AS lead_nombre, l.email AS lead_email
+       FROM conversions c
+       LEFT JOIN leads l ON l.id = c.lead_id
+      WHERE ${cond.join(' AND ')}
+      ORDER BY c.id DESC
+      LIMIT $${idx}`,
+    params
+  );
+  return rows;
+}
+
+/**
+ * Devolver lo que sobra de UN cobro (CRM#1433/CRM-ISEIE#1024, revisión del
+ * equipo del 28/12): «Devolver» borraba el pago ENTERO aunque solo una parte
+ * fuera de más. Con un único pago de 650€ en una venta de 500, se perdían
+ * los 500€ de verdad cobrados. Ahora se reduce el propio cobro a lo que de
+ * verdad corresponde; solo se borra entero cuando es ÍNTEGRAMENTE lo que
+ * sobra (mismo caso de antes, sigue igual que «Quitar»).
+ */
+export async function refundExcess(paymentId, { userId = null, ip = null, comentario = null } = {}) {
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    const { rows: [pago] } = await client.query(
+      `SELECT cp.id, cp.conversion_id, cp.importe, c.importe_total, ${COBRADO_DE('c')} AS cobrado
+         FROM conversion_payments cp JOIN conversions c ON c.id = cp.conversion_id
+        WHERE cp.id = $1 FOR UPDATE`,
+      [paymentId]
+    );
+    if (!pago) { await client.query('ROLLBACK'); return { error: 'NOT_FOUND' }; }
+    const cobradoDeMas = Math.max(Number(pago.cobrado) - Number(pago.importe_total), 0);
+    if (cobradoDeMas < 0.005) { await client.query('ROLLBACK'); return { error: 'NOT_OVERPAID' }; }
+    const exceso = Math.min(cobradoDeMas, Number(pago.importe));
+    const nuevoImporte = Number(pago.importe) - exceso;
+
+    if (nuevoImporte < 0.005) {
+      // Es íntegramente lo que sobra: se borra, como ya hacía «Devolver».
+      const { comisionPagada } = await antesDeBorrarCobro(client, {
+        paymentId, conversionId: pago.conversion_id, accion: 'devolver_exceso', userId, ip,
+      });
+      await client.query(
+        `UPDATE conversion_installments SET fecha_cobro = NULL, importe_cobrado = NULL, metodo = NULL, payment_id = NULL, updated_at = NOW() WHERE payment_id = $1`,
+        [paymentId]
+      );
+      await client.query(`DELETE FROM conversion_payments WHERE id = $1`, [paymentId]);
+      await recalcularCobrado(client, pago.conversion_id);
+      await client.query('COMMIT');
+      return { conversionId: pago.conversion_id, devuelto: exceso, importeFinal: 0, borrado: true, comisionPagada };
+    }
+
+    // Queda parte real cobrada: se reduce el cobro, no se borra entero.
+    await negarSiTieneFactura(client, paymentId);
+    await client.query(`UPDATE conversion_payments SET importe = $2 WHERE id = $1`, [paymentId, nuevoImporte]);
+    await recalcularCobrado(client, pago.conversion_id);
+    if (userId) {
+      await client.query(
+        `INSERT INTO user_activity_log (user_id, action, details, ip_address) VALUES ($1, 'cobro_reducido_devolucion', $2::jsonb, $3)`,
+        [userId, JSON.stringify({
+          payment_id: Number(paymentId), conversion_id: pago.conversion_id,
+          importe_anterior: Number(pago.importe), importe_nuevo: nuevoImporte, devuelto: exceso, comentario,
+        }), ip]
+      );
+    }
+    await client.query('COMMIT');
+    return { conversionId: pago.conversion_id, devuelto: exceso, importeFinal: nuevoImporte, borrado: false };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw cobroOcupado(err) || err;
   } finally {
     client.release();
   }

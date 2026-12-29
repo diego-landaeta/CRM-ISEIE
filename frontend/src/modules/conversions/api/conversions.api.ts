@@ -58,6 +58,18 @@ export interface Payment extends CamposBloqueoCobro {
   factura_items?: unknown;
 }
 
+/** Una venta de CUALQUIER alumno encontrada al buscar destino (CRM-ISEIE#1143). */
+export interface VentaDestino {
+  id: number;
+  lead_id: number;
+  producto_contratado: string | null;
+  importe_total: number | string;
+  importe_pagado: number | string;
+  importe_pendiente: number | string;
+  lead_nombre: string | null;
+  lead_email: string | null;
+}
+
 export interface Conversion {
   id: number;
   lead_id?: number;
@@ -201,8 +213,16 @@ export const conversionsApi = {
   removePayment: (paymentId: number): Promise<ApiResponse<{ message: string; aviso?: string | null }>> =>
     client.delete(`/conversions/payments/${paymentId}`),
   // CRM#1433/CRM-ISEIE#1024: mover un cobro a otra venta (se apuntó en la equivocada).
-  movePayment: (paymentId: number, destinoConversionId: number): Promise<ApiResponse<{ origenId: number; destinoId: number }>> =>
-    client.patch(`/conversions/payments/${paymentId}/mover/${destinoConversionId}`, {}),
+  // El comentario es obligatorio (revisión de Diego/molinangel, 14/12): es dinero, no se mueve sin rastro.
+  movePayment: (paymentId: number, destinoConversionId: number, comentario: string): Promise<ApiResponse<{ origenId: number; destinoId: number; aviso?: string | null }>> =>
+    client.patch(`/conversions/payments/${paymentId}/mover/${destinoConversionId}`, { comentario }),
+  // CRM-ISEIE#1143 (construido desde cero): ventas de CUALQUIER alumno del mismo campus, para elegir destino.
+  buscarDestino: (paymentId: number, q: string): Promise<ApiResponse<VentaDestino[]>> =>
+    client.get(`/conversions/payments/${paymentId}/buscar-destino?q=${encodeURIComponent(q)}`),
+  // CRM#1433/CRM-ISEIE#1024 (revisión del 28/12): reduce el cobro a lo que de verdad
+  // corresponde (no lo borra entero) cuando solo una parte es de más.
+  refundExcess: (paymentId: number, comentario?: string): Promise<ApiResponse<{ message: string; devuelto: number; importeFinal: number; borrado: boolean; aviso?: string | null }>> =>
+    client.patch(`/conversions/payments/${paymentId}/devolver-exceso`, comentario ? { comentario } : {}),
   generateInstallments: (
     id: number,
     data: {

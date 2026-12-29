@@ -82,13 +82,19 @@ const IDENTIFICADOR_NO_VALIDO = () => new AppError('Identificador no válido', 4
   esperar). Solo en las ventas con cobro automático; en las demás no hace nada.
 */
 function repasarAlAcabar(req, res, conversionId) {
-  if (req.method === 'GET' || req._repasoCobroAuto) return;
-  req._repasoCobroAuto = true;
+  if (req.method === 'GET') return;
+  const vistas = (req._ventasARepasar ??= new Set());
+  if (vistas.has(Number(conversionId))) return;
+  vistas.add(Number(conversionId));
+  if (vistas.size > 1) return; // el `finish` de la primera ya repasa todas
   res.on('finish', () => {
     if (res.statusCode >= 400) return;
-    import('../links-pago/links-pago.cobro-auto.js')
-      .then((m) => m.alCambiarElPlan(Number(conversionId)))
-      .catch(() => {});
+    // `alCambiarElPlan` es fire-and-forget y ya traga sus propios errores
+    // (links-pago.cobro-auto.js): no devuelve promesa, así que no se le
+    // encadena `.catch` (eso tiraba undefined.catch como unhandled rejection).
+    import('../links-pago/links-pago.cobro-auto.js').then((m) => {
+      for (const id of vistas) m.alCambiarElPlan(id);
+    });
   });
 }
 

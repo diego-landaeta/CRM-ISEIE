@@ -72,23 +72,24 @@ describe('CRM-ISEIE#1024 · un solo pago de más: el aviso trae las 3 acciones',
     await waitFor(() => expect(client.patch).toHaveBeenCalledWith('/conversions/552', { importe_total: 1200 }));
   });
 
-  it('unir a otra venta: lista las otras ventas del mismo alumno y mueve el cobro', async () => {
+  it('unir a otra venta: lista las otras ventas del mismo alumno y mueve el cobro con el comentario obligatorio', async () => {
     otrasVentas.actual = [{ id: 42, producto_contratado: 'Otro curso', importe_total: 300, importe_pagado: 0 }];
     abrir();
     const aviso = await screen.findByRole('alert');
     fireEvent.click(within(aviso).getByRole('button', { name: 'Unir a otra venta' }));
     const opcion = await screen.findByText('Otro curso');
     fireEvent.click(opcion.closest('label').querySelector('input[type="radio"]'));
+    fireEvent.change(screen.getByPlaceholderText(/se apuntó el cobro/), { target: { value: 'Motivo de prueba' } });
     fireEvent.click(screen.getByRole('button', { name: 'Mover el cobro' }));
-    await waitFor(() => expect(client.patch).toHaveBeenCalledWith('/conversions/payments/9/mover/42', {}));
+    await waitFor(() => expect(client.patch).toHaveBeenCalledWith('/conversions/payments/9/mover/42', { comentario: 'Motivo de prueba' }));
   });
 
-  it('devolver: confirma y borra el pago', async () => {
+  it('devolver: confirma y reduce (o borra, si es íntegro) el pago que sobra', async () => {
     abrir();
     const aviso = await screen.findByRole('alert');
     fireEvent.click(within(aviso).getByRole('button', { name: 'Devolver' }));
     expect(window.confirm).toHaveBeenCalled();
-    await waitFor(() => expect(client.delete).toHaveBeenCalledWith('/conversions/payments/9'));
+    await waitFor(() => expect(client.patch).toHaveBeenCalledWith('/conversions/payments/9/devolver-exceso', {}));
   });
 });
 
@@ -118,8 +119,11 @@ describe('CRM-ISEIE#1024 · con varios pagos, la acción es fila por fila', () =
     await waitFor(() => expect(client.delete).toHaveBeenCalledWith('/conversions/payments/10'));
   });
 
-  it('un pago con factura ya emitida no se puede mover ni quitar', async () => {
-    venta.actual.payments[1] = { ...venta.actual.payments[1], factura_codigo: 'F-2026-9' };
+   it('un pago con factura ya emitida no se puede mover ni quitar', async () => {
+    venta.actual.payments[1] = {
+      ...venta.actual.payments[1], factura_codigo: 'F-2026-9',
+      cobro_bloqueo: 'Ese cobro tiene la factura F-2026-9. Anúlala antes de borrar el cobro.',
+    };
     abrir();
     await screen.findByRole('alert');
     const fila = screen.getByText('150,00 €').closest('tr');
