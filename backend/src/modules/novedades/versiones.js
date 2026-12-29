@@ -79,7 +79,7 @@ const LISTA = [
         "items": [
           {
             "titulo": "Conecta Claude con tu empresa",
-            "texto": "Una persona por empresa. La pantalla te lleva paso a paso: elige la empresa, crea la conexión, descarga las instrucciones y programa la tarea. Cada mañana, Claude lee los chats de WhatsApp de esa empresa y deja los pendientes en la Cola del día. No envía mensajes.",
+            "texto": "Lo hace una sola persona por empresa, la que tiene el permiso; si no lo tienes, no hace falta que hagas nada. La pantalla te lleva paso a paso: elige la empresa, crea la conexión, descarga las instrucciones y programa la tarea. Cada mañana, Claude lee los chats de WhatsApp de esa empresa y deja los pendientes en la Cola del día. No envía mensajes.",
             "captura": "conectar-claude.jpg",
             "roles": [
               "superadmin",
