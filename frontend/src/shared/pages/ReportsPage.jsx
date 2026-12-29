@@ -37,6 +37,7 @@ import InformeMensual from '@/modules/reports/components/InformeMensual';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 // Apostillas de La Haya (gemela de CRM#1130): cuántas, cuánto dinero, por estado, campus y mes.
 import CifrasApostillas from '@/modules/apostillas/components/CifrasApostillas';
+import NoHaCargado from '@/modules/consultas/components/NoHaCargado';
 
 const REPORT_CATEGORIES = [
   {
@@ -346,20 +347,31 @@ function PantallaDeReportes() {
   const [panelSeguimiento, setPanelSeguimiento] = useState(null);
   const atajoActivo = atajoDe(rango);
   const [panel, setPanel] = useState(null);
+  // Si falla no se pintan ceros: 0 prospectos y 0 € se leían como verdad.
+  const [fallo, setFallo] = useState(null);
+  const [intento, setIntento] = useState(0);
 
   // El resumen sale de /reports/panel: KPIs comparados con el periodo
   // anterior y la serie de la grafica, todo con el rango de arriba.
   useEffect(() => {
     let vivo = true;
+    setFallo(null);
     const q = new URLSearchParams();
     if (activeProject?.id) q.set('projectId', String(activeProject.id));
     if (rango.from) q.set('from', rango.from);
     if (rango.to) q.set('to', rango.to);
     client.get(`/informes/panel?${q.toString()}`)
-      .then((r) => { if (vivo) setPanel(r.success ? r.data : null); })
-      .catch(() => { if (vivo) setPanel(null); });
+      .then((r) => {
+        if (!r.success) throw new Error(r.error || 'El servidor no ha dado el informe.');
+        if (vivo) setPanel(r.data);
+      })
+      .catch((err) => {
+        if (!vivo) return;
+        setPanel(null);
+        setFallo(err?.data?.error || err?.message || 'Vuelve a intentarlo.');
+      });
     return () => { vivo = false; };
-  }, [activeProject?.id, rango.from, rango.to]);
+  }, [activeProject?.id, rango.from, rango.to, intento]);
   const days = diasDelRango(rango);
   const { data: summary, loading } = useDashboardSummary(activeProject?.id, days);
   const [iaModal, setIaModal] = useState(false);
@@ -601,7 +613,9 @@ function PantallaDeReportes() {
           </div>
         </div>
 
-        {loading ? (
+        {fallo ? (
+          <NoHaCargado titulo="No se ha podido cargar el resumen" motivo={fallo} onReintentar={() => setIntento((n) => n + 1)} />
+        ) : loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="h-32 rounded-xl bg-muted/40 animate-pulse" />
