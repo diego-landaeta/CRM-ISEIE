@@ -289,8 +289,8 @@ export default function CorreosPage() {
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
                 {/* El buzón por el que entró. */}
                 {c.buzon_nombre && (
-                  <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0 max-w-full truncate"
-                    title={c.buzon_direccion || undefined}>
+                  <span className="max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
+                    title={[c.buzon_nombre, c.buzon_direccion].filter(Boolean).join(' · ')}>
                     {c.buzon_nombre}
                   </span>
                 )}
@@ -300,7 +300,7 @@ export default function CorreosPage() {
                   </span>
                 )}
                 {c.campus && (
-                  <span className="text-xs text-tenue shrink-0 max-w-full truncate" title={c.campus}>{c.campus}</span>
+                  <span className="max-w-full truncate text-xs text-tenue" title={c.campus}>{c.campus}</span>
                 )}
                   </span>
                 </span>

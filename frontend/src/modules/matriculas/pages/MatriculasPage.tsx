@@ -370,8 +370,8 @@ export default function MatriculasPage() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {data.map(m => (
-                    // Se abre pulsando en cualquier sitio de la fila; con el teclado, en el ojo.
-                    // Si se está seleccionando texto (copiar un correo), no: soltar el ratón también cuenta como clic.
+                    // Se abre pulsando en cualquier sitio de la fila; con el teclado, en el ojo. Mientras se
+                    // selecciona texto (para copiar un correo), no se abre.
                     <tr key={m.id} onClick={() => { if (!window.getSelection()?.toString()) setDetail(m); }} className="cursor-pointer align-top hover:bg-muted/30">
                       <td className="max-w-0 px-3 lg:px-4 py-3">
                         <div className="truncate text-sm font-semibold" title={m.lead_nombre || undefined}>{m.lead_nombre || '—'}</div>
