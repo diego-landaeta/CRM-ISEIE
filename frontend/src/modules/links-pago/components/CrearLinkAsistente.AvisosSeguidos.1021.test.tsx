@@ -88,4 +88,22 @@ describe('#1021/#1430 · los dos avisos seguidos al crear un link de pago (molin
     expect(await screen.findByText(/Stripe no responde/)).toBeTruthy();
     expect(screen.queryByText('Este alumno ya tiene una venta de este programa')).toBeNull();
   });
+
+  it('tras aceptar el aviso y fallar por otro motivo, el botón principal no hereda el forzar de antes (molinangel, 2ª revisión 28/12)', async () => {
+    post
+      .mockRejectedValueOnce(error409Venta({ id: 50, lead_id: 9, alumno: 'Ana', total: 900, cobrado: 0, pendiente: 900 }))
+      .mockRejectedValueOnce({ status: 500, data: { error: 'Stripe no responde' } })
+      .mockResolvedValueOnce({ success: true, data: { id: 1, url: 'https://pay.test/1', importe: 900, moneda: 'EUR', caduca_el: null } });
+
+    await elegirCursoYCrear();
+    expect(await screen.findByText('Este alumno ya tiene una venta de este programa')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Crear otra venta igualmente/ }));
+    expect(await screen.findByText(/Stripe no responde/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear link' }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(3));
+    expect(post.mock.calls[2][1]).not.toHaveProperty('forzar');
+    expect(post.mock.calls[2][1]).not.toHaveProperty('forzar_ficha_parecida');
+  });
 });

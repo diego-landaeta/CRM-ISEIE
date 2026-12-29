@@ -597,6 +597,12 @@ export default function CrearLinkAsistente({
         ...(forzar ? { forzar: true } : {}),
         ...(forzarFichaParecida ? { forzarFichaParecida: true } : {}),
       };
+    } else if (!aLaVenta) {
+      // El botón principal llama a enviar() sin opciones: es un intento
+      // nuevo, no hereda el permiso que se dio para otros datos (revisión de
+      // molinangel, 28/12). `aLaVenta` no es un reintento del mismo alta:
+      // es «apuntar el cobro en esa venta», no toca el permiso.
+      forzadoRef.current = {};
     }
     const todo = forzadoRef.current;
     setEnviando(true);

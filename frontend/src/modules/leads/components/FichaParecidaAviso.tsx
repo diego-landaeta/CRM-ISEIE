@@ -90,7 +90,7 @@ export default function FichaParecidaAviso({ fichas, onCancelar, onCrearIgualmen
                       Ver ficha
                     </Link>
                   )}
-                  {onFusionar && (
+                  {onFusionar && !f.de_otra_gestora && (
                     <button type="button" onClick={() => onFusionar(f)}
                       className="text-xs font-semibold text-warning-soft-foreground hover:underline inline-flex items-center gap-1">
                       <GitMerge size={13} weight="bold" /> Fusionar antes

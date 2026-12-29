@@ -70,6 +70,11 @@ export default function CrearVentaDialog({ cargo, onClose, onHecho }: Props) {
         ...(opciones.forzar ? { forzar: true } : {}),
         ...(opciones.forzarFichaParecida ? { forzarFichaParecida: true } : {}),
       };
+    } else {
+      // El botón principal llama a crear() sin opciones: es un intento nuevo,
+      // no hereda el permiso que se dio para otros datos (revisión de
+      // molinangel, 28/12 — si no, tras un error se podía crear sin avisar).
+      forzadoRef.current = {};
     }
     const todo = forzadoRef.current;
     setEnviando(true); setError(null);
