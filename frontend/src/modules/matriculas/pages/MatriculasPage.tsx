@@ -30,9 +30,6 @@ const CertifexConsultasPage = lazy(() => import('@/modules/certifex/pages/Certif
 // regla que Certificaciones: en desarrollo, solo en pruebas, y solo administración.
 const CertifexDiplomasPage = lazy(() => import('@/modules/certifex/pages/CertifexDiplomasPage'));
 
-// Los documentos de una matrícula, con los nombres del contrato de la #198 y en
-// el orden de Diego (#199): «DNI por las dos caras, foto, título, firma». Los
-// cinco siempre; `dni_dorso` y `foto` faltan hasta que el webhook los reciba.
 /** El campus y la empresa a la que pertenece. */
 const deQuien = (m: { campus_nombre?: string | null; empresa_nombre?: string | null }) => [m.campus_nombre, m.empresa_nombre].filter(Boolean).join(' · ') || '—';
 
@@ -383,7 +380,8 @@ export default function MatriculasPage() {
                 <tbody className="divide-y divide-border">
                   {data.map(m => (
                     // Se abre pulsando en cualquier sitio de la fila; con el teclado, en el ojo.
-                    <tr key={m.id} onClick={() => setDetail(m)} className="cursor-pointer align-top hover:bg-muted/30">
+                    // Si se está seleccionando texto (copiar un correo), no: soltar el ratón también cuenta como clic.
+                    <tr key={m.id} onClick={() => { if (!window.getSelection()?.toString()) setDetail(m); }} className="cursor-pointer align-top hover:bg-muted/30">
                       <td className="max-w-0 px-3 lg:px-4 py-3">
                         <div className="truncate text-[13px] font-semibold" title={m.lead_nombre || undefined}>{m.lead_nombre || '—'}</div>
                         <div className="truncate text-muted-foreground" title={m.lead_email || undefined}>{m.lead_email}</div>
