@@ -24,10 +24,11 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import client from '@/shared/api/client';
 import { traerCola, traerPrioridadesIA, traerResumen, type PasoEnCola, type ResumenCola, type FormacionDeLaLista } from '../api/agenda.api';
+import { useRecorridoActivo } from '@/shared/lib/lanzadorRecorridos';
 import { iconoDeCanal, nombreDeCanal } from '../lib/canales';
 import { contarPorPaso, trasSacar } from '../lib/cola';
 import PanelDeCola from '../components/PanelDeCola';
-import PrioridadesIA from '../components/PrioridadesIA';
+import PrioridadesIA, { SinPrioridades } from '../components/PrioridadesIA';
 // El seguimiento de WhatsApp de hoy (CRM-ISEIE#1186).
 import SeguimientoWhatsapp from '@/modules/whatsapp/components/SeguimientoWhatsapp';
 import StatusBadge, { STATUS_LABELS } from '@/shared/components/ui/StatusBadge';
@@ -191,7 +192,7 @@ export default function ColaDelDiaPage() {
     setPrioridades(null);
     traerPrioridadesIA({ projectId: proyecto, gestoraId })
       .then((f) => { if (vivo) setPrioridades(f); })
-      .catch(() => { /* sin el bloque y ya */ });
+      .catch(() => { if (vivo) setPrioridades([]); });
     return () => { vivo = false; };
   }, [proyecto, gestoraId]);
 
@@ -324,6 +325,15 @@ export default function ColaDelDiaPage() {
   }
 
   const titulo = esAdmin && !gestoraId ? 'La cola del equipo' : 'Tu día';
+
+  // UNA LISTA A LA VEZ (Diego, 29/12: «agrupa mucho en pantalla»). Con orden de
+  // la IA se empieza por él; quien llega con un tramo en el enlace («mañana
+  // tienes 12») va a la cola, que es lo que ha pedido.
+  const [vistaElegida, setVistaElegida] = useState<'ia' | 'todo' | null>(null);
+  const hayOrdenIA = Boolean(prioridades?.length);
+  // El recorrido guiado explica los filtros y la lista: mientras dura, se ven.
+  const enRecorrido = Boolean(useRecorridoActivo().recorrido?.clave.includes('cola-del-dia'));
+  const vista = hayOrdenIA && !enRecorrido ? (vistaElegida ?? (pedido ? 'todo' : 'ia')) : 'todo';
   const hayFiltros = Boolean(busca || producto || estado || desdeFecha || hastaFecha);
 
   return (
@@ -353,27 +363,51 @@ export default function ColaDelDiaPage() {
         )}
       />
 
-      {/* PRIORIDADES SEGÚN LA IA (Diego, 29/12/2026): a quién atender primero. */}
-      {prioridades && (
-        <PrioridadesIA
-          filas={prioridades}
-          conCampus={false}
-          conGestora={esAdmin && !gestoraId}
-          supervisa={esAdmin}
-          puedeConectar={can('whatsapp.evaluar_ia')}
-          onAbrir={(i) => { setFocoIA(true); setEnFoco(i); }}
-        />
-      )}
-
       {/* EL WHATSAPP DE HOY (CRM-ISEIE#1186): a quién contestar y a quién volver a
           escribir. El suyo o, con una gestora elegida en el filtro, el de ella. */}
       {(gestoraId ? can('whatsapp.supervisar') : can('whatsapp.usar')) && (
         <SeguimientoWhatsapp
           usuarioId={gestoraId}
           abiertoAlEmpezar={params.get('seguimiento') === '1'}
+          plegado={hayOrdenIA}
         />
       )}
 
+      {prioridades && !hayOrdenIA && esAdmin && <SinPrioridades puedeConectar={can('whatsapp.evaluar_ia')} />}
+
+      {hayOrdenIA && (
+        <div role="tablist" aria-label="Qué lista ver" className="flex gap-6 border-b border-border">
+          {([['ia', 'Prioridades según la IA', prioridades!.length], ['todo', 'Toda la cola', null]] as const).map(([clave, texto, cuantos]) => (
+            <button
+              key={clave}
+              type="button"
+              role="tab"
+              aria-selected={vista === clave}
+              onClick={() => { setEnFoco(null); setVistaElegida(clave); }}
+              className={
+                '-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 text-normal transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 '
+                + (vista === clave ? 'border-primary font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')
+              }
+            >
+              {texto}
+              {cuantos != null && <span className="text-secundario font-normal tabular-nums text-muted-foreground">{cuantos}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {vista === 'ia' ? (
+        <PrioridadesIA
+          filas={prioridades || []}
+          conCampus={false}
+          conGestora={esAdmin && !gestoraId}
+          onAbrir={(i) => { setFocoIA(true); setEnFoco(i); }}
+        />
+      ) : prioridades === null ? (
+        // Hasta saber si hay orden de la IA no se pinta la cola: saltaría de una a otra.
+        <div className="h-40 animate-pulse rounded-lg bg-muted" />
+      ) : (
+        <>
       {/* CÓMO VA EL DÍA. Diego, 15/09: «no hay gráficas de cómo va, ni la
           salud». Cuatro números sueltos obligan a compararlos de cabeza; la
           barra dice en medio segundo si el día está bajo control. No inventa
@@ -405,22 +439,6 @@ export default function ColaDelDiaPage() {
               />
             ))}
           </div>
-
-          {/* La leyenda lleva las cifras: la barra sola no se puede leer, y una
-              barra que hay que adivinar es peor que una lista. */}
-          <ul className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {tramosDeSalud(resumen).filter((t) => t.valor > 0).map((t) => (
-              <li key={t.clave} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className={`h-2 w-2 rounded-full ${{
-                  destructive: 'bg-destructive',
-                  warning: 'bg-warning',
-                  info: 'bg-info',
-                  muted: 'bg-muted-foreground/30',
-                }[t.tono]}`} />
-                <span className="tabular-nums font-medium text-foreground">{t.valor}</span> {t.etiqueta}
-              </li>
-            ))}
-          </ul>
         </section>
       )}
 
@@ -768,6 +786,8 @@ export default function ColaDelDiaPage() {
         uno por día como mucho: apuntar varios el mismo día no adelanta los siguientes. Para mover una fecha o
         saltarse un paso, entra en su ficha.
       </p>
+        </>
+      )}
 
       {enFoco !== null && enCurso[enFoco] && (
         <PanelDeCola

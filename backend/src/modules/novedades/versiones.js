@@ -40,7 +40,7 @@ const LISTA = [
         "items": [
           {
             "titulo": "Prioridades según la IA: a quién atender primero",
-            "texto": "Arriba de tu Cola del día salen tus prospectos en orden, con el motivo y qué hacer. Pulsa uno para atenderlo; al apuntar el contacto, sale de la lista. Aparece cuando tu empresa tiene Claude conectado. Es una propuesta: tú decides a quién llamas.",
+            "texto": "La Cola del día se abre por «Prioridades según la IA»: a quién atender primero, por qué y qué hacer, y debajo los demás en orden. Al apuntar el contacto, esa persona sale de la lista. La cola de siempre, con sus filtros, está al lado, en «Toda la cola». Aparece cuando tu empresa tiene Claude conectado. Es una propuesta: tú decides a quién llamas.",
             "captura": "prioridades-ia.jpg",
             "roles": [
               "superadmin",

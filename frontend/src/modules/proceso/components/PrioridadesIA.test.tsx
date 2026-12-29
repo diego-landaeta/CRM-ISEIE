@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import PrioridadesIA, { A_LA_VISTA, deCuando } from './PrioridadesIA';
+import PrioridadesIA, { SinPrioridades, deCuando } from './PrioridadesIA';
 import type { PasoEnCola } from '../api/agenda.api';
 
 const fila = (n: number, x: Partial<PasoEnCola> = {}) => ({
@@ -11,28 +11,38 @@ const fila = (n: number, x: Partial<PasoEnCola> = {}) => ({
 }) as PasoEnCola;
 const pinta = (filas: PasoEnCola[], p = {}) => {
   const onAbrir = vi.fn();
-  const r = render(<MemoryRouter><PrioridadesIA filas={filas} conCampus={false} conGestora={false} supervisa={false} puedeConectar={false} onAbrir={onAbrir} {...p} /></MemoryRouter>);
+  const r = render(<MemoryRouter><PrioridadesIA filas={filas} conCampus={false} conGestora={false} onAbrir={onAbrir} {...p} /></MemoryRouter>);
   return { ...r, onAbrir };
 };
+afterEach(cleanup);
 
 describe('Prioridades según la IA', () => {
-  it('enseña el orden con su porqué y abre a la persona', () => {
-    const { onAbrir } = pinta([fila(1), fila(2, { ia_que_hacer: 'Llamar antes de las 12' })]);
-    expect(screen.getByText('Motivo 1')).toBeTruthy();
+  it('destaca a la primera con lo que hay que hacer, y su botón la abre', () => {
+    const { onAbrir } = pinta([fila(1, { ia_que_hacer: 'Llamar antes de las 12' }), fila(2)]);
+    expect(screen.getByRole('heading', { name: 'Persona 1' })).toBeTruthy();
     expect(screen.getByText('Llamar antes de las 12')).toBeTruthy();
-    expect(screen.queryByText('Campus Uno')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Atender' }));
+    expect(onAbrir).toHaveBeenLastCalledWith(0);
     fireEvent.click(screen.getByText('Persona 2'));
-    expect(onAbrir).toHaveBeenCalledWith(1);
+    expect(onAbrir).toHaveBeenLastCalledWith(1);
   });
-  it('de entrada las primeras, y el resto a un clic', () => {
-    pinta(Array.from({ length: A_LA_VISTA + 3 }, (_, i) => fila(i + 1)));
-    expect(screen.queryByText(`Persona ${A_LA_VISTA + 1}`)).toBeNull();
-    fireEvent.click(screen.getByText(`Ver las ${A_LA_VISTA + 3}`));
-    expect(screen.getByText(`Persona ${A_LA_VISTA + 3}`)).toBeTruthy();
+  it('las que pueden esperar empiezan plegadas y abren a la persona correcta', () => {
+    const { onAbrir } = pinta([fila(1), fila(2, { ia_nivel: 'media' }), fila(3, { ia_nivel: 'baja' })]);
+    expect(screen.queryByText('Persona 3')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Puede esperar/ }));
+    fireEvent.click(screen.getByText('Persona 3'));
+    expect(onAbrir).toHaveBeenCalledWith(2);
   });
-  it('sin orden de la IA: nada a la gestora; a quien supervisa, el porqué', () => {
+  it('gestora y campus, solo cuando la lista mezcla', () => {
+    pinta([fila(1)]);
+    expect(screen.queryByText(/Laura Ejemplo/)).toBeNull();
+    cleanup();
+    pinta([fila(1)], { conGestora: true, conCampus: true });
+    expect(screen.getByText('Laura Ejemplo · Campus Uno')).toBeTruthy();
+  });
+  it('sin orden de la IA: nada; a quien supervisa, dónde se conecta', () => {
     expect(pinta([]).container.innerHTML).toBe('');
-    pinta([], { supervisa: true, puedeConectar: true });
+    render(<MemoryRouter><SinPrioridades puedeConectar /></MemoryRouter>);
     expect(screen.getByText('Conectar Claude').getAttribute('href')).toBe('/conexion/lectura-mensajes');
   });
   it('dice de cuándo es', () => {

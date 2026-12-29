@@ -106,7 +106,7 @@ export default function PanelDeCola({
       role="dialog"
       aria-modal="true"
       aria-label={`${fila.lead_nombre || 'Sin nombre'}, ${posicion} de ${total}`}
-      className="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4"
+      className="!mt-0 fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4"
     >
       <div className="absolute inset-0 bg-black/50" onClick={onCerrar} aria-hidden="true" />
 
@@ -148,6 +148,14 @@ export default function PanelDeCola({
                   : `Lleva ${fila.contactos} ${fila.contactos === 1 ? 'contacto' : 'contactos'}.`}
               </span>
             </p>
+          )}
+
+          {/* Por qué va en este puesto, si la IA la ha ordenado. */}
+          {fila.ia_motivo && (
+            <div className="rounded-md border border-primary/25 bg-primary/5 px-3 py-2">
+              <p className="text-normal">{fila.ia_motivo}</p>
+              {fila.ia_que_hacer && <p className="mt-0.5 text-normal font-medium">{fila.ia_que_hacer}</p>}
+            </div>
           )}
 
           {/* La chuleta del paso. A la vista mientras se escribe, que es cuando

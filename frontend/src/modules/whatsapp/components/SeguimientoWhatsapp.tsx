@@ -105,11 +105,14 @@ export function SugerenciaIA({ fila }: { fila: FilaSeguimiento }) {
 export default function SeguimientoWhatsapp({
   usuarioId = null,
   abiertoAlEmpezar = false,
+  plegado = false,
 }: {
   /** De quién (con «Supervisar»). Null: el suyo. */
   usuarioId?: number | null;
   /** Viene del aviso de la campana: abierto aunque no haya nada urgente. */
   abiertoAlEmpezar?: boolean;
+  /** Empieza plegado aunque haya quien espere: el orden del día ya lo dice la IA. */
+  plegado?: boolean;
 }) {
   const { user } = useAuth() as { user: { id?: number } | null };
   const [datos, setDatos] = useState<DatosSeguimiento | null>(null);
@@ -134,7 +137,7 @@ export default function SeguimientoWhatsapp({
   const porInsistir = filas.filter((f) => !f.hecho_at && f.que_toca === 'volver_a_escribir').length;
   const enOrden = [...filas.filter((f) => !f.hecho_at), ...filas.filter((f) => f.hecho_at)];
   // Abierto si hay alguien esperando respuesta; si no, plegado con el recuento.
-  const verLista = abierto ?? porContestar > 0;
+  const verLista = abierto ?? (!plegado && porContestar > 0);
   // El chat solo se abre en el suyo (el de otra persona se mira desde WhatsApp, eligiéndola).
   const propio = usuarioId == null || usuarioId === user?.id;
 
