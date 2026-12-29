@@ -178,7 +178,10 @@ export async function filas(req, res, next) {
     const r = await conversionModel.filasDelPeriodo({
       ...(await proyectosDelAmbito(req)), from, to, responsableId,
       producto: req.query.producto ? String(req.query.producto) : null,
-      compartidas: leerCompartidas(req.query.compartidas), page, limit,
+      compartidas: leerCompartidas(req.query.compartidas),
+      // CRM-ISEIE#1024: ventas con más cobrado que su total, para revisarlas.
+      cobradoDeMas: req.query.cobradoDeMas === 'true' ? 'true' : null,
+      page, limit,
     });
     res.json({ success: true, data: r.filas,
       pagination: { total: r.total, page, limit, totalPages: Math.max(1, Math.ceil(r.total / limit)) } });
@@ -242,6 +245,64 @@ export async function removePayment(req, res, next) {
       }
     }
     const result = await conversionService.removePayment(paymentId, { userId: req.user?.userId ?? null, ip: req.ip || null });
+    res.json({ success: true, data: result });
+  } catch (err) { next(err); }
+}
+
+const movePaymentSchema = z.object({
+  comentario: z.string().trim().min(3, 'Di por qué se mueve este cobro: es obligatorio.').max(500),
+});
+
+export async function movePayment(req, res, next) {
+  try {
+    const paymentId = parseInt(req.params.paymentId);
+    const destinoId = parseInt(req.params.destinoId);
+    if (isNaN(paymentId) || isNaN(destinoId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    const parsed = movePaymentSchema.safeParse(req.body || {});
+    if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
+    const result = await conversionService.movePayment(paymentId, destinoId, {
+      comentario: parsed.data.comentario, userId: req.user?.userId ?? null, ip: req.ip || null,
+    });
+    res.json({ success: true, data: result });
+  } catch (err) { next(err); }
+}
+
+const buscarDestinoSchema = z.object({
+  q: z.string().trim().min(2, 'Escribe al menos 2 letras para buscar.').max(100),
+});
+
+// GET /api/conversions/payments/:paymentId/buscar-destino?q= — CRM-ISEIE#1143:
+// ventas de CUALQUIER alumno del mismo campus que este cobro, para elegir
+// destino al mover. El acceso al cobro de origen ya lo exige la guardia de
+// la ruta (`:paymentId`).
+export async function buscarDestino(req, res, next) {
+  try {
+    const paymentId = parseInt(req.params.paymentId);
+    if (isNaN(paymentId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    const parsed = buscarDestinoSchema.safeParse(req.query);
+    if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
+    const alcance = await alcanceComercial(req.user);
+    const result = await conversionService.buscarDestino(paymentId, parsed.data.q, { responsableIds: alcance });
+    res.json({ success: true, data: result });
+  } catch (err) { next(err); }
+}
+
+const refundExcessSchema = z.object({
+  comentario: z.string().trim().max(500).optional().nullable(),
+});
+
+// PATCH /api/conversions/payments/:paymentId/devolver-exceso — CRM#1433/CRM-ISEIE#1024
+// (revisión del equipo, 28/12): reduce el cobro a lo que de verdad
+// corresponde en vez de borrarlo entero.
+export async function refundExcess(req, res, next) {
+  try {
+    const paymentId = parseInt(req.params.paymentId);
+    if (isNaN(paymentId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    const parsed = refundExcessSchema.safeParse(req.body || {});
+    if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
+    const result = await conversionService.refundExcess(paymentId, {
+      userId: req.user?.userId ?? null, ip: req.ip || null, comentario: parsed.data.comentario || null,
+    });
     res.json({ success: true, data: result });
   } catch (err) { next(err); }
 }

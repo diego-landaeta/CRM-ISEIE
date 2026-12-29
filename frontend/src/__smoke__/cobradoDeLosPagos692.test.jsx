@@ -65,7 +65,7 @@ describe('#692 · el detalle de la venta y sus pagos', () => {
   it('con pagos por encima del importe, lo dice aparte', async () => {
     venta.actual = { ...base, importe_pagado: 860, importe_pendiente: 0, importe_pagado_guardado: 860, cobrado_de_mas: 430 };
     abrir();
-    const nota = await screen.findByRole('note');
-    expect(nota.textContent).toMatch(/más que el importe de la venta/);
+    const aviso = await screen.findByRole('alert');
+    expect(aviso.textContent).toMatch(/más que el importe de la venta/);
   });
 });

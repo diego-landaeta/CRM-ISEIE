@@ -172,6 +172,8 @@ export const listConversionsSchema = z.object({
   leadId: z.coerce.number().int().positive().optional(),
   responsableId: z.coerce.number().int().positive().optional(),
   pendiente: z.enum(['true', 'false']).optional(),
+  // CRM-ISEIE#1024: ventas con más cobrado que su importe total.
+  cobradoDeMas: z.enum(['true', 'false']).optional(),
   vencido: z.enum(['true', 'false']).optional(),
   // Conversions sin importe (importe_total = 0) — generalmente backfill que las
   // gestoras deben completar con el importe real de la venta.
