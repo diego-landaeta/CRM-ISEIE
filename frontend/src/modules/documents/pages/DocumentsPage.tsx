@@ -330,7 +330,10 @@ export default function DocumentsPage() {
                             {TYPE_LABEL[doc.type]}
                           </span>
                         </Td>
-                        <Td className="text-muted-foreground">{doc.client_nombre || '—'}</Td>
+                        <Td className="text-muted-foreground">
+                          {/* Un nombre largo se corta: empujaba la fecha y las acciones fuera de la pantalla. */}
+                          <div className="max-w-[260px] truncate" title={doc.client_nombre || undefined}>{doc.client_nombre || '—'}</div>
+                        </Td>
                         <Td className="text-muted-foreground text-xs">
                           {new Date(doc.created_at).toLocaleDateString('es-ES')}
                         </Td>
