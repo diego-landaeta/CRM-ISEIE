@@ -13,6 +13,54 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.36",
+    "fecha": "2026-12-29",
+    "titulo": "Versión 3.1.36",
+    "intro": "Tus llamadas salen a tu nombre, y si un prospecto tuyo llama y nadie lo coge, te avisamos.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Llama desde el CRM y la llamada queda a tu nombre",
+            "texto": "En la ficha del prospecto, pulsa «Zadarma». Al colgar, la llamada sale en tu historial: «Teléfono» › «Historial».",
+            "captura": "tus-llamadas.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads",
+            "boton": "Ir a tus prospectos"
+          },
+          {
+            "titulo": "¿Llamas desde otra aplicación? Apúntala en la ficha",
+            "texto": "Regístrala en la ficha del prospecto antes de media hora. El CRM la pone a tu nombre en unos 10 minutos. Si no la apuntas, queda sin nombre y no cuenta en tus informes.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads",
+            "boton": "Ir a tus prospectos"
+          },
+          {
+            "titulo": "Aviso de llamada perdida",
+            "texto": "Si un prospecto tuyo llama y nadie lo coge, te llega un aviso a la campana. Púlsalo para abrir su ficha y devolverle la llamada.",
+            "captura": "llamada-perdida.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": null
+          }
+        ]
+      }
+    ],
+    "arreglos": []
+  },
+  {
     "version": "3.1.35",
     "fecha": "2026-12-29",
     "titulo": "Versión 3.1.35",
