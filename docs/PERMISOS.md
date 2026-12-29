@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1090 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
+1111 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -210,6 +210,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
 |---|---|---|---|---|
 | list | `GET /api/connectors/` | sesión · soloRoles(admin, superadmin) | superadmin, admin | `connectors.view` |
+| (anónima) | `GET /api/connectors/lectura-mensajes` | (no existía) | (ruta nueva) | `connectors.view` |
+| (anónima) | `GET /api/connectors/lectura-mensajes/:empresaId/control` | (no existía) | (ruta nueva) | `mcp.administrar` |
 | mcpUrl | `POST /api/connectors/:id/mcp-url` | sesión · soloRoles(admin, superadmin) | superadmin, admin | `connectors.edit` |
 | getById | `GET /api/connectors/:id` | sesión · soloRoles(admin, superadmin) | superadmin, admin | `connectors.view` |
 | create | `POST /api/connectors/` | sesión · soloRoles(admin, superadmin) | superadmin, admin | `connectors.create` |
@@ -650,6 +652,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | stats | `GET /api/invoices/stats` | sesión | superadmin, admin, gestor, soporte, project_manager | `facturas.view` |
 | siguienteNumero | `GET /api/invoices/siguiente-numero` | sesión | superadmin, admin, gestor, soporte, project_manager | `facturas.view` |
 | ventasSinFactura | `GET /api/invoices/ventas-sin-factura` | sesión | superadmin, admin, gestor, soporte, project_manager | `facturas.view` |
+| pendientesDeAnular | `GET /api/invoices/pendientes-de-anular` | (no existía) | (ruta nueva) | `facturas.view` |
 | listRegimenes | `GET /api/invoices/regimenes` | sesión | superadmin, admin, gestor, soporte, project_manager | `facturas.view` |
 | resolveRegimen | `GET /api/invoices/resolve-regimen` | sesión | superadmin, admin, gestor, soporte, project_manager | `facturas.view` |
 | createRegimen | `POST /api/invoices/regimenes` | sesión · a mano: invoices.controller.js · isAdmin(req) | superadmin, admin, soporte | `facturas.configurar` |
@@ -689,6 +692,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | destroy | `DELETE /api/invoices/:id` | sesión · roleGuard(admin, superadmin, gestor) +superadmin +soporte por el atajo · a mano: invoices.model.js · puedeGestionarFactura | superadmin, admin y gestor con «factura_manager» | `facturas.gestionar` |
 | eliminarPorError | `POST /api/invoices/:id/eliminar-por-error` | (no existía) | (ruta nueva) | `facturas.eliminar_por_error` |
 | devolverACola | `POST /api/invoices/:id/devolver-a-cola` | (no existía) | (ruta nueva) | `facturas.devolver_a_cola` |
+| marcarAnuladaPorAbono | `POST /api/invoices/:id/marcar-anulada-por-abono` | (no existía) | (ruta nueva) | `facturas.gestionar` |
 | rectificar | `POST /api/invoices/:id/rectificar` | sesión · roleGuard(admin, superadmin, gestor) +superadmin +soporte por el atajo · a mano: invoices.model.js · puedeGestionarFactura | superadmin, admin y gestor con «factura_manager» | `facturas.gestionar` |
 | emitir | `POST /api/invoices/:id/emitir` | sesión | superadmin, admin, gestor, soporte, project_manager | `facturas.emitir_borrador` |
 | completarDatos | `POST /api/invoices/:id/completar-datos` | sesión | superadmin, admin, gestor, soporte, project_manager | `facturas.completar` |
@@ -832,6 +836,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | atenderPeticion · las herramientas del seguimiento de WhatsApp con IA (CRM#1572) | `POST /api/mcp/u/:secreto` | (no existía) | (ruta nueva) | `whatsapp.evaluar_ia` |
 | atenderPeticion · las herramientas que cambian prospectos desde Claude (CRM#1622) | `POST /api/mcp/` | (no existía) | (ruta nueva) | `mcp.escribir_prospectos` |
 | atenderPeticion · las herramientas que cambian prospectos desde Claude (CRM#1622) | `POST /api/mcp/u/:secreto` | (no existía) | (ruta nueva) | `mcp.escribir_prospectos` |
+| atenderPeticion · asociar cobros de Stripe desde Claude (tarea 2059) | `POST /api/mcp/` | (no existía) | (ruta nueva) | `mcp.asociar_cobros` |
+| atenderPeticion · asociar cobros de Stripe desde Claude (tarea 2059) | `POST /api/mcp/u/:secreto` | (no existía) | (ruta nueva) | `mcp.asociar_cobros` |
 
 ## messages
 
@@ -887,6 +893,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | emparejar | `PATCH /api/monitask/personas/:id` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | actividad | `GET /api/monitask/actividad` | (no existía) | (ruta nueva) | `monitask.view` |
 | dias | `GET /api/monitask/actividad/:id/dias` | (no existía) | (ruta nueva) | `monitask.view` |
+| detalleDelDia | `GET /api/monitask/actividad/:id/dias/:dia` | (no existía) | (ruta nueva) | `monitask.view` |
+| captura | `GET /api/monitask/actividad/:id/dias/:dia/capturas/:ms` | (no existía) | (ruta nueva) | `monitask.capturas` |
 | cotejo | `GET /api/monitask/cotejo` | (no existía) | (ruta nueva) | `monitask.view` |
 | vueltaOAuth | `GET /api/monitask/oauth/callback` | (no existía) | (ruta nueva) | — |
 
@@ -1286,6 +1294,9 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | borrarColaboracion | `DELETE /api/tutores/colaboraciones/:id` | sesión · a mano: tutor.controller.js · exigirGestion | superadmin, admin y gestor/soporte/project_manager/tutor con «gestor_colaboraciones» | `tutores.gestionar` |
 | ajustes | `GET /api/tutores/ajustes` | sesión · a mano: tutor.controller.js · exigirGestion | superadmin, admin y gestor/soporte/project_manager/tutor con «gestor_colaboraciones» | `tutores.gestionar` |
 | guardarAjustes | `PATCH /api/tutores/ajustes` | sesión · a mano: tutor.controller.js | superadmin, admin | `tutores.ajustes` |
+| remitentesDelAviso | `GET /api/tutores/ajustes/remitentes` | (no existía) | (ruta nueva) | `tutores.gestionar` |
+| guardarRemitenteDelAviso | `PUT /api/tutores/ajustes/remitentes/:issuerId` | (no existía) | (ruta nueva) | `tutores.ajustes` |
+| probarRemitenteDelAviso | `POST /api/tutores/ajustes/remitentes/:issuerId/probar` | (no existía) | (ruta nueva) | `tutores.ajustes` |
 | simulacion | `GET /api/tutores/simulacion` | sesión · a mano: tutor.controller.js · esTutor \|\| exigirGestion | superadmin, admin, tutor y gestor/soporte/project_manager con «gestor_colaboraciones» | `tutores.mis_cursos` o `tutores.gestionar` |
 | calcular | `POST /api/tutores/comisiones/calcular` | sesión · a mano: tutor.controller.js · exigirGestion | superadmin, admin y gestor/soporte/project_manager/tutor con «gestor_colaboraciones» | `tutores.gestionar` |
 | resumenComisiones | `GET /api/tutores/comisiones/resumen` | sesión · a mano: tutor.controller.js · esTutor \|\| exigirGestion | superadmin, admin, tutor y gestor/soporte/project_manager con «gestor_colaboraciones» | `tutores.mis_cursos` o `tutores.gestionar` |
@@ -1527,10 +1538,22 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | eco | `GET /api/zadarma/webhook` | (no existía) | (ruta nueva) | — |
 | aviso | `POST /api/zadarma/webhook` | (no existía) | (ruta nueva) | — |
 | llamar | `POST /api/zadarma/llamar` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| telefono | `POST /api/zadarma/telefono` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| marcar | `POST /api/zadarma/marcar` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| linea | `GET /api/zadarma/linea/:campus` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| seguirLinea | `POST /api/zadarma/linea` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| historial | `GET /api/zadarma/historial` | (no existía) | (ruta nueva) | `zadarma.llamar` |
 | estado | `GET /api/zadarma/estado` | (no existía) | (ruta nueva) | `zadarma.llamar` |
 | reporte | `GET /api/zadarma/reporte` | (no existía) | (ruta nueva) | `reports.mis_informes` |
 | extensiones | `GET /api/zadarma/extensiones` | (no existía) | (ruta nueva) | `integrations.view` |
 | guardarExtensiones | `PUT /api/zadarma/extensiones` | (no existía) | (ruta nueva) | `integrations.edit` |
+| empresas | `GET /api/zadarma/empresas` | (no existía) | (ruta nueva) | `integrations.view` |
+| (anónima) | `PUT /api/zadarma/empresas/:issuerId` | (no existía) | (ruta nueva) | `integrations.edit` |
+| (anónima) | `POST /api/zadarma/empresas/:issuerId/probar` | (no existía) | (ruta nueva) | `integrations.edit` |
+| (anónima) | `DELETE /api/zadarma/empresas/:issuerId` | (no existía) | (ruta nueva) | `integrations.edit` |
+| (anónima) | `GET /api/zadarma/empresas/:issuerId/centralita` | (no existía) | (ruta nueva) | `integrations.view` |
+| (anónima) | `GET /api/zadarma/empresas/:issuerId/extensiones` | (no existía) | (ruta nueva) | `integrations.view` |
+| (anónima) | `PUT /api/zadarma/empresas/:issuerId/extensiones` | (no existía) | (ruta nueva) | `integrations.edit` |
 
 # Catálogo de permisos
 
@@ -1743,7 +1766,7 @@ lo que pide para tener sentido (editar pide ver).
 | Gestionar colaboraciones | `tutores.gestionar` | Dar de alta tutores, asignarles cursos, calcular sus comisiones y ver las fichas de los de sus campus. | Admin |  |
 | Avisar de comisiones | `tutores.avisar` | Ver el aviso de comisiones y mandarlo al tutor. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 | Liquidar comisiones | `tutores.liquidar` | Pagar o revertir las comisiones de un tutor (mueve dinero). | Admin | `tutores.gestionar` |
-| Ajustes de comisiones | `tutores.ajustes` | Cambiar los porcentajes y reglas de las comisiones. | Admin | `tutores.gestionar` |
+| Ajustes de comisiones | `tutores.ajustes` | Cambiar los porcentajes y reglas de las comisiones, y el buzón de facturación y el nombre con los que sale «Avisar al tutor» en cada empresa de sus campus (con correo de prueba). | Admin | `tutores.gestionar` |
 | Contraseña de un tutor | `tutores.contrasena` | Ponerle contraseña nueva a un tutor de sus campus. | Admin | `tutores.gestionar` |
 | Correo de un tutor | `tutores.cambiar_correo` | Cambiar el correo de un tutor (es el de su factura). | solo superadmin | `tutores.gestionar` |
 | Cursos de Moodle de un tutor | `tutores.cursos_moodle` | Ver en su ficha, campus a campus, los cursos de Moodle en los que está matriculado, con su rol en cada uno y si ese rol cuenta como tutora. Solo lee. | Admin | `tutores.gestionar` |
@@ -1889,6 +1912,7 @@ lo que pide para tener sentido (editar pide ver).
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
 |---|---|---|---|---|
 | Ver la actividad de Monitask | `monitask.view` | Horas, % de actividad, proyectos y tareas de cada persona, y el cotejo con las horas de sus facturas (de sus empresas). | Admin |  |
+| Ver las capturas de Monitask | `monitask.capturas` | Las capturas de pantalla del día de cada persona (de sus empresas). El CRM no las guarda. | Admin | `monitask.view` |
 | Configurar Monitask | `monitask.configurar` | Conectar la cuenta de Monitask, sincronizar y emparejar sus personas con las del CRM. | Admin |  |
 
 ### Integraciones
@@ -1990,6 +2014,7 @@ lo que pide para tener sentido (editar pide ver).
 | Administrar el MCP | `mcp.administrar` | Dar o quitar el MCP a personas de sus campus y ver qué se ha consultado. | Admin |  |
 | Apagar el MCP | `mcp.supervisar` | El interruptor de emergencia y rechazar conexiones ajenas. | solo superadmin |  |
 | Cambiar prospectos desde Claude | `mcp.escribir_prospectos` | Desde Claude conectado por MCP: poner la formación de interés, mover el paso o el próximo contacto, reasignar y unir duplicados de los prospectos de sus campus, con nota en la ficha. No crea ni borra prospectos. · nunca: Tutor, Colaborador, Tutor redactor | solo superadmin | `mcp.usar`, `leads.edit` |
+| Asociar cobros desde Claude | `mcp.asociar_cobros` | Desde Claude conectado por MCP: asociar un cobro de Stripe a su alumno y marcar la cuota como pagada, y deshacerlo. No emite facturas, no reembolsa y no crea ventas. · nunca: Tutor, Colaborador, Tutor redactor | solo superadmin | `mcp.usar`, `stripe.edit` |
 
 ### Conectores
 
@@ -2127,7 +2152,7 @@ lo que pide para tener sentido (editar pide ver).
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
 |---|---|---|---|---|
 | Ver los avisos del sistema | `avisos_sistema.view` | A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y de dónde sale cada valor. | solo superadmin |  |
-| Cambiar los avisos del sistema | `avisos_sistema.edit` | A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas, sin tocar el servidor. | solo superadmin | `avisos_sistema.view` |
+| Cambiar los avisos del sistema | `avisos_sistema.edit` | A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y si sale el resumen semanal de tutores, sin tocar el servidor. | solo superadmin | `avisos_sistema.view` |
 
 ## Configuración
 

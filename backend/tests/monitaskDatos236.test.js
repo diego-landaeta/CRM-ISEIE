@@ -3,7 +3,7 @@ import {
   diaEn, inicioDelDia, repartirPorDias, resumirPorDia, normalizarEntrada, normalizarActividad,
   normalizarUsuario, lista, tramos, cotejar, aMs,
 } from '../src/modules/monitask/monitask.datos.js';
-import { urlDeAutorizacion, baseDeLaApi, API_POR_DEFECTO, URL_AUTORIZAR } from '../src/modules/monitask/monitask.client.js';
+import { urlDeAutorizacion, usaPkce, cambiarCodigo, baseDeLaApi, API_POR_DEFECTO, URL_AUTORIZAR } from '../src/modules/monitask/monitask.client.js';
 import { redirectUri, urlDeVuelta } from '../src/modules/monitask/monitask.service.js';
 
 /**
@@ -139,8 +139,23 @@ describe('#236 · direcciones del OAuth', () => {
     expect(`${u.origin}${u.pathname}`).toBe(URL_AUTORIZAR);
     expect(Object.fromEntries(u.searchParams)).toEqual({
       response_type: 'code', client_id: 'cid', redirect_uri: 'https://r/cb', scope: 'ExternalApi offline_access',
-      state: 'st', code_challenge: 'ch', code_challenge_method: 'S256',
+      state: 'st', code_challenge: 'ch', code_challenge_method: 'S256', prompt: 'login',
     });
+  });
+
+  it('sin PKCE de serie: ni al autorizar ni al canjear; MONITASK_PKCE=1 lo enciende', async () => {
+    const u = new URL(urlDeAutorizacion({ clientId: 'cid', redirectUri: 'https://r/cb', state: 'st', codeChallenge: null, env: {} }));
+    expect(u.searchParams.has('code_challenge')).toBe(false);
+    expect(u.searchParams.has('code_challenge_method')).toBe(false);
+    expect([usaPkce({}), usaPkce({ MONITASK_PKCE: '0' }), usaPkce({ MONITASK_PKCE: '1' })]).toEqual([false, false, true]);
+    const cuerpos = [];
+    const f = globalThis.fetch;
+    globalThis.fetch = async (_u, o) => { cuerpos.push(new URLSearchParams(o.body)); return { ok: true, status: 200, json: async () => ({ access_token: 'a' }) }; };
+    try {
+      await cambiarCodigo({ clientId: 'c', secreto: 's', code: 'x', redirectUri: 'https://r/cb', codeVerifier: null });
+      await cambiarCodigo({ clientId: 'c', secreto: 's', code: 'x', redirectUri: 'https://r/cb', codeVerifier: 'v' });
+    } finally { globalThis.fetch = f; }
+    expect(cuerpos.map((c) => c.has('code_verifier'))).toEqual([false, true]);
   });
 
   it('la API solo puede apuntar a monitask.com', () => {

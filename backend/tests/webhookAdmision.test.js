@@ -756,6 +756,108 @@ describe('el tope del envío entero, por debajo de los 20 MB de Nginx (QA de Die
   }, 60000);
 });
 
+describe('el contrato en PDF de los másteres y diplomados (28/12/2026)', () => {
+  // Como el del formulario: un PDF en texto. El de verdad llegó a pesar 7,5 MB (10 MB en texto).
+  const pdfDe = (bytes) => Buffer.concat([PDF, Buffer.alloc(bytes - PDF.length, 0x20)]);
+  const enTexto = (b) => `data:application/pdf;base64,${b.toString('base64')}`;
+  const getLocal = async (k) => (await import('../src/shared/services/localStorage.service.js')).getLocal(k);
+
+  it('se guarda como documento, con su línea en el historial, y el envío se queda como llegó', async () => {
+    const contrato = enTexto(PDF);
+    const m = await enviada(await recibir().send({ email: correo('con-contrato'), contrato }));
+    expect(m.contrato_key).toMatch(/-contrato-[0-9a-f]+\.pdf$/);
+    expect((await getLocal(m.contrato_key)).buffer.equals(PDF)).toBe(true);
+    expect(await historial(m.id)).toContainEqual({ evento: 'documento', documento: 'contrato' });
+    expect(m.datos_admision.contrato).toBe(contrato);
+  });
+
+  it('en un curso llega vacío: la solicitud entra sin contrato y sin rechazos', async () => {
+    const r = await admitir({ email: correo('curso-sin-contrato'), contrato: '' });
+    expect(r.interno.documentos).toEqual({ guardados: [], rechazados: [] });
+    expect((await matricula(r.interno.matriculaId)).contrato_key).toBeNull();
+  });
+
+  it('con uno de 7,5 MB sigue contestando en su tiempo fijo, igual que sin contrato', async () => {
+    const medir = async (cuerpo) => { const t = Date.now(); const r = await admitir(cuerpo); return { ms: Date.now() - t, r }; };
+    const grande = enTexto(pdfDe(Math.floor(7.5 * 1024 * 1024)));
+    const { ms, r } = await medir({ email: correo('contrato-grande'), contrato: grande });
+    expect(r.interno.documentos.guardados).toEqual(['contrato']);
+    // Los 500 ms fijos cuentan desde que el documento está preparado: el margen es para eso.
+    expect(ms).toBeGreaterThanOrEqual(490);
+    expect(ms).toBeLessThan(1500);
+  }, 30000);
+
+  // El que el CRM sabe hacer igual: no se guarda, se monta al abrirlo (Diego, 28/12/2026).
+  const FIRMA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  const alumno = (n) => ({ email: correo(n), form_nombre: 'Lucia', apellidos: `Inventada ${n}`, doctipo: 'DNI', docnumero: '00000000T',
+    form_direccion: 'Calle Inventada 1', ciudad: 'Valencia', form_pais: 'España', cp: '46000', programa: 'Máster en Pruebas', firma: FIRMA });
+  const firmado = async (a, cambio = {}) => {
+    const { generarContrato } = await import('../src/modules/matriculas/admision.contrato.pdf.js');
+    return enTexto(await generarContrato({ plantilla: 'iseie-es-1', fecha: '2026-12-28', firma: Buffer.from(FIRMA.split(',')[1], 'base64'),
+      datos: { nombre: a.form_nombre, apellidos: a.apellidos, docTipo: a.doctipo, docNumero: a.docnumero, direccion: a.form_direccion,
+        ciudad: a.ciudad, pais: a.form_pais, cp: a.cp, programa: a.programa, ...cambio } }));
+  };
+
+  it('si sale igual, ni archivo ni PDF en el envío: solo con qué montarlo, y se abre', async () => {
+    const a = alumno('igual');
+    const m = await enviada(await recibir().send({ ...a, contrato: await firmado(a) }));
+    expect(m.contrato_key).toBeNull();
+    expect(m.datos_admision).not.toHaveProperty('contrato');
+    expect(m.datos_admision.firma).toBe(FIRMA);
+    expect(m.contrato_generado).toMatchObject({ plantilla: 'iseie-es-1', fecha: '2026-12-28', datos: { docNumero: '00000000T' } });
+    expect(await historial(m.id)).toContainEqual({ evento: 'documento', documento: 'contrato' });
+
+    // Con su enlace firmado, como los demás documentos (sin sesión).
+    const { default: modulo } = await import('../src/modules/matriculas/index.js');
+    const { urlFirmada } = await import('../src/shared/utils/firmaDeDocumento.js');
+    const app = express();
+    app.use(modulo.prefix, modulo.router);
+    app.use(errorHandler);
+    const pdf = await supertest(app).get(urlFirmada(m.id, 'contrato'));
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toMatch('application/pdf');
+    expect(pdf.body.subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('si dice otra cosa que lo que mandó el alumno, se queda el PDF que llegó', async () => {
+    const a = alumno('distinto');
+    const m = await enviada(await recibir().send({ ...a, contrato: await firmado(a, { docNumero: '99999999R' }) }));
+    expect(m.contrato_generado).toBeNull();
+    expect(m.contrato_key).toMatch(/\.pdf$/);
+  });
+
+  it('los que ya habían llegado: contar no escribe, aplicar no borra y quitar el PDF solo en los iguales', async () => {
+    const { pasarContratos } = await import('../src/modules/matriculas/admision.contratos.js');
+    const vieja = async (n, datos) => (await matriculaModel.create({ project_id: PROYECTO.id, email: correo(n), dedupe_key: correo(n), source: 'webhook', datos_admision: datos })).id;
+    const a = alumno('viejo-igual');
+    const contrato = await firmado(a);
+    const igual = await vieja('viejo-igual', { ...a, contrato });
+    const otro = await vieja('viejo-otro', { contrato: enTexto(PDF) });
+    const malo = await vieja('viejo-malo', { contrato: `data:application/pdf;base64,${FALSO.toString('base64')}` });
+    const vacio = await vieja('viejo-vacio', { contrato: '' });
+    const pasar = (o = {}) => pasarContratos({ projectId: PROYECTO.id, ...o });
+
+    const contado = await pasar();
+    expect(contado.iguales).toEqual([igual]);
+    expect(contado.distintos).toEqual([otro]);
+    expect(contado.fallidos).toMatchObject([{ id: malo }]);
+    expect((await matricula(igual)).contrato_generado).toBeNull();
+
+    await pasar({ aplicar: true });
+    expect(await matricula(igual)).toMatchObject({ contrato_key: null, contrato_generado: { plantilla: 'iseie-es-1' }, datos_admision: { contrato } });
+    const guardado = await matricula(otro);
+    expect((await getLocal(guardado.contrato_key)).buffer.equals(PDF)).toBe(true);
+
+    await pasar({ aplicar: true, quitarPdf: true });
+    const sinPdf = await matricula(igual);
+    expect(sinPdf.datos_admision).toEqual(a);
+    expect(sinPdf.contrato_generado.datos.apellidos).toBe(a.apellidos);
+    expect((await matricula(otro)).datos_admision.contrato).toBe(enTexto(PDF));
+    expect((await matricula(vacio)).contrato_key).toBeNull();
+    expect((await pasar()).iguales).toEqual([]);
+  }, 30000);
+});
+
 describe('el contrato de la lista y la ficha (Diego, 01/10)', () => {
   const ADMIN_ID = { id: null };
   const como = () => ({ Authorization: `Bearer ${jwt.sign({ userId: ADMIN_ID.id, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '5m' })}` });
@@ -788,7 +890,7 @@ describe('el contrato de la lista y la ficha (Diego, 01/10)', () => {
     expect(fila).toMatchObject({
       persona: { nombre: 'Rosa Contrato', email: correo('rosa-contrato'), telefono: '+34677000111' },
       curso: 'Curso C', proyecto: `${MARCA} Campus`, documento: '44444444A', estado: 'solicitud_admision',
-      documentos: { dni_frente: false, dni_dorso: false, foto: false, titulo: false, firma: true },
+      documentos: { dni_frente: false, dni_dorso: false, foto: false, titulo: false, firma: true, contrato: false },
       lead_id: m.lead_id, conversion_id: null,
     });
     expect(fila.recibida_at).toBeTruthy();

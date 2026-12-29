@@ -3,8 +3,9 @@ import { logger } from '../../shared/utils/logger.js';
 import { ambitoDe } from '../facturas-colaborador/facturas-colaborador.service.js';
 import { monitaskActivo } from './interruptor.js';
 import * as servicio from './monitask.service.js';
+import { tienePermiso } from '../../shared/middleware/permissions.js';
 import {
-  guardarAppSchema, desconectarSchema, sincronizarSchema, actividadSchema, diasSchema,
+  guardarAppSchema, desconectarSchema, sincronizarSchema, actividadSchema, diasSchema, diaDePersonaSchema, capturaSchema,
   cotejoSchema, idSchema, emparejarSchema, callbackSchema, conexionIdSchema, conexionSchema,
 } from './monitask.validation.js';
 
@@ -121,6 +122,26 @@ export async function dias(req, res, next) {
     const q = validar(diasSchema, req.query || {});
     const data = await servicio.diasDePersona({ monitaskId: id, desde: q.desde, hasta: q.hasta, ambito: await ambitoDe(req.user) });
     res.json({ success: true, data });
+  } catch (err) { next(err); }
+}
+
+// GET /api/monitask/actividad/:id/dias/:dia — sus tramos y, con `monitask.capturas`, sus capturas.
+export async function detalleDelDia(req, res, next) {
+  try {
+    const { id, dia } = validar(diaDePersonaSchema, req.params);
+    const data = await servicio.detalleDelDia({
+      monitaskId: id, dia, ambito: await ambitoDe(req.user), conCapturas: await tienePermiso(req, 'monitask.capturas'),
+    });
+    res.json({ success: true, data });
+  } catch (err) { next(err); }
+}
+
+// GET /api/monitask/actividad/:id/dias/:dia/capturas/:ms — la imagen, que no queda guardada en ningún sitio.
+export async function captura(req, res, next) {
+  try {
+    const { id, dia, ms } = validar(capturaSchema, req.params);
+    const { tipo, imagen } = await servicio.captura({ monitaskId: id, dia, ms, ambito: await ambitoDe(req.user) });
+    res.set({ 'Content-Type': tipo, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }).send(imagen);
   } catch (err) { next(err); }
 }
 
