@@ -279,7 +279,7 @@ describe('lo que no está, se salta solo', () => {
   it('PayPal y banco en la pestaña del banco: lo de PayPal se salta', async () => {
     pintar('cobros-externos');
     await cargada('cobros-externos');
-    fireEvent.click(screen.getByRole('button', { name: /Banco \(extractos\)/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Banco \(extractos\)/ }));
     await screen.findByText(/TRANSFERENCIA JUAN GOMEZ/, {}, { timeout: 5000 });
     expect(await abrirYRecorrer('cobros-externos'))
       .toEqual(titulos('cobros-externos', ['Qué cobros ver', 'Traerlos ahora', 'Cada cobro']));
