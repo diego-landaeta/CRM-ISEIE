@@ -13,7 +13,7 @@ const pool = (await import('../src/shared/config/db.js')).default;
 const eqModel = await import('../src/modules/tasks/tasks.equipos.model.js');
 
 /**
- * CRM-ISEIE#1011 · El encargado de las tutoras redactoras (José, 04/12/2026): «ellas ya
+ * CRM-ISEIE#1011 · El encargado de las tutoras redactoras (04/12/2026): «ellas ya
  * han subido algunas tareas, pero no las puedo ver ni en mi equipo ni en tareas
  * generales […] lo ideal sería que yo pudiera ver sus tareas, revisarlas y aprobarlas».
  *

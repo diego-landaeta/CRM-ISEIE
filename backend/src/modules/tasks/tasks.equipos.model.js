@@ -98,7 +98,7 @@ export async function veLaDelEquipo(task, userId) {
 }
 
 /*
-  Supervisor por defecto (CRM-ISEIE#1011; José, encargado de las redactoras, 04/12/2026:
+  Supervisor por defecto (CRM-ISEIE#1011; el encargado de las redactoras, 04/12/2026:
   «lo ideal sería que yo pudiera ver sus tareas, revisarlas y aprobarlas»). En un
   equipo de redactoras o de tutores, la tarea de alguien la supervisa sola quien tiene
   el cargo más alto del equipo, si es UNA persona activa y está por encima de quien
