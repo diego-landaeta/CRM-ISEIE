@@ -802,7 +802,19 @@ export async function resumenComisiones({ periodo = null, tutorId = null, projec
             -- de CEDIA no es «avisado» en la fila de Fono (QA del 26/11). Uno
             -- sin campus anotados cuenta siempre, como en el «ya se le mandó».
             av.avisado_at, av.avisado_por_nombre,
-            COALESCE(av.avisos_enviados, 0)::int AS avisos_enviados
+            COALESCE(av.avisos_enviados, 0)::int AS avisos_enviados,
+            -- Lo que se le debe, partido por la empresa de cada campus: hace una factura a cada una.
+            -- El mismo recorte que «filas».
+            (SELECT ARRAY_AGG(x.debe) FROM (
+               SELECT SUM(tc.importe) AS debe
+                 FROM tutor_commissions tc
+                 LEFT JOIN products p ON p.id = tc.product_id
+                 LEFT JOIN projects pr ON pr.id = p.project_id
+                WHERE tc.tutor_id = f.tutor_id AND tc.periodo = f.periodo
+                  AND tc.estado NOT IN ('pagada', 'revertida')
+                  AND ($4::int[] IS NOT NULL AND p.project_id = ANY($4::int[])
+                       OR $4::int[] IS NULL AND ($3::int IS NULL OR p.project_id = $3))
+                GROUP BY pr.sociedad_emisora_id) x) AS pendiente_por_empresa
        FROM filas f
        LEFT JOIN LATERAL (
          SELECT MAX(a.enviado_at) AS avisado_at,

@@ -22,7 +22,7 @@ vi.mock('../src/modules/tutores/tutor.model.js', async (original) => ({
 }));
 
 const tutores = await import('../src/modules/tutores/tutor.controller.js');
-const { cuentaAFacturar, IVA_PCT, RETENCION_PCT } = await import('../src/modules/tutores/avisarTutor.js');
+const { cuentaAFacturar, cuentaDeLaFila, sumarCuentas, IVA_PCT, RETENCION_PCT } = await import('../src/modules/tutores/avisarTutor.js');
 
 async function resumen(query = {}) {
   let salida = null;
@@ -58,5 +58,13 @@ describe('El resumen de comisiones trae la cuenta del servidor (#164)', () => {
     const r = await resumen();
     expect(r.data[2].cuenta).toMatchObject({ base: 0, iva: 0, retencion: 0, total: 0 });
     expect(r.data[2]).toMatchObject(FILAS[2]);
+  });
+
+  it('con dos empresas suma sus facturas, como el correo, y no redondea el total de una vez', () => {
+    const dos = cuentaDeLaFila({ pendiente: '40.06', pendiente_por_empresa: ['20.03', '20.03'] });
+    const { iva_pct: _i, retencion_pct: _r, ...cuenta } = dos;
+    expect(cuenta).toEqual(sumarCuentas([cuentaAFacturar(20.03), cuentaAFacturar(20.03)]));
+    expect(cuenta.total).not.toBe(cuentaAFacturar(40.06).total);
+    expect(cuentaDeLaFila({ pendiente: '17.82', pendiente_por_empresa: ['17.82'] }).total).toBe(18.89);
   });
 });

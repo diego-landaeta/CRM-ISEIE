@@ -94,11 +94,16 @@ export function cuentaAFacturar(comision) {
  * La cuenta que pintan las pantallas (CRM#164): Comisiones de tutores y «Mis
  * cursos». Sale de aquí, con los porcentajes, para que el frontal no la rehaga
  * —antes estaba escrita dos veces y coincidían por las pruebas—. Sobre lo que
- * se le debe de la fila (`pendiente`), como el correo.
+ * se le debe de la fila (`pendiente`), como el correo: si cobra de varias empresas,
+ * la suma de sus facturas (`pendiente_por_empresa`), que redondeando el total de una
+ * vez puede salir un céntimo distinta.
  */
 export function cuentaDeLaFila(fila) {
+  const porEmpresa = fila?.pendiente_por_empresa || [];
   return {
-    ...cuentaAFacturar(Number(fila?.pendiente) || 0),
+    ...(porEmpresa.length > 1
+      ? sumarCuentas(porEmpresa.map(cuentaAFacturar))
+      : cuentaAFacturar(Number(fila?.pendiente) || 0)),
     iva_pct: IVA_PCT,
     retencion_pct: RETENCION_PCT,
   };
