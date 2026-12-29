@@ -246,6 +246,7 @@ export default function LeadsFiltersBar(props: Props) {
                     value={filterEstado}
                     onChange={(e) => setFilterEstado(e.target.value)}
                     className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
+                    aria-label="Estado"
                   >
                     <option value="">Todos los estados</option>
                     {/* "Convertido" NO se filtra aquí: los convertidos se ven en

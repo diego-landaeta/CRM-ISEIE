@@ -234,9 +234,9 @@ export default function ReceivablePage() {
         <div data-recorrido="cobrar-calendario" className="bg-card border border-border rounded-lg p-3">
           {/* Nav mes */}
           <div className="flex items-center justify-between mb-3">
-            <button onClick={() => irMes(-1)} className="p-1.5 rounded-md hover:bg-muted"><CaretLeft size={16} weight="bold" /></button>
+            <button onClick={() => irMes(-1)} aria-label="Mes anterior" className="p-1.5 rounded-md hover:bg-muted"><CaretLeft size={16} weight="bold" /></button>
             <h3 className="text-sm font-bold">{MES[cal.m]} {cal.y}</h3>
-            <button onClick={() => irMes(1)} className="p-1.5 rounded-md hover:bg-muted"><CaretRight size={16} weight="bold" /></button>
+            <button onClick={() => irMes(1)} aria-label="Mes siguiente" className="p-1.5 rounded-md hover:bg-muted"><CaretRight size={16} weight="bold" /></button>
           </div>
           <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-muted-foreground mb-1">
             {DIAS.map(d => <div key={d}>{d}</div>)}

@@ -192,7 +192,7 @@ export default function ChangeRequestDetailPage() {
             · Proyecto: <strong>{rfc.proyecto_nombre}</strong>
           </p>
         </div>
-        <div className="flex gap-2 flex-shrink-0">
+        <div className="flex flex-wrap gap-2 sm:flex-shrink-0">
           {hasChanges && (
             <button onClick={save} disabled={saving}
               className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
