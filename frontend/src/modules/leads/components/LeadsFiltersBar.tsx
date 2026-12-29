@@ -37,6 +37,7 @@ const ORIGEN_LABELS: Record<string, string> = {
   google_ads: 'Google Ads',
   tiktok_ads: 'TikTok Ads',
   whatsapp: 'WhatsApp',
+  meta_whatsapp: 'Meta · WhatsApp',
   organico: 'Orgánico',
   chatgpt_ia: 'ChatGPT IA',
   referido: 'Referido',

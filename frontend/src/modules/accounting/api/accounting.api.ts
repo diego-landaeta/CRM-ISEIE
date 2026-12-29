@@ -10,6 +10,8 @@ export interface ReceivableItem {
   producto_nombre?: string;
   importe_pendiente: number | string;
   fecha_compromiso_pago?: string | null;
+  /** La que vence primero: la cuota sin cobrar más antigua o, sin cuotas, la de la venta. */
+  vence?: string | null;
   vencido?: boolean;
   conversion_id?: number;
 }

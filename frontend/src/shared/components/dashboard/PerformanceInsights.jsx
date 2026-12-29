@@ -2,6 +2,7 @@ import { Lightbulb, TrendUp, TrendDown, WarningCircle, CheckCircle, Sparkle } fr
 
 const CHANNEL_LABELS = {
   meta_ads: 'Meta Ads',
+  meta_whatsapp: 'Meta · WhatsApp',
   google_ads: 'Google Ads',
   tiktok_ads: 'TikTok Ads',
   organico: 'Orgánico',
