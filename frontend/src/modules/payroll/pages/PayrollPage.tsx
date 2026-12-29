@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useProjectContext } from '@/contexts/ProjectContext';
+import usePermission from '@/shared/hooks/usePermission';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import client from '@/shared/api/client';
 import { avisoDeFallo, avisoDeGenerados, type ResultadoGenerar } from '../lib/avisos';
@@ -129,6 +130,10 @@ function PlansTab({ project, ambito, deUnCampus }: TabProps) {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<PayrollPlan | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PayrollPlan | null>(null);
+  // Los dos permisos con los que el servidor deja leer Usuarios. Sin ninguno no se
+  // pide: el 403 tumbaba también los planes y salía «Sin planes» (#1288).
+  const { can } = usePermission();
+  const veUsuarios = can('users.view') || can('equipos.su_equipo');
 
   const turno = useTurno();
   const load = useCallback(async () => {
@@ -139,13 +144,13 @@ function PlansTab({ project, ambito, deUnCampus }: TabProps) {
       const [pl, us] = await Promise.all([
         client.get(`/payroll/plans?${consulta(ambito)}`),
         // Sin `limit` el servidor da 20 y faltaban personas (25/11/2026).
-        client.get(`/users?incluirTodos=true&limit=100`),
+        veUsuarios ? client.get(`/users?incluirTodos=true&limit=100`) : null,
       ]);
       if (!vale()) return;
       if (pl.success) setPlans(Array.isArray(pl.data) ? (pl.data as PayrollPlan[]) : []);
-      if (us.success) setUsers(Array.isArray(us.data) ? (us.data as User[]) : []);
+      if (us?.success) setUsers(Array.isArray(us.data) ? (us.data as User[]) : []);
     } finally { if (vale()) setLoading(false); }
-  }, [project?.id, ambito.activeIssuerId]);
+  }, [project?.id, ambito.activeIssuerId, veUsuarios]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -262,7 +267,7 @@ function PlanEditor({ plan, users, onSave, onClose }: PlanEditorProps) {
     <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby="plan-editor-title" className="bg-card rounded-2xl border border-border max-w-md w-full" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-border">
-          <h3 id="plan-editor-title" className="font-extrabold">Plan: {usr?.nombre}</h3>
+          <h3 id="plan-editor-title" className="font-extrabold">Plan: {usr?.nombre ?? p.user_nombre}</h3>
           <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded hover:bg-muted"><X size={18} /></button>
         </div>
         <div className="p-5 space-y-3">

@@ -17,6 +17,7 @@ const CONTEXTO = { projects: [PROYECTO], activeProject: PROYECTO, activeIssuerId
 vi.mock('@/shared/api/client', () => ({ default: api }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: (...a) => toast(...a), useToast: () => ({ toasts: [] }) }));
 vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => CONTEXTO }));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: (p) => permisos.has(p) }) }));
 vi.mock('@/shared/components/ui/VerRecorrido', () => ({ default: () => null }));
 
 const { default: PayrollPage } = await import('@/modules/payroll/pages/PayrollPage');
@@ -26,10 +27,11 @@ const { default: ChatInput } = await import('@/modules/messages/components/ChatI
 const plan = (user_id, user_nombre, extra) => ({ id: user_id, user_id, user_nombre, modo_fijo: 100, modo_horas: 10, modo_comisiones: false, active: true, ...extra });
 const periodo = (id, estado) => ({ id, user_nombre: `Persona ${id}`, fijo: 1, monto_horas: 0, monto_comisiones: 0, ajustes: 0, total: 1, estado });
 const fallo = (error, code) => Object.assign(new Error(error), { data: { error, code } });
-let planes; let periodos;
+let planes; let periodos; let permisos;
 
 beforeEach(() => {
   planes = [plan(1, 'Uno'), plan(2, 'Dos')];
+  permisos = new Set(['users.view']);
   periodos = [periodo(11, 'abierto'), periodo(12, 'cerrado')];
   for (const f of [...Object.values(api), toast]) f.mockReset();
   for (const m of ['post', 'delete', 'put', 'patch']) api[m].mockResolvedValue({ success: true });
@@ -49,6 +51,24 @@ const enPestana = async (nombre) => {
 };
 const pulsar = async (nombre) => fireEvent.click((await screen.findAllByRole('button', { name: nombre }))[0]);
 const cargas = (ruta) => api.get.mock.calls.filter(([u]) => u.startsWith(ruta)).length;
+
+describe('Nóminas › planes de quien no puede ver Usuarios (#1288)', () => {
+  it('ve los planes y no se pide Usuarios', async () => {
+    permisos = new Set(['payroll.view']);
+    const bien = api.get.getMockImplementation();
+    api.get.mockImplementation(async (url) => { if (url.startsWith('/users')) throw fallo('Para esto hace falta «Ver usuarios»'); return bien(url); });
+    render(<PayrollPage />);
+    expect((await screen.findAllByText('Uno')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Sin planes')).toBeNull();
+    expect(cargas('/users')).toBe(0);
+  });
+
+  it.each(['users.view', 'equipos.su_equipo'])('con «%s» sí se pide', async (permiso) => {
+    permisos = new Set(['payroll.view', permiso]);
+    render(<PayrollPage />);
+    await waitFor(() => expect(cargas('/users')).toBe(1));
+  });
+});
 
 describe('Nóminas › generar periodos (#1288)', () => {
   const generar = async () => {
