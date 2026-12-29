@@ -13,6 +13,36 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.34",
+    "fecha": "2026-12-29",
+    "titulo": "Versión 3.1.34",
+    "intro": "Las llamadas de Zadarma quedan con quien las hizo, y las perdidas avisan a su comercial.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Cada llamada, con su comercial",
+            "texto": "Las que se hacen fuera del botón del CRM pasan a nombre de quien las apuntó en la ficha. Si las apuntaron dos personas, quedan sin asignar.",
+            "roles": [
+              "superadmin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Aviso de llamada perdida",
+            "texto": "Si un prospecto llama y nadie lo coge, a su comercial le llega un aviso para devolverle la llamada.",
+            "roles": [
+              "superadmin"
+            ],
+            "ruta": null
+          }
+        ]
+      }
+    ],
+    "arreglos": []
+  },
+  {
     "version": "3.1.33",
     "fecha": "2026-12-29",
     "titulo": "Versión 3.1.33",
