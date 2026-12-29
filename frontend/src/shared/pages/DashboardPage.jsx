@@ -55,6 +55,7 @@ const STATUS_BAR_COLORS = {
 
 const CHANNEL_BAR_COLORS = {
   meta_ads: '#3b82f6',
+  meta_whatsapp: '#1d4ed8',
   google_ads: '#eab308',
   tiktok_ads: '#ec4899',
   organico: '#10b981',

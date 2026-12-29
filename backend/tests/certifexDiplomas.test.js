@@ -131,6 +131,8 @@ describe('POST /api/certifex/solicitudes (desde el servidor de Certifex)', () =>
     const { rows: [lead] } = await pool.query(
       `INSERT INTO leads (project_id, nombre, email) VALUES ($1, 'Alumna Diploma', 'ALUMNA.DIPLOMA@prueba.test') RETURNING id`, [proyectoBase]);
     // Foto de a quién le toca el aviso, tomada ANTES de disparar el webhook (ver nota abajo).
+    const { rows: habia } = await pool.query('SELECT id FROM users');
+    const yaEstaban = new Set(habia.map((u) => u.id));
     const { rows: sas } = await pool.query(
       `SELECT id FROM users WHERE active AND (role = 'superadmin' OR roles_extra && ARRAY['superadmin']::user_role[])`);
     const { rows: delCampus } = await pool.query(
@@ -138,7 +140,7 @@ describe('POST /api/certifex/solicitudes (desde el servidor de Certifex)', () =>
          JOIN projects p ON p.id = up.project_id AND NOT COALESCE(p.es_prueba, false)
         WHERE u.active AND (u.role = 'admin' OR u.roles_extra && ARRAY['admin']::user_role[])
           AND (regexp_replace(lower(p.nombre), '[^a-z0-9]', '', 'g') LIKE 'iseie%' OR regexp_replace(lower(p.slug), '[^a-z0-9]', '', 'g') LIKE 'iseie%')`);
-    const esperados = [...new Set([...sas, ...delCampus].map((x) => x.id))].sort();
+    const esperados = [...new Set([...sas, ...delCampus].map((x) => x.id))];
     try {
       const r = await entregar(solicitud());
       expect(r.status).toBe(201);
@@ -159,7 +161,12 @@ describe('POST /api/certifex/solicitudes (desde el servidor de Certifex)', () =>
       // fijó ANTES del webhook (arriba): compararlo contra una foto tomada después deja
       // una ventana en la que otra prueba en paralelo suma o quita un admin de un campus
       // iseie%, y el conteo no cuadra sin que haya ningún bug (CRM-ISEIE#967).
-      expect([...a.targetUserIds].sort()).toEqual(esperados);
+      // Y tampoco cuenta quien se crea o se borra entre la foto y el aviso (25/12): de los
+      // que ya estaban y siguen, exactamente los esperados.
+      const { rows: quedan } = await pool.query('SELECT id FROM users WHERE active');
+      const siguen = new Set(quedan.map((u) => u.id));
+      const deSiempre = (l) => l.filter((u) => yaEstaban.has(u) && siguen.has(u)).sort((x, y) => x - y);
+      expect(deSiempre(a.targetUserIds)).toEqual(deSiempre(esperados));
       expect(a.broadcast).toBeUndefined();
     } finally {
       await pool.query('UPDATE certifex_solicitudes SET lead_id = NULL WHERE lead_id = $1', [lead.id]);
@@ -474,7 +481,7 @@ describe('avisos: el correo al alumno solo sale si alguien lo aprueba', () => {
     const r = await sa(request.post('/api/certifex/diplomas/avisos')).send({ nexpedientes: ['ctf-2026-000001-aaaa'], aprobadoPor: 'otra@persona.test' });
     expect(r.status).toBe(200);
     expect(pedidas[0].ruta).toBe('/avisos');
-    expect(pedidas[0].cuerpo).toEqual({ nexpedientes: ['CTF-2026-000001-AAAA'], aprobadoPor: saUser.email });
+    expect(pedidas[0].cuerpo).toEqual({ nexpedientes: ['CTF-2026-000001-AAAA'], aprobadoPor: saUser.email, soloSinEnviar: true });
     // Con el correo apagado en Certifex, la pantalla tiene que poder decirlo.
     expect(r.body.data.correoActivo).toBe(false);
   });
@@ -1303,7 +1310,7 @@ describe('cada admin, solo sus campus', () => {
     ];
     for (const r of await Promise.all(acciones)) {
       expect(r.status).toBe(404);
-      expect(r.body.error).toMatch(/no encontrad|no esta en Certifex/i);
+      expect(r.body.error).toMatch(/no encontrad|no está en Certifex/i);
     }
     const prohibidas = ['/decisiones', '/emitir', '/avisos', '/avisos-rechazo', '/revocar', '/corregir', '/solicitudes/nombre'];
     expect(pedidas.some((p) => prohibidas.includes(p.ruta))).toBe(false);

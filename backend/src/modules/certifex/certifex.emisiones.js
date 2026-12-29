@@ -228,7 +228,7 @@ export async function emitir(req, res, next) {
 export async function diploma(req, res, next) {
   try {
     const nexp = String(req.params.nexp || '').trim().toUpperCase();
-    if (!NEXP.test(nexp)) throw new AppError('Numero de expediente no valido', 400, 'VALIDATION_ERROR');
+    if (!NEXP.test(nexp)) throw new AppError('Número de expediente no válido', 400, 'VALIDATION_ERROR');
     const base = urlPublica();
     if (!base) throw new AppError(SIN_CONEXION, 503, 'CERTIFEX_SIN_CONFIGURAR');
     // El PDF es publico, pero desde aqui solo se ensena el de los campus de cada uno.
@@ -249,7 +249,7 @@ export async function diploma(req, res, next) {
       logger.error({ err: e.message, nexp }, 'Certifex: el diploma no responde');
       throw new AppError('Certifex no responde. Prueba de nuevo en un momento.', 502, 'CERTIFEX_NO_RESPONDE');
     }
-    if (r.status === 404) throw new AppError('Ese titulo no existe en Certifex (o esta revocado).', 404, 'NOT_FOUND');
+    if (r.status === 404) throw new AppError('Ese título no existe en Certifex (o está revocado).', 404, 'NOT_FOUND');
     // Sin generador de PDF en su servidor, Certifex redirige a la vista de impresion
     // (HTML). No es un fallo del diploma: se dice para que se abra en Certifex.
     if (r.ok && (r.headers.get('content-type') || '').includes('html')) {
@@ -314,9 +314,9 @@ const RUTA_LOGO = /^\/(?:images\/[\w-]+(?:\.[\w-]+)*\.(?:png|webp|jpe?g|svg)|api
 export async function logo(req, res, next) {
   try {
     const ruta = String(req.query.ruta || '');
-    if (!RUTA_LOGO.test(ruta) || ruta.includes('..')) throw new AppError('Ruta de logo no valida', 400, 'VALIDATION_ERROR');
+    if (!RUTA_LOGO.test(ruta) || ruta.includes('..')) throw new AppError('Ruta de logo no válida', 400, 'VALIDATION_ERROR');
     const base = urlPublica();
-    if (!base) throw new AppError('Certifex no esta conectado.', 503, 'CERTIFEX_SIN_CONFIGURAR');
+    if (!base) throw new AppError('Certifex no está conectado.', 503, 'CERTIFEX_SIN_CONFIGURAR');
     let r;
     try {
       r = await fetch(`${base}${ruta}`, { signal: AbortSignal.timeout(10_000) });
