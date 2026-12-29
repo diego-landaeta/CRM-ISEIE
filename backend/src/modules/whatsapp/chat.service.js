@@ -641,7 +641,7 @@ export async function recibir(cuerpo) {
     const anuncio = key.fromMe ? null : media.anuncioDe(m, datos?.contextInfo);
     const tras = anuncio ? await model.apuntarAnuncio(conv.id, anuncio, cuando) : null;
     const ahora = tras || conv;
-    if (ahora?.lead_id && ahora.anuncio_ctwa_clid && ahora.anuncio_lead_id !== ahora.lead_id) {
+    if (ahora?.lead_id && (ahora.anuncio_ctwa_clid || ahora.anuncio_at) && ahora.anuncio_lead_id !== ahora.lead_id) {
       await model.anuncioAlProspecto(conv.id);
     }
   } catch (err) {
