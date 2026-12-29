@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { incidenciaDe } from '../lib/incidenciaCuota';
-import { X, CalendarBlank, Plus, Trash, CheckCircle, Coins } from '@phosphor-icons/react';
+import { X, CalendarBlank, Plus, Trash, CheckCircle, Coins, Warning } from '@phosphor-icons/react';
 import { conversionsApi, type Conversion } from '../api/conversions.api';
 import { toast } from '@/shared/hooks/useToast';
 import Select from '@/shared/components/ui/Select';

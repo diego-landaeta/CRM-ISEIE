@@ -243,12 +243,6 @@ describe('a 375 px, todos los recorridos, paso a paso', () => {
     }
   });
 
-      const fila = TODOS.find(([id]) => id === r.id);
-      expect(fila, r.id).toBeTruthy();
-      expect(fila[1]).toHaveLength(r.pasos.length);
-    }
-  });
-
   it('entre ellos, las del menú que no estaban en la lista (#619, tanda J), con todos sus pasos', () => {
     expect(Object.keys(RECORRIDOS_GESTORA_H)).toEqual(['historial-tareas', 'configurar-tablero', 'reportes', 'cobros-externos', 'novedades']);
     for (const r of Object.values(RECORRIDOS_GESTORA_H)) {
