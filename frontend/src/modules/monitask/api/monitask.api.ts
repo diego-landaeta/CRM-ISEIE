@@ -28,6 +28,10 @@ export interface ConexionMonitask {
     // Cuántas entradas y tramos de actividad mandó Monitask y cuántas entendió el CRM.
     leidas?: { entradas?: { llegan: number; se_entienden: number }; actividad?: { llegan: number; se_entienden: number } };
   } | null;
+  /** El correo de Monitask con el que se entró en esta cuenta. */
+  cuenta?: string | null;
+  /** Otra sociedad conectada con la MISMA cuenta de Monitask: una de las dos sobra. */
+  cuenta_repetida_con?: string | null;
   ultimo_error: string | null;
   ultimo_error_at: string | null;
 }
@@ -49,6 +53,9 @@ export interface ActividadPersona {
   colaborador_nombre: string | null;
   user_id: number | null;
   usuario_nombre: string | null;
+  conexion_id?: number | null;
+  /** La sociedad de cuya cuenta de Monitask llegó. */
+  empresa?: string | null;
   horas: number;
   horas_activas: number | null;
   actividad_pct: number | null;
@@ -64,6 +71,12 @@ export interface DiaPersona {
   entradas: number;
   proyectos: ProyectoHoras[];
   tareas: Array<{ nombre: string; proyecto: string; horas: number }>;
+}
+
+/** Un día al abrirlo. `capturas`: la hora (ms) de cada una; null, sin permiso para verlas. */
+export interface DetalleDia {
+  tramos: Array<{ inicio: string; fin: string; segundos: number; proyecto: string | null; tarea: string | null; manual: boolean }>;
+  capturas: number[] | null;
 }
 
 export interface FilaCotejo {
@@ -141,6 +154,10 @@ export const monitaskApi = {
     client.get(`/monitask/actividad?${qs}`) as Promise<ApiResponse<ActividadPersona[]>>,
   dias: (id: number, qs: URLSearchParams) =>
     client.get(`/monitask/actividad/${id}/dias?${qs}`) as Promise<ApiResponse<{ persona: { monitask_id: number; nombre: string }; dias: DiaPersona[] }>>,
+  detalleDelDia: (id: number, dia: string) =>
+    client.get(`/monitask/actividad/${id}/dias/${dia}`) as Promise<ApiResponse<DetalleDia>>,
+  captura: (id: number, dia: string, ms: number) =>
+    client.get(`/monitask/actividad/${id}/dias/${dia}/capturas/${ms}`, { responseType: 'blob' }) as unknown as Promise<Blob>,
   cotejo: (mes: string) => client.get(`/monitask/cotejo?mes=${mes}`) as Promise<ApiResponse<Cotejo>>,
   personas: () => client.get('/monitask/personas') as Promise<ApiResponse<Personas>>,
   emparejar: (id: number, body: { colaborador_id?: number | null; user_id?: number | null; ninguno?: boolean }) =>

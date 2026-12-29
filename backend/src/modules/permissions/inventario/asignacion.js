@@ -103,6 +103,7 @@ export const CONDICIONES = {
   'mcp.rechazar_ajenas': 'mcp.supervisar',
   'whatsapp.evaluar_ia': 'whatsapp.evaluar_ia',
   'mcp.escribir_prospectos': 'mcp.escribir_prospectos',
+  'mcp.asociar_cobros': 'mcp.asociar_cobros',
   'whatsapp.supervisar': 'whatsapp.supervisar',
   'whatsapp.plantillas_compartidas': 'whatsapp.plantillas_compartidas',
   'connectors.sistema': 'connectors.sistema',

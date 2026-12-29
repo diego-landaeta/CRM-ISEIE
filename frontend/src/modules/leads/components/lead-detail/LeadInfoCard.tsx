@@ -25,6 +25,7 @@ interface LeadInfoCardProps {
 const CANAL_OPTIONS = [
   { value: 'directo', label: 'Directo' },
   { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'meta_whatsapp', label: 'Meta · WhatsApp' },
   { value: 'meta_ads', label: 'Meta Ads' },
   { value: 'google_ads', label: 'Google Ads' },
   { value: 'tiktok_ads', label: 'TikTok Ads' },
@@ -196,7 +197,7 @@ export default function LeadInfoCard({ lead, onUpdate, onLlamada, onWhatsapp }: 
                 </button>
                 {/* Por la centralita (gemela de CRM#137): solo si el campus tiene
                     Zadarma. La llamada se apunta sola al colgar, con su duración. */}
-                <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} />
+                <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} nombre={lead.nombre} />
                 {/* Con el criterio del backend: si no hay numero utilizable no
                     se ofrece el boton, en vez de ofrecerlo y que el chat falle. */}
                 {telefonoParaWhatsapp(lead.telefono) && (

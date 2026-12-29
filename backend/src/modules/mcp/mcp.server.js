@@ -4,6 +4,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { HERRAMIENTAS } from './mcp.tools.js';
 import { HERRAMIENTAS_IA, INSTRUCCIONES_IA, puedeEvaluarIA } from './mcp.seguimiento.js';
 import { HERRAMIENTAS_ESCRITURA, INSTRUCCIONES_ESCRITURA, puedeEscribirProspectos } from './mcp.escritura.js';
+import { HERRAMIENTAS_COBROS, INSTRUCCIONES_COBROS, puedeAsociarCobros } from './mcp.cobros.js';
 import * as model from './mcp.model.js';
 import { z } from 'zod';
 import * as desbloqueo from './mcp.desbloqueo.js';
@@ -45,17 +46,20 @@ const RESPUESTA_APAGADO = {
   content: [{ type: 'text', text: `${MENSAJE_APAGADO}. ${ACLARACION_APAGADO}` }],
 };
 
-export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, apagado = false, seguimientoIA = false, escrituraProspectos = false }) {
+export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, apagado = false, seguimientoIA = false, escrituraProspectos = false, asociarCobros = false }) {
   // CRM#1572: las del seguimiento con IA, solo con su permiso y nunca con el MCP apagado.
   const conIA = seguimientoIA === true && !apagado;
   // CRM#1622: las que cambian prospectos, igual: solo con su permiso y nunca apagado.
   const conEscritura = escrituraProspectos === true && !apagado;
+  // Tarea 2059: asociar cobros de Stripe, con su propio permiso.
+  const conCobros = asociarCobros === true && !apagado;
+  const cambios = [conEscritura && 'los de prospectos', conCobros && 'asociar cobros de Stripe'].filter(Boolean).join(' y ');
   const server = new McpServer(
     { name: 'crm-iseih', version: VERSION_ACTUAL.version },
     {
       instructions: apagado ? `${MENSAJE_APAGADO}. ${ACLARACION_APAGADO}` :
         'CRM del ecosistema ISEIE/ISEIH. '
-        + (conEscritura ? 'Casi todo es consulta; los cambios posibles son solo los de prospectos que se explican abajo. ' : 'Solo consulta: no se puede crear, cambiar ni borrar nada. ')
+        + (cambios ? `Casi todo es consulta; los cambios posibles son solo ${cambios}, que se explican abajo. ` : 'Solo consulta: no se puede crear, cambiar ni borrar nada. ')
         + 'Empieza por «mis_proyectos» para saber a qué campus y empresas tienes acceso. '
         + 'Importes en euros salvo que se indique moneda. Fechas en formato AAAA-MM-DD. '
         + 'Las herramientas «moodle_*» consultan el Moodle de cada campus: si un campus sale en «campus_con_error» (sin Moodle, token no válido o sin respuesta), '
@@ -63,7 +67,8 @@ export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, a
         + 'Los correos y teléfonos salen enmascarados y, en los listados, los clientes con nombre abreviado: '
         + 'pide datos_completos: true solo si la persona necesita contactar a alguien (queda registrado).'
         + (conIA ? ` ${INSTRUCCIONES_IA}` : '')
-        + (conEscritura ? ` ${INSTRUCCIONES_ESCRITURA}` : ''),
+        + (conEscritura ? ` ${INSTRUCCIONES_ESCRITURA}` : '')
+        + (conCobros ? ` ${INSTRUCCIONES_COBROS}` : ''),
     }
   );
 
@@ -140,6 +145,7 @@ export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, a
   for (const h of HERRAMIENTAS) registrar(h);
   if (conIA) for (const h of HERRAMIENTAS_IA) registrar(h);
   if (conEscritura) for (const h of HERRAMIENTAS_ESCRITURA) registrar(h);
+  if (conCobros) for (const h of HERRAMIENTAS_COBROS) registrar(h);
 
   // Solo con el código obligatorio: si no, Claude ve las mismas herramientas
   // que antes y no se le ofrece una que no sirve. Y nunca con el MCP apagado
@@ -278,7 +284,12 @@ export async function atenderPeticion(req, res) {
     escrituraProspectos = await puedeEscribirProspectos(req.mcp.ambito.userId)
       .catch((err) => { logger.warn({ err: err.message }, 'MCP: no se pudo mirar el permiso de cambiar prospectos'); return false; });
   }
-  const server = crearServidor({ ...req.mcp, apagado, seguimientoIA, escrituraProspectos });
+  let asociarCobros = false;
+  if (!apagado && req.mcp?.ambito?.userId) {
+    asociarCobros = await puedeAsociarCobros(req.mcp.ambito.userId)
+      .catch((err) => { logger.warn({ err: err.message }, 'MCP: no se pudo mirar el permiso de asociar cobros'); return false; });
+  }
+  const server = crearServidor({ ...req.mcp, apagado, seguimientoIA, escrituraProspectos, asociarCobros });
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

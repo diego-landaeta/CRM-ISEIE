@@ -19,9 +19,8 @@ import { ponerAjustesDePantalla, enLaPantalla } from './avisos.config.js';
  *
  * Dos tipos de ajuste: 'correos'/'correosODominios' (listas separadas por
  * coma, como siempre) y 'booleano' (texto 'true'/'false'; `avisoActivo` lo
- * lee como sí/no). Ningún ajuste booleano todavía: el tipo queda listo para
- * cuando haga falta (p. ej. el freno de un correo semanal), sin cablear
- * ninguno en concreto todavía.
+ * lee como sí/no). El primer booleano: el interruptor del resumen semanal de
+ * tutores, migrado aquí desde Módulos y tareas programadas (CRM#1576).
  */
 
 export const GRUPOS = [
@@ -39,6 +38,13 @@ export const GRUPOS = [
     ayuda: 'Fuera de producción, el CRM NO manda correo a nadie que no esté en esta lista: es lo que evita que una prueba le llegue a un cliente real. Admite dominios enteros con «@» (@empresa.com deja pasar a cualquiera de la casa). Solo la ve y la cambia el super admin.',
     ajustes: [
       { clave: 'EMAIL_LISTA_BLANCA', tipo: 'correosODominios', defecto: '', etiqueta: 'Lista blanca', descripcion: 'En producción no hace nada: ahí sale todo el correo, con lista blanca o sin ella.' },
+    ],
+  },
+  {
+    clave: 'tareas', titulo: 'Tareas programadas',
+    ayuda: 'Interruptores de correos de tareas programadas. Antes vivían en Módulos y tareas programadas (CRM#1576).',
+    ajustes: [
+      { clave: 'SUPERVISION_RESUMEN_CORREOS_ACTIVOS', tipo: 'booleano', defecto: 'false', etiqueta: 'Resumen semanal de tutores (supervisión)', descripcion: 'Los lunes por la mañana, a quien tiene «Supervisar tutores» por su rol o por excepción, un correo con lo atrasado de cada tutor de sus campus. Apagado, el correo se arma y queda en el registro, pero no sale. Cada persona lo apaga en Mis preferencias, y a un supervisor que también es tutor lo para además el freno de correos a tutores. La hora y el encendido de la tarea en sí, en Módulos y tareas programadas › Tareas.' },
     ],
   },
 ];
