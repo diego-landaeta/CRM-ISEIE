@@ -30,6 +30,10 @@ vi.mock('../src/modules/auth/auth.model.js', async (importOriginal) => {
     getUserProjects: vi.fn(async () => []),
     saveRefreshToken: vi.fn(async (userId, hash, expiresAt) => { almacen.set(hash, { user_id: userId, revoked: false, expires_at: expiresAt }); }),
     revokeRefreshToken: vi.fn(async (hash) => { const t = almacen.get(hash); if (t) t.revoked = true; }),
+    revokeSession: vi.fn(async (hash, segundos) => {
+      const t = almacen.get(hash); if (!t) return;
+      for (const [h, x] of almacen) if (h === hash || (x.user_id === t.user_id && new Date(x.expires_at) <= new Date(Date.now() + segundos * 1000))) x.revoked = true;
+    }),
     retireRefreshToken: vi.fn(async (hash, segundos) => {
       const t = almacen.get(hash);
       if (t) t.expires_at = new Date(Math.min(new Date(t.expires_at).getTime(), Date.now() + segundos * 1000)).toISOString();
@@ -80,8 +84,23 @@ describe('rotación con margen (#1216)', () => {
   it('cerrar sesión sigue revocando de golpe', async () => {
     const t = tokenNuevo();
     await logout(t, 7, '127.0.0.1');
-    expect(authModel.revokeRefreshToken).toHaveBeenCalledWith(hash(t));
+    expect(authModel.revokeSession).toHaveBeenCalledWith(hash(t), 30);
     await expect(refresh(t)).rejects.toMatchObject({ code: 'REFRESH_INVALID' });
+  });
+
+  it('tampoco vale el que se acababa de cambiar; la sesión de otro equipo sigue', async () => {
+    const viejo = tokenNuevo(); const otroEquipo = tokenNuevo();
+    const { refreshToken: nuevo } = await refresh(viejo);
+    await logout(nuevo, 7, '127.0.0.1');
+    await expect(refresh(viejo)).rejects.toMatchObject({ code: 'REFRESH_INVALID' });
+    expect((await refresh(otroEquipo)).accessToken).toBeTruthy();
+  });
+
+  it('la consulta de cerrar sesión solo mira los tokens de esa persona', async () => {
+    await real.revokeSession('abc', 30);
+    const [sql, params] = query.mock.calls.at(-1);
+    expect(sql).toMatch(/user_id = \(SELECT user_id FROM user_refresh_tokens WHERE token_hash = \$1\)/);
+    expect(params).toEqual(['abc', 30]);
   });
 
   it('la consulta del margen nunca alarga la caducidad (LEAST)', async () => {

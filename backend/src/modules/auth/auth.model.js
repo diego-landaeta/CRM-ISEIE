@@ -123,6 +123,21 @@ export async function retireRefreshToken(tokenHash, segundos) {
   );
 }
 
+/**
+ * Cerrar sesión: el token y los que esa persona tenga en el margen de la rotación. Sin esto,
+ * el que se acababa de cambiar podía abrir otra sesión durante unos segundos.
+ */
+export async function revokeSession(tokenHash, segundos) {
+  await query(
+    `UPDATE user_refresh_tokens
+        SET revoked = true
+      WHERE token_hash = $1
+         OR (user_id = (SELECT user_id FROM user_refresh_tokens WHERE token_hash = $1)
+             AND expires_at <= NOW() + make_interval(secs => $2))`,
+    [tokenHash, segundos]
+  );
+}
+
 export async function revokeRefreshToken(tokenHash) {
   await query(
     `UPDATE user_refresh_tokens SET revoked = true WHERE token_hash = $1`,

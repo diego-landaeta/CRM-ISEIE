@@ -171,8 +171,7 @@ export async function refresh(refreshToken) {
 
 export async function logout(refreshToken, userId, ipAddress) {
   if (refreshToken) {
-    const tokenHash = hashToken(refreshToken);
-    await authModel.revokeRefreshToken(tokenHash);
+    await authModel.revokeSession(hashToken(refreshToken), MARGEN_ROTACION_S);
   }
 
   if (userId) {
