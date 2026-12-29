@@ -19,7 +19,11 @@ vi.mock('@/shared/components/ui/portal', () => ({ default: ({ children }: { chil
 
 const { default: CrearVentaDialog } = await import('./CrearVentaDialog');
 
-const CARGO = { id: 3, project_id: 1, importe: 150, fecha: '2026-12-10', customer_name: 'Marta Nueva', customer_email: null, ficha: null };
+const CARGO = {
+  id: 3, project_id: 1, proyecto: 'ISEIE', stripe_id: 'ch_test_3', importe: 150, fecha: '2026-12-10',
+  customer_name: 'Marta Nueva', customer_email: null, description: null, lead_id: null, conversion_id: null,
+  moneda: 'EUR', cobros: [], ventas: [], ficha: null, seguro: false, sugerencia: 'crear' as const,
+};
 const OPCIONES = { productos: [{ id: 40, nombre: 'Máster en Psicología', precio: 900 }], vendedoras: [{ id: 6, nombre: 'Laura', role: 'gestor' }] };
 
 const error409Venta = (venta: unknown) => ({ status: 409, data: { code: 'VENTA_YA_EXISTE', error: 'Ya existe esa venta', data: { venta } } });

@@ -2,7 +2,7 @@ import * as model from './links-pago.model.js';
 import { planDelLink, hoyEnMadrid } from './links-pago.service.js';
 import { buscarVentaRepetida, errorVentaYaExiste } from '../conversions/venta-repetida.js';
 import { findFichasParecidasConVentaOCobro, errorFichaParecida } from '../leads/lead.model.js';
-import { alcanceComercial, enElAlcance } from '../../shared/utils/roles.js';
+import { alcanceComercial, dentroDelAlcance as enElAlcance } from '../../shared/utils/roles.js';
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 
