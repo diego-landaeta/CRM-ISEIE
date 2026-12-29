@@ -16,8 +16,25 @@ const LISTA = [
     "version": "3.1.36",
     "fecha": "2026-12-29",
     "titulo": "Versión 3.1.36",
-    "intro": "Tus llamadas salen a tu nombre, y si un prospecto tuyo llama y nadie lo coge, te avisamos.",
+    "intro": "La app de WhatsApp es obligatoria para todo el equipo comercial, y tus llamadas salen a tu nombre.",
     "grupos": [
+      {
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "Instala ya la app de WhatsApp: es obligatoria",
+            "texto": "Es para todo el equipo comercial. Descárgala en tu ordenador con Windows, entra con tu correo y contraseña del CRM y escanea el código QR con el WhatsApp del trabajo, nunca el personal. Las conversaciones se guardan en el CRM y las veis tú y quien supervisa WhatsApp.",
+            "captura": "app-whatsapp.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/whatsapp/app-escritorio",
+            "boton": "Descargar la app"
+          }
+        ]
+      },
       {
         "titulo": "Llamadas",
         "items": [
@@ -54,6 +71,22 @@ const LISTA = [
               "gestor"
             ],
             "ruta": null
+          }
+        ]
+      },
+      {
+        "titulo": "Claude",
+        "items": [
+          {
+            "titulo": "Conecta Claude con tu empresa",
+            "texto": "Una persona por empresa. La pantalla te lleva paso a paso: elige la empresa, crea la conexión, descarga las instrucciones y programa la tarea. Cada mañana, Claude lee los chats de WhatsApp de esa empresa y deja los pendientes en la Cola del día. No envía mensajes.",
+            "captura": "conectar-claude.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/conexion/lectura-mensajes",
+            "boton": "Ir a Lectura de mensajes con IA"
           }
         ]
       }
