@@ -14468,6 +14468,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/proceso/cola/prioridades",
+  "tipo": "ruta",
+  "modulo": "proceso",
+  "metodo": "GET",
+  "ruta": "/api/proceso/cola/prioridades",
+  "relativa": "GET /cola/prioridades",
+  "controlador": "prioridadesIA",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "proceso.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/proceso/seguimiento",
   "tipo": "ruta",
   "modulo": "proceso",
