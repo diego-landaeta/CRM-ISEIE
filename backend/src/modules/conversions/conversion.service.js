@@ -483,6 +483,8 @@ export async function movePayment(paymentId, destinoConversionId, { comentario =
   if (result.error === 'SAME_CONVERSION') throw new AppError('Ese cobro ya es de esta venta', 400, 'SAME_CONVERSION');
   if (result.error === 'DESTINO_NOT_FOUND') throw new AppError('Esa venta destino no existe', 404, 'CONVERSION_NOT_FOUND');
   if (result.error === 'DISTINTO_CAMPUS') throw new AppError('Las dos ventas tienen que ser del mismo campus', 400, 'DISTINTO_CAMPUS');
+  if (result.error === 'PAYMENT_IS_ADICIONAL') throw new AppError('Ese cobro es de un adicional de la venta: no se puede mover', 400, 'PAYMENT_IS_ADICIONAL');
+  if (result.error === 'PAYMENT_HAS_REFUND') throw new AppError('Ese cobro ya tiene una devolución apuntada: no se puede mover', 400, 'PAYMENT_HAS_REFUND');
   if (result.error === 'OVERPAY') throw new AppError('El importe excede el pendiente de la venta destino', 400, 'OVERPAY');
   // La comisión ya PAGADA no se reescribe (igual que al borrar o apuntar un
   // cobro), y se avisa de cada venta por separado si hace falta (revisión de

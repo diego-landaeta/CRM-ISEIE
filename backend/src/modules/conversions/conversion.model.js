@@ -1091,13 +1091,25 @@ export async function movePayment(paymentId, destinoConversionId, { comentario =
   try {
     await client.query('BEGIN');
     const { rows: [pago] } = await client.query(
-      `SELECT cp.id, cp.conversion_id, cp.importe, c.project_id, c.lead_id
+      `SELECT cp.id, cp.conversion_id, cp.importe, cp.origen, c.project_id, c.lead_id
          FROM conversion_payments cp JOIN conversions c ON c.id = cp.conversion_id
         WHERE cp.id = $1 FOR UPDATE`,
       [paymentId]
     );
     if (!pago) { await client.query('ROLLBACK'); return { error: 'NOT_FOUND' }; }
     if (pago.conversion_id === Number(destinoConversionId)) { await client.query('ROLLBACK'); return { error: 'SAME_CONVERSION' }; }
+    // Un cobro de un adicional (CRM#1298) apunta a una línea de la venta de
+    // origen por origen_ref: moverlo dejaría a la vieja pidiéndolo de nuevo
+    // y a la nueva sin nada que lo explique (revisión de molinangel).
+    if (pago.origen === 'adicional') { await client.query('ROLLBACK'); return { error: 'PAYMENT_IS_ADICIONAL' }; }
+    // Una devolución ya registrada de este cobro: la venta vieja se queda
+    // restando un dinero que ya no tiene y la nueva lo contaría entero
+    // (revisión de molinangel).
+    const { rows: devolucionYa } = await client.query(
+      `SELECT 1 FROM conversion_refunds WHERE payment_id = $1 LIMIT 1`,
+      [paymentId]
+    );
+    if (devolucionYa[0]) { await client.query('ROLLBACK'); return { error: 'PAYMENT_HAS_REFUND' }; }
     // Factura con número (incluida una proforma numerada: es serie fiscal,
     // revisión de Diego del 28/11) o comisión de tutor ya pagada: misma regla
     // que para borrar el cobro (antes esto solo miraba `tipo <> 'proforma'`,
@@ -1111,7 +1123,9 @@ export async function movePayment(paymentId, destinoConversionId, { comentario =
     // Mismo campus siempre (revisión de Diego, 14/12): otra empresa, otra serie de facturas.
     if (destino.project_id !== pago.project_id) { await client.query('ROLLBACK'); return { error: 'DISTINTO_CAMPUS' }; }
     const nuevoTotalDestino = Number(destino.cobrado) + Number(pago.importe);
-    if (nuevoTotalDestino > Number(destino.importe_total)) { await client.query('ROLLBACK'); return { error: 'OVERPAY' }; }
+    // Margen de 0,005€: sin él, sumar decimales puede dar un OVERPAY falso
+    // (revisión de molinangel).
+    if (nuevoTotalDestino > Number(destino.importe_total) + 0.005) { await client.query('ROLLBACK'); return { error: 'OVERPAY' }; }
     await client.query(
       `UPDATE conversion_installments SET fecha_cobro = NULL, importe_cobrado = NULL, metodo = NULL, payment_id = NULL, updated_at = NOW() WHERE payment_id = $1`,
       [paymentId]
@@ -1122,16 +1136,26 @@ export async function movePayment(paymentId, destinoConversionId, { comentario =
     await client.query(`UPDATE stripe_payments SET conversion_id = $2 WHERE conversion_payment_id = $1`, [paymentId, destinoConversionId]);
     await client.query(`UPDATE paypal_payments SET conversion_id = $2 WHERE conversion_payment_id = $1`, [paymentId, destinoConversionId]);
     await client.query(`UPDATE movimientos_banco SET conversion_id = $2 WHERE conversion_payment_id = $1`, [paymentId, destinoConversionId]);
-    // Comisiones de tutor PENDIENTES de este cobro: eran del curso/tutor de la
-    // venta vieja y ya no valen para la nueva; si no se tocan, la próxima
-    // reconciliación crea otra para el tutor nuevo y hay dos por el mismo cobro
-    // (revisión de molinangel, 28/12). Las ya pagadas bloquean arriba.
+    // Si el cobro esperaba su factura en la cola de la facturación pausada,
+    // esa fila seguía apuntando a la venta vieja (revisión de molinangel).
     await client.query(
-      `UPDATE tutor_commissions SET estado = 'revertida', updated_at = NOW() WHERE payment_id = $1 AND estado = 'pendiente'`,
+      `UPDATE facturacion_cola_pausa SET conversion_id = $2 WHERE payment_id = $1 AND procesado_at IS NULL`,
+      [paymentId, destinoConversionId]
+    );
+    // Comisiones de tutor PENDIENTES de este cobro: eran del curso/tutor de la
+    // venta vieja y ya no valen para la nueva. Se borran (no se marcan
+    // "revertida": con el mismo tutor el índice único impediría crear la
+    // correcta en la próxima reconciliación — revisión de molinangel). Las ya
+    // pagadas bloquean arriba.
+    await client.query(
+      `DELETE FROM tutor_commissions WHERE payment_id = $1 AND estado = 'pendiente'`,
       [paymentId]
     );
     await recalcularCobrado(client, pago.conversion_id);
     await recalcularCobrado(client, destinoConversionId);
+    // La cuota de la venta destino que este cobro cubre seguía "pendiente"
+    // hasta que se reconciliaba (revisión de molinangel).
+    await saldarCuotas(client, destinoConversionId);
     // Rastro del movimiento: quién, de qué venta a cuál y por qué (revisión de
     // Diego, 14/12 y 28/12 — es dinero, no puede quedar sin rastro). En las dos
     // fichas si son alumnos distintos.

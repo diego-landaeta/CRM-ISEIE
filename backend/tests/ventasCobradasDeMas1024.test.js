@@ -259,8 +259,8 @@ describe('PATCH .../mover — reglas de dinero (revisión de Diego 14/12 y molin
       .set(auth()).send({ comentario: 'QA: mover con comisión de tutor pendiente' });
 
     expect(res.status).toBe(200);
-    const [c] = await q('SELECT estado FROM tutor_commissions WHERE id = $1', [comisionId]);
-    expect(c.estado).toBe('revertida');
+    const [c] = await q('SELECT id FROM tutor_commissions WHERE id = $1', [comisionId]);
+    expect(c).toBeUndefined();
   });
 
   it('deja rastro del movimiento en el registro y en las dos fichas', async () => {
@@ -291,6 +291,67 @@ describe('PATCH .../mover — reglas de dinero (revisión de Diego 14/12 y molin
     expect(notas.length).toBe(2);
     await q('DELETE FROM lead_interactions WHERE lead_id = ANY($1)', [[leadId, otroLeadId]]);
     await q('DELETE FROM leads WHERE id = $1', [otroLeadId]);
+  });
+
+  it('no mueve el cobro propio de un adicional (CRM#1298)', async () => {
+    const origenId = await crearVenta({ total: 500, pagado: 0 });
+    const destinoId = await crearVenta({ total: 700, pagado: 0 });
+    const [{ id: pagoId }] = await q(
+      `INSERT INTO conversion_payments (conversion_id, importe, fecha, metodo, origen) VALUES ($1, 150, CURRENT_DATE, 'transferencia', 'adicional') RETURNING id`,
+      [origenId]
+    );
+
+    const res = await request.patch(`/api/conversions/payments/${pagoId}/mover/${destinoId}`)
+      .set(auth()).send({ comentario: 'QA: intento mover el cobro de un adicional' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error?.code || res.body.code).toBe('PAYMENT_IS_ADICIONAL');
+  });
+
+  it('no mueve un cobro que ya tiene una devolución apuntada', async () => {
+    const origenId = await crearVenta({ total: 500, pagado: 150 });
+    const destinoId = await crearVenta({ total: 700, pagado: 0 });
+    const [pago] = await q(`SELECT id FROM conversion_payments WHERE conversion_id = $1 ORDER BY id DESC LIMIT 1`, [origenId]);
+    await q(
+      `INSERT INTO conversion_refunds (conversion_id, payment_id, importe, motivo) VALUES ($1, $2, 50, 'QA: devolucion previa')`,
+      [origenId, pago.id]
+    );
+
+    const res = await request.patch(`/api/conversions/payments/${pago.id}/mover/${destinoId}`)
+      .set(auth()).send({ comentario: 'QA: intento mover un cobro con devolucion' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error?.code || res.body.code).toBe('PAYMENT_HAS_REFUND');
+    await q('DELETE FROM conversion_refunds WHERE conversion_id = $1', [origenId]);
+  });
+
+  it('no da un OVERPAY falso por decimales (1,74 + 150,15 en una venta de 151,89€)', async () => {
+    const origenId = await crearVenta({ total: 500, pagado: 150.15 });
+    const destinoId = await crearVenta({ total: 151.89, pagado: 1.74 });
+    const [pago] = await q(`SELECT id FROM conversion_payments WHERE conversion_id = $1 ORDER BY id DESC LIMIT 1`, [origenId]);
+
+    const res = await request.patch(`/api/conversions/payments/${pago.id}/mover/${destinoId}`)
+      .set(auth()).send({ comentario: 'QA: margen decimal del tope del destino' });
+
+    expect(res.status).toBe(200);
+  });
+
+  it('concilia con la cuota pendiente de la venta destino, no solo con la del origen', async () => {
+    const origenId = await crearVenta({ total: 500, pagado: 150 });
+    const destinoId = await crearVenta({ total: 150, pagado: 0 });
+    await q(
+      `INSERT INTO conversion_installments (conversion_id, numero, importe_previsto, fecha_vencimiento) VALUES ($1, 1, 150, CURRENT_DATE)`,
+      [destinoId]
+    );
+    const [pago] = await q(`SELECT id FROM conversion_payments WHERE conversion_id = $1 ORDER BY id DESC LIMIT 1`, [origenId]);
+
+    const res = await request.patch(`/api/conversions/payments/${pago.id}/mover/${destinoId}`)
+      .set(auth()).send({ comentario: 'QA: saldar cuotas en destino' });
+
+    expect(res.status).toBe(200);
+    const [cuota] = await q(`SELECT fecha_cobro, payment_id FROM conversion_installments WHERE conversion_id = $1 AND numero = 1`, [destinoId]);
+    expect(cuota.fecha_cobro).not.toBeNull();
+    expect(cuota.payment_id).toBe(pago.id);
   });
 });
 
