@@ -13,9 +13,12 @@ import { guardarDocumento } from './admision.service.js';
 const CAMPOS = { nombre: 'form_nombre', apellidos: 'apellidos', docTipo: 'doctipo', docNumero: 'docnumero',
   direccion: 'form_direccion', ciudad: 'ciudad', pais: 'form_pais', cp: 'cp', programa: 'programa' };
 
+// La web manda la firma como `data:application/octet-stream` (28/12/2026): lo que dice si es
+// una imagen son sus primeros bytes, no el tipo que declara.
 const enImagen = (v) => {
-  const r = typeof v === 'string' && /^data:image\/(?:png|jpe?g);base64,(.+)$/is.exec(v.trim());
-  return r ? Buffer.from(r[1], 'base64') : null;
+  const r = typeof v === 'string' && /^data:[^,]{0,100};base64,(.+)$/is.exec(v.trim());
+  const b = r ? Buffer.from(r[1], 'base64') : null;
+  return b && ['89504e47', 'ffd8ff'].some((inicio) => b.toString('hex', 0, 4).startsWith(inicio)) ? b : null;
 };
 
 async function textoDelPdf(buffer) {

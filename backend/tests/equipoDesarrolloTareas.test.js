@@ -104,7 +104,7 @@ afterAll(async () => {
   const usuarios = Object.values(U).map((u) => u.id);
   await q('DELETE FROM tasks WHERE created_by = ANY($1::int[]) OR assigned_to = ANY($1::int[])', [usuarios]);
   await q('DELETE FROM task_teams WHERE issuer_id = ANY($1::int[])', [ids.issuers]);
-  await q('DELETE FROM admin_notifications WHERE target_user_ids && $1::int[]', [usuarios]);
+  await q('DELETE FROM admin_notifications WHERE cardinality(target_user_ids) > 0 AND target_user_ids <@ $1::int[]', [usuarios]);
   await q('DELETE FROM user_permission_overrides WHERE user_id = ANY($1::int[])', [usuarios]);
   await q('DELETE FROM user_empresas WHERE user_id = ANY($1::int[])', [usuarios]);
   await q('DELETE FROM user_projects WHERE user_id = ANY($1::int[])', [usuarios]);
