@@ -22,6 +22,8 @@ export type PaymentLink = z.infer<typeof paymentLinkSchema>;
 // («Invalid input», «Number must be greater than or equal to 0») (#106).
 const MSG_ENTERO = 'Escribe un número entero, 0 o mayor';
 const ENTERO = { errorMap: () => ({ message: MSG_ENTERO }) };
+// El blanco, primero: `coerce` convierte '' en 0 y «sin cuenta de plazas» se guardaba como «0 plazas».
+const ENTERO_O_BLANCO = z.union([z.literal(''), z.coerce.number().int(MSG_ENTERO).nonnegative(MSG_ENTERO), z.nan()], ENTERO);
 
 export const productSchema = z.object({
   // Vacío no es «demasiado corto»: falta (visto en la prueba a mano, #106).
@@ -38,13 +40,13 @@ export const productSchema = z.object({
   subcategoria_id: z.union([z.number(), z.string()]).optional().or(z.literal('')),
   // Campos del scraper / WC ricos
   horas: z.string().optional().or(z.literal('')),
-  num_modulos: z.union([z.coerce.number().int(MSG_ENTERO).nonnegative(MSG_ENTERO), z.literal(''), z.nan()], ENTERO).optional(),
+  num_modulos: ENTERO_O_BLANCO.optional(),
   modalidad: z.string().optional().or(z.literal('')),
   fecha_inicio_texto: z.string().optional().or(z.literal('')),
   // Convocatoria (#86). Aquí solo van los dos extremos: las ocupadas y las
   // libres las cuenta el servidor desde las ventas y no se envían nunca.
-  plazas_totales: z.union([z.coerce.number().int(MSG_ENTERO).nonnegative(MSG_ENTERO), z.literal(''), z.nan()], ENTERO).optional(),
-  plazas_ocupadas_previas: z.union([z.coerce.number().int(MSG_ENTERO).nonnegative(MSG_ENTERO), z.literal(''), z.nan()], ENTERO).optional(),
+  plazas_totales: ENTERO_O_BLANCO.optional(),
+  plazas_ocupadas_previas: ENTERO_O_BLANCO.optional(),
   fecha_cierre_convocatoria: z.string().optional().or(z.literal('')),
   presentacion_texto: z.string().optional().or(z.literal('')),
   objetivos_texto: z.string().optional().or(z.literal('')),

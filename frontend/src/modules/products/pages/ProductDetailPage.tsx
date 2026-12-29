@@ -8,6 +8,7 @@ import DossierPanel from '../components/DossierPanel';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Badge } from '@/shared/components/ui/badge';
+import { textoDeSeccion } from '@/shared/lib/entidadesHtml';
 import { Button } from '@/shared/components/ui/button';
 import { Progress } from '@/shared/components/ui/progress';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
@@ -152,10 +153,12 @@ function ConvocatoriaCard({ product }: { product: Product }) {
   );
 }
 
+/** Un «<p></p>» de la web no es contenido: no lleva tarjeta (#234). */
+const conTexto = (v: unknown) => !!v && textoDeSeccion(String(v)).trim() !== '';
+
 function SectionBlock({ label, content }: { label: string; content: string }) {
-  const [expanded, setExpanded] = useState(content.length < 800);
-  if (!content) return null;
-  const text = String(content);
+  const text = textoDeSeccion(content);
+  const [expanded, setExpanded] = useState(text.length < 800);
   const isLong = text.length > 600;
   const shown = expanded || !isLong ? text : text.slice(0, 600);
   return (
@@ -227,9 +230,9 @@ export default function ProductDetailPage() {
   );
 
   const hasMeta = !!(product.duracion || product.horas || product.num_modulos || product.modalidad || product.fecha_inicio_texto);
-  const sectionsWithContent = SECTION_LABELS.filter((s) => product[s.key]);
+  const sectionsWithContent = SECTION_LABELS.filter((s) => conTexto(product[s.key]));
   const otrasSecciones = product.otras_secciones && typeof product.otras_secciones === 'object'
-    ? Object.entries(product.otras_secciones).filter(([, v]) => v)
+    ? Object.entries(product.otras_secciones).filter(([, v]) => conTexto(v))
     : [];
 
   return (

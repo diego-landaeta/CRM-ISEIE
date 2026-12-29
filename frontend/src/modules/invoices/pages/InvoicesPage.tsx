@@ -1,6 +1,6 @@
 import Iniciales from '@/shared/components/ui/Iniciales';
 import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
-import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, PencilSimple, CalendarBlank, CaretRight } from '@phosphor-icons/react';
+import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, PencilSimple, CalendarBlank } from '@phosphor-icons/react';
 import Dialogo from '@/shared/components/ui/Dialogo';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
@@ -27,6 +27,8 @@ import CobrarProformaDialog from '../components/CobrarProformaDialog';
 import AnularFacturaDialog from '../components/AnularFacturaDialog';
 import EliminarPorErrorDialog from '../components/EliminarPorErrorDialog';
 import DevolverAColaDialog, { devolverAColaEstado, AYUDA_DEVOLVER_A_COLA, NO_ES_LA_ULTIMA } from '../components/DevolverAColaDialog';
+import FacturasPorRevisar from '../components/FacturasPorRevisar';
+import { Plegado, FilaPendiente } from '../components/Plegado';
 import MenuAcciones, { OPCION, OpcionMenu, SeparadorMenu } from '@/shared/components/ui/MenuAcciones';
 import TutorialButton from '../components/TutorialButton';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -59,37 +61,6 @@ interface AccionFactura {
   onClick?: () => void; to?: string; disabled?: boolean; etiqueta?: string; riesgo?: boolean; recorrido?: string;
 }
 
-/** Lo que espera factura, plegado en una línea: qué es, cuántos y cuánto suma. */
-function Plegado({ titulo, cuantos, importe, testid, children }: {
-  titulo: string; cuantos: number; importe: string; testid: string; children: ReactNode;
-}) {
-  return (
-    <details data-testid={testid} className="group border-b border-border">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm hover:bg-muted/50 lg:px-6 [&::-webkit-details-marker]:hidden">
-        <CaretRight size={14} aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
-        <span className="font-medium">{titulo}</span>
-        <span className="tabular-nums text-muted-foreground">{cuantos}</span>
-        <span className="ml-auto whitespace-nowrap font-medium tabular-nums">{importe}</span>
-      </summary>
-      <div className="max-h-80 overflow-y-auto pb-1">{children}</div>
-    </details>
-  );
-}
-
-function FilaPendiente({ nombre, detalle, importe, children }: {
-  nombre: string; detalle: string; importe: string; children?: ReactNode;
-}) {
-  return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-sm lg:px-6">
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{nombre}</p>
-        <p className="truncate text-xs text-muted-foreground" title={detalle}>{detalle}</p>
-      </div>
-      <span className="whitespace-nowrap font-medium tabular-nums">{importe}</span>
-      {children && <div className="flex justify-end max-sm:basis-full sm:min-w-28">{children}</div>}
-    </li>
-  );
-}
 // Usa el formateador compartido: parsea 'YYYY-MM-DD' como fecha LOCAL. Con
 // new Date(s) las fechas puras se leen como UTC y en husos negativos
 // (America/Caracas, Bogota…) se pintaban un dia antes.
@@ -241,6 +212,9 @@ export default function InvoicesPage() {
   const nombreSociedad = (i?: { razon_social?: string; alias?: string | null } | null): string =>
     i ? (i.alias ? `${i.razon_social} · ${i.alias}` : (i.razon_social || '')) : '';
   const [ventasSinFactura, setVentasSinFactura] = useState<VentaSinFactura[]>([]);
+    // Facturas con abono por el total pero sin marcar anuladas (CRM-ISEIE#1025): el
+  // hueco histórico de antes de que existiera el auto-marcado al rectificar.
+  const [pendientesAnular, setPendientesAnular] = useState<Array<Pick<Invoice, 'id' | 'codigo' | 'total' | 'fecha_emision' | 'cliente_nombre'> & { abonado: number | string }>>([]);
   // Cobros de Stripe cobrados pero SIN cliente asociado: salen aqui igual que en
   // Pagos Stripe, porque hasta asociarlos no generan factura.
   const [stripeSinAsociar, setStripeSinAsociar] = useState<Array<{ id: number; customer_name: string | null; customer_email: string | null; amount: number; stripe_created_at: string }>>([]);
@@ -303,7 +277,7 @@ export default function InvoicesPage() {
         : todos
           ? { ...filtros, tipo: tipoTab, page, limit: PER_PAGE }
           : { projectId: pid, ...filtros, tipo: tipoTab, page, limit: PER_PAGE };
-      const [r1, r2, r3, r4] = await Promise.all([
+      const [r1, r2, r3, r4, r5] = await Promise.all([
         invoicesApi.list(listParams),
         porSociedad
           ? invoicesApi.stats({ issuerId: Number(filterIssuer), projectId: filterProject ? Number(filterProject) : null, ...periodo })
@@ -313,6 +287,7 @@ export default function InvoicesPage() {
         (todos
           ? Promise.resolve({ success: true, data: [] as VentaSinFactura[] })
           : invoicesApi.ventasSinFactura(pid, periodo)).catch(() => ({ success: false, data: [] as VentaSinFactura[] })),
+        invoicesApi.pendientesDeAnular(pid).catch(() => ({ success: false, data: [] as Array<Pick<Invoice, 'id' | 'codigo' | 'total' | 'fecha_emision' | 'cliente_nombre'> & { abonado: number | string }> })),
       ]);
       if (esta !== peticion.current) return;
       if (r1.success) {
@@ -323,6 +298,7 @@ export default function InvoicesPage() {
       if (r2.success) setStats(r2.data || null);
       if (r3.success) setIssuers(r3.data || []);
       if (r4.success) setVentasSinFactura(r4.data || []);
+      if (r5.success) setPendientesAnular(r5.data || []);
       // Cobros Stripe sin asociar del proyecto (no bloqueante).
       // `sinEquivalente=1`: aqui solo los huecos DE VERDAD. Un cargo sin enlazar
       // que ya tiene su cobro apuntado a mano no es dinero que falte, y salia
@@ -422,6 +398,23 @@ export default function InvoicesPage() {
       const res = await invoicesApi.rectificar(inv.id, { motivo: motivo || 'Anulación', issuerId });
       if (res.success && res.data) {
         toast({ title: 'Rectificativa creada', description: res.data.codigo });
+        await load();
+      } else {
+        toast({ title: 'Error', description: (res as { error?: string }).error, variant: 'destructive' });
+      }
+    } catch (e: unknown) {
+      const err = e as { data?: { error?: string }; message?: string };
+      toast({ title: 'Error', description: err?.data?.error || err?.message, variant: 'destructive' });
+    }
+  }
+
+  // Marcar a mano una factura histórica con abono por el total (CRM-ISEIE#1025).
+  async function marcarAnuladaPorAbono(id: number, codigo: string | null) {
+    if (!confirm(`¿Marcar ${codigo || 'esta factura'} como Anulada?\n\nYa tiene un abono por el total. Si esta factura no tiene cobro propio enlazado y venía cubriendo cobros de la venta, esos cobros volverán a la cola de facturación.`)) return;
+    try {
+      const res = await invoicesApi.marcarAnuladaPorAbono(id);
+      if (res.success) {
+        toast({ title: '✓ Anulada', description: codigo || undefined });
         await load();
       } else {
         toast({ title: 'Error', description: (res as { error?: string }).error, variant: 'destructive' });
@@ -733,6 +726,10 @@ export default function InvoicesPage() {
             ))}
           </ul>
         </Plegado>
+      )}
+
+      {!esProformas && !esAbonos && gestionaFacturas && (
+        <FacturasPorRevisar items={pendientesAnular} onMarcar={marcarAnuladaPorAbono} />
       )}
 
       {/* Los filtros, pegados a la lista que filtran, y en una sola fila. */}

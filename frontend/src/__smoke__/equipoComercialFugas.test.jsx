@@ -23,7 +23,7 @@ const sesion = vi.hoisted(() => ({
 }));
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 const facturas = vi.hoisted(() => ({
-  list: vi.fn(), stats: vi.fn(), listIssuers: vi.fn(), ventasSinFactura: vi.fn(),
+  list: vi.fn(), stats: vi.fn(), listIssuers: vi.fn(), ventasSinFactura: vi.fn(), pendientesDeAnular: vi.fn(),
 }));
 
 vi.mock('@/shared/api/client', () => ({ default: api, API_BASE_URL: '/api' }));
@@ -79,6 +79,7 @@ beforeEach(() => {
   facturas.stats.mockResolvedValue({ success: true, data: null });
   facturas.listIssuers.mockResolvedValue({ success: true, data: [] });
   facturas.ventasSinFactura.mockResolvedValue({ success: true, data: [] });
+  facturas.pendientesDeAnular.mockResolvedValue({ success: true, data: [] });
   api.get.mockResolvedValue({ success: true, data: [] });
 });
 afterEach(cleanup);

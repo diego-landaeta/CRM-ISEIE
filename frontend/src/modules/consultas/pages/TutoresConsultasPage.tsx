@@ -6,6 +6,7 @@ import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { consultasApi, type TutorPanel, type CampusSinTutor } from '../api/consultas.api';
+import NoHaCargado from '../components/NoHaCargado';
 import ConsultasNav, { mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
 import { NivelCargaChip } from './MiCargaPage';
 import CampusSinTutorAviso from '../components/CampusSinTutorAviso';
@@ -26,6 +27,8 @@ export default function TutoresConsultasPage() {
   const [sinTutor, setSinTutor] = useState<CampusSinTutor[]>([]);
   const [plazo, setPlazo] = useState(7);
   const [cargando, setCargando] = useState(true);
+  // El motivo si la última carga ha fallado: entonces no se enseña el estado vacío.
+  const [fallo, setFallo] = useState<string | null>(null);
 
   const ambito = useMemo(() => ({ projectId: activeIssuerId ? null : activeProject?.id ?? null, issuerId: activeIssuerId }),
     [activeProject?.id, activeIssuerId]);
@@ -37,10 +40,11 @@ export default function TutoresConsultasPage() {
     try {
       const r = await consultasApi.panelDeTutores(ambito);
       if (!vale()) return;
-      if (r.success && r.data) { setTutores(r.data.tutores); setSinTutor(r.data.campusSinTutor); setPlazo(r.data.diasPlazoCarga); }
+      if (r.success && r.data) { setTutores(r.data.tutores); setSinTutor(r.data.campusSinTutor); setPlazo(r.data.diasPlazoCarga); setFallo(null); }
     } catch (e) {
       if (!vale()) return;
       setTutores([]); setSinTutor([]);
+      setFallo(mensajeDeError(e) || 'Inténtalo de nuevo en un momento.');
       toast({ title: 'No se ha podido cargar el panel de tutores', description: mensajeDeError(e), variant: 'destructive' });
     } finally { if (vale()) setCargando(false); }
   }, [ambito, nueva]);
@@ -60,6 +64,8 @@ export default function TutoresConsultasPage() {
 
       {cargando ? (
         <p className="text-sm text-muted-foreground">Cargando…</p>
+      ) : fallo ? (
+        <NoHaCargado titulo="No se ha podido cargar el panel de tutores" motivo={fallo} onReintentar={cargar} />
       ) : tutores.length === 0 ? (
         <EmptyState icon={UsersThree} title="No hay tutores aquí" description="Cambia de empresa o de campus en el selector de arriba." />
       ) : (
