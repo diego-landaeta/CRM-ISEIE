@@ -23,8 +23,6 @@ vi.mock('../src/modules/horas/horas.model.js', () => {
   };
   const consultas = {
     tarea: async (id) => db.tareas.find((t) => t.id === id) || null,
-    tareaConHoras: async (id) => db.tramos.some((t) => t.tarea_id === id),
-    borrarTarea: async (id) => { db.tareas = db.tareas.filter((t) => t.id !== id); },
     archivarTarea: async (id) => { db.tareas.find((t) => t.id === id).archivada_at = new Date(); },
     porId: async (id) => db.tramos.find((t) => t.id === id) || null,
     insertar: async (t) => { comprobar(fila(t)); db.tramos.push(fila(t)); },
@@ -312,14 +310,14 @@ describe('#1329 · tareas propias', () => {
     expect(db.tramos).toMatchObject([{ tarea_id: id, project_id: 10 }]);
   });
 
-  it('sin horas se borra; con horas se archiva y ya no admite tramos nuevos', async () => {
+  it('quitarla la archiva, tenga horas o no, y ya no admite tramos nuevos', async () => {
     const c = await contador('ana@example.test');
     const vacia = (await c.crear('Vacía')).body.data.id;
     const usada = (await c.crear('Usada')).body.data.id;
     await c.tramo(tramo(1, 60, 10, { tarea_id: usada }));
-    expect((await c.quitar(vacia)).body.data).toEqual({ archivada: false });
+    expect((await c.quitar(vacia)).body.data).toEqual({ archivada: true });
     expect((await c.quitar(usada)).body.data).toEqual({ archivada: true });
-    expect(db.tareas.map((t) => t.nombre)).toEqual(['Usada']);
+    expect(db.tareas.map((t) => t.nombre)).toEqual(['Vacía', 'Usada']);
     expect((await c.tareas()).body.data).toEqual([]);
     expect(db.tramos).toHaveLength(1);
     const despues = { id: hex(2), inicio: AHORA.toISOString(), fin: AHORA.toISOString(), tarea_id: usada };

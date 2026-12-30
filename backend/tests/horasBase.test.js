@@ -54,7 +54,7 @@ describe.skipIf(!hayBase)('#1329 · con la base', () => {
     expect(rows).toHaveLength(1);
   });
 
-  it('archiva la tarea con horas, borra la que no tiene y copia la tarifa de facturas', async () => {
+  it('archiva la tarea, tenga horas o no, y copia la tarifa de facturas', async () => {
     const { rows: [e] } = await query('SELECT id FROM invoice_issuers ORDER BY id LIMIT 1');
     const { rows: [c] } = await query(
       'INSERT INTO colaboradores (nombre, email, user_id) VALUES ($1, $2, $3) RETURNING id',
@@ -71,7 +71,7 @@ describe.skipIf(!hayBase)('#1329 · con la base', () => {
     await servicio.cambiarTarea(sesion, usada.id, { nombre: 'Usada y renombrada' });
     const t = { ...tramo(7, 200, 190), tarea_id: usada.id };
     await servicio.guardarTramo(sesion, t);
-    expect(await servicio.quitarTarea(sesion, vacia.id)).toEqual({ archivada: false });
+    expect(await servicio.quitarTarea(sesion, vacia.id)).toEqual({ archivada: true });
     expect(await servicio.quitarTarea(sesion, usada.id)).toEqual({ archivada: true });
     expect(await servicio.misTareas(sesion)).toEqual([]);
     const { rows: [r] } = await query(

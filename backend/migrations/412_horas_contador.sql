@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS horas_avisos (
   UNIQUE (user_id, version)
 );
 
--- Cada persona crea, cambia y quita las suyas. Con horas no se borran: se archivan.
+-- Cada persona crea, cambia y quita las suyas. Quitarla es archivarla: nunca se borra.
 CREATE TABLE IF NOT EXISTS horas_tareas (
   id            SERIAL        PRIMARY KEY,
   user_id       INTEGER       NOT NULL REFERENCES users(id) ON DELETE CASCADE,

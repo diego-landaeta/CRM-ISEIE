@@ -85,17 +85,16 @@ export async function cambiarTarea(quien, id, cambios) {
   });
 }
 
-/** Sin horas se borra; con horas se archiva, y las horas conservan su nombre. */
+/**
+ * Se archiva, nunca se borra: las horas conservan su nombre, y un rato contado sin
+ * conexión antes de quitarla sigue entrando cuando el equipo lo envíe.
+ */
 export async function quitarTarea(quien, id) {
   return model.conBloqueoDePersona(quien.userId, async (db) => {
     const t = await db.tarea(id);
     if (!t || t.user_id !== quien.userId || t.archivada_at) throw SIN_TAREA();
-    if (await db.tareaConHoras(id)) {
-      await db.archivarTarea(id);
-      return { archivada: true };
-    }
-    await db.borrarTarea(id);
-    return { archivada: false };
+    await db.archivarTarea(id);
+    return { archivada: true };
   });
 }
 

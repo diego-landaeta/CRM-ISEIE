@@ -94,13 +94,6 @@ const consultasDeTramo = (correr) => ({
     const { rows: [r] } = await correr(`SELECT ${TAREA} FROM horas_tareas WHERE id = $1`, [id]);
     return r || null;
   },
-  async tareaConHoras(id) {
-    const { rows } = await correr('SELECT 1 FROM horas_tramos WHERE tarea_id = $1 LIMIT 1', [id]);
-    return rows.length > 0;
-  },
-  async borrarTarea(id) {
-    await correr('DELETE FROM horas_tareas WHERE id = $1', [id]);
-  },
   async archivarTarea(id) {
     await correr('UPDATE horas_tareas SET archivada_at = NOW(), updated_at = NOW() WHERE id = $1', [id]);
   },
