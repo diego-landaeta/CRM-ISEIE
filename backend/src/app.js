@@ -141,6 +141,7 @@ import { startZadarmaAsignarScheduler } from './jobs/zadarmaAsignarScheduler.js'
 import { startStripeSinAsociarCorreo } from './jobs/stripeSinAsociarCorreo.js';
 import { startStripeDisputasScheduler } from './jobs/stripeDisputasScheduler.js';
 import { startImpagoScheduler } from './jobs/impagoScheduler.js';
+import { startComprasMetaScheduler } from './jobs/comprasMetaScheduler.js';
 import { startTutorCommissionsScheduler } from './jobs/tutorCommissionsScheduler.js';
 import { startTutoresCampusScheduler } from './jobs/tutoresCampusScheduler.js';
 import { startConsultasCampusScheduler } from './jobs/consultasCampusScheduler.js';
@@ -183,6 +184,7 @@ import { soloConModulo } from './shared/middleware/soloConModulo.js';
 import linksPagoModule from './modules/links-pago/index.js';
 // Impago: aviso del vencimiento, suspensión en Moodle y reactivación (#1028, gemela de CRM#1439).
 import impagosModule from './modules/impagos/index.js';
+import comprasMetaModule from './modules/compras-meta/index.js';
 import { porteroDelWebhook, topeDelEnvio, traducirTope } from './modules/webhook-tokens/portero.js';
 import { MAX_ENVIO_BYTES } from './modules/matriculas/admision.archivos.js';
 // La versión del CRM: la primera de Novedades, la misma que enseña el frontal (25/11).
@@ -493,6 +495,8 @@ const MODULES = [
   tareasProgramadasModule,
   // Impagos y suspensiones (#1028, gemela de CRM#1439). Cada campus empieza apagado.
   impagosModule,
+  // Las compras cobradas, a Meta (API de conversiones). Apagado hasta que se enciende por campus.
+  comprasMetaModule,
 ];
 
 for (const mod of MODULES) {
@@ -710,6 +714,7 @@ if (process.env.NODE_ENV !== 'test') {
     // Impago (#1028, gemela de CRM#1439): cada hora; cada campus decide en Finanzas › Impagos.
     try {
       startImpagoScheduler();
+    startComprasMetaScheduler();
     } catch (err) {
       logger.error({ err }, 'Impago: la vuelta falló al arrancar');
     }
