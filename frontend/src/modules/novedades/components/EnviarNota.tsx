@@ -59,12 +59,12 @@ export default function EnviarNota({ version, alMandar }: { version: string; alM
 
   if (puesta) {
     return (
-      <div className="text-sm lg:text-right">
+      <div className="text-sm">
         <p>
           Se enviará sola el <strong>{fechaEscrita(puesta.campo)}</strong> (hora de Madrid) a{' '}
           {A_QUIEN.find((o) => o.valor === puesta.a_quien)?.texto.toLowerCase()}.
         </p>
-        <button type="button" onClick={quitar} disabled={ocupado} className={`mt-2 lg:ml-auto ${boton}`}>Cancelar el envío</button>
+        <button type="button" onClick={quitar} disabled={ocupado} className={`mt-2 ${boton}`}>Cancelar el envío</button>
       </div>
     );
   }

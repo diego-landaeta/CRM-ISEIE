@@ -178,7 +178,7 @@ export default function NovedadesPage() {
           <div data-recorrido="novedades-envio" className="mt-4 flex flex-col gap-3 border-t border-border pt-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-wrap items-end gap-2">
               <label className="block">
-                <span className="text-xs font-semibold text-muted-foreground">Mandármelo a mí (prueba)</span>
+                <span className="block text-xs font-semibold text-muted-foreground">Mandármelo a mí (prueba)</span>
                 <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} aria-label="Correo para la prueba"
                   className="mt-1 h-9 w-72 max-w-full rounded-md border border-border bg-background px-3 text-sm" />
               </label>
