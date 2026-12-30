@@ -1681,8 +1681,8 @@ lo que pide para tener sentido (editar pide ver).
 
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
 |---|---|---|---|---|
-| Ver la respuesta automática | `automatizaciones.view` | Las reglas que contestan solas a un prospecto nuevo, su historial y la prueba en seco. | Admin |  |
-| Cambiar la respuesta automática | `automatizaciones.edit` | Crear, cambiar, encender y apagar reglas, y reintentar un envío fallido. | Admin | `automatizaciones.view` |
+| Ver la respuesta automática | `automatizaciones.view` | Las reglas que contestan solas a un prospecto nuevo, su historial y la prueba en seco. | solo superadmin |  |
+| Cambiar la respuesta automática | `automatizaciones.edit` | Crear, cambiar, encender y apagar reglas, y reintentar un envío fallido. | solo superadmin | `automatizaciones.view` |
 
 ### Plantillas de correo
 

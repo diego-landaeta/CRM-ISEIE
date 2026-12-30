@@ -56,6 +56,10 @@ beforeAll(async () => {
   }
   await persona('admin', 'admin', ids.project);
   await persona('gestora', 'gestor', ids.project);
+  await persona('adminSinPermiso', 'admin', ids.project);
+  // De serie solo lo trae el superadmin: a este admin se le da en su ficha.
+  await q(`INSERT INTO user_permission_overrides (user_id, resource, action, allowed)
+           VALUES ($1, 'automatizaciones', 'view', true), ($1, 'automatizaciones', 'edit', true)`, [ids.admin]);
   ids.plantilla = (await one(
     `INSERT INTO email_templates (project_id, name, subject, body_html) VALUES ($1, 'Bienvenida', 'Hola {{lead.nombre}}', 'Gracias por escribir a {{project.nombre}}') RETURNING id`,
     [ids.project])).id;
@@ -67,7 +71,7 @@ afterAll(async () => {
   await q('DELETE FROM email_sequences WHERE project_id = $1', [ids.project]);
   await q('DELETE FROM email_templates WHERE project_id = ANY($1::int[])', [[ids.project, ids.otro]]);
   await q('DELETE FROM user_projects WHERE project_id = ANY($1::int[])', [[ids.project, ids.otro]]);
-  await q('DELETE FROM users WHERE id = ANY($1::int[])', [[ids.admin, ids.gestora]]);
+  await q('DELETE FROM users WHERE id = ANY($1::int[])', [[ids.admin, ids.gestora, ids.adminSinPermiso]]);
   await q('DELETE FROM projects WHERE id = ANY($1::int[])', [[ids.project, ids.otro]]);
 });
 beforeEach(async () => {
@@ -227,6 +231,11 @@ describe('la pantalla', () => {
       const r = await request.post(url()).set(como('admin')).send({ nombre: 'x', template_id: t.id });
       expect([r.status, r.body.code]).toEqual([400, code]);
     }
+  });
+
+  it('un admin sin el permiso no entra: de serie solo lo trae el superadmin', async () => {
+    expect((await request.get(url()).set(como('adminSinPermiso'))).status).toBe(403);
+    expect((await request.post(url()).set(como('adminSinPermiso')).send({ nombre: 'x', template_id: ids.plantilla })).status).toBe(403);
   });
 
   it('una gestora no entra, y un admin no ve las de un campus que no es suyo', async () => {
