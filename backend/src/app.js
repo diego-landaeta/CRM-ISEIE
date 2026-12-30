@@ -877,6 +877,7 @@ if (process.env.NODE_ENV !== 'test') {
       startAutomatizacionesScheduler();
     } catch (err) {
       logger.error({ err }, 'Automatizaciones: los reintentos fallaron al arrancar');
+    }
     // La revisión diaria de los formularios (apagada: REVISION_FORMULARIOS_ACTIVA).
     try {
       startRevisionFormulariosJob();

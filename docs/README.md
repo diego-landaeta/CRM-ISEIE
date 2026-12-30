@@ -67,6 +67,7 @@ Pantalla: **Email**, encima de las secuencias (permisos `automatizaciones.view` 
 - **Para que no salgan dos:** encender pide confirmar que Make ya no contesta en ese campus; no se enciende si una secuencia contesta al momento; una vez por prospecto; y la misma persona por la misma formación, una vez cada 24 h.
 - **Reintentos:** a 1, 5 y 15 minutos (`jobs/automatizacionesScheduler.js`; se apaga con `AUTOMATIZACIONES_DISABLED=1`). Si falla del todo, avisa en la campana a quien la encendió.
 - **Límite:** se mira la regla 3 segundos después del alta. Si el servidor se reinicia justo ahí, ese prospecto se queda sin respuesta.
+
 ## Revisión diaria de los formularios de las webs
 
 Para no perder ningún prospecto: cada día, desde las 7:00 de Madrid, el CRM mira si algo no ha entrado y manda **un correo solo si hay algo nuevo**. Módulo `revision-formularios`, `jobs/revisionFormulariosJob.js`, migración 418. Apagada de serie: se enciende en Módulos y tareas programadas (`REVISION_FORMULARIOS_ACTIVA`); los destinatarios, en Avisos del sistema (vacío: los super admin); lo demás, al pie de **Conexión › Webhooks › Prospectos** (permiso `forms.edit`).
