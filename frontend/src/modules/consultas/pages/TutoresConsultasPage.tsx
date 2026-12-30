@@ -95,7 +95,8 @@ export default function TutoresConsultasPage() {
           <EmptyState icon={UsersThree} title="No hay tutores aquí" description="Cambia de empresa o de campus en el selector de arriba." />
         ) : (
           <div data-recorrido="consultas-tutores-tabla" className="border-b border-border bg-card">
-            <Tabla>
+            {/* Las cabeceras largas parten en dos líneas: así «Fuera de plazo» cabe a 1280 sin desplazar. */}
+            <Tabla className="[&_th]:h-auto [&_th]:whitespace-normal [&_th]:py-2 [&_th]:align-bottom">
               <thead>
                 <tr>
                   <Th>Tutor</Th>
@@ -106,13 +107,13 @@ export default function TutoresConsultasPage() {
                   <Th numero>Consultas abiertas</Th>
                   <Th numero>Sin mensajes</Th>
                   <Th>Última entrada a Moodle</Th>
-                  <Th numero>Fuera de plazo</Th>
+                  <Th numero className="min-w-20">Fuera de plazo</Th>
                 </tr>
               </thead>
               <tbody>
                 {tutores.map((t) => (
                   <Fila key={t.id} className="align-top">
-                    <Td className="py-2">
+                    <Td className="min-w-40 whitespace-normal py-2">
                       <span className="font-medium">{t.nombre}</span>
                       {t.disponible === false && (
                         <span className="ml-1.5 inline-flex rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground"
@@ -123,7 +124,7 @@ export default function TutoresConsultasPage() {
                       </span>
                     </Td>
                     <Td className="py-2"><NivelCargaChip nivel={t.carga?.nivel} /></Td>
-                    <Td className="max-w-xs whitespace-pre-line py-2">{t.carga?.texto || '—'}</Td>
+                    <Td className={`max-w-xs whitespace-pre-line py-2${t.carga?.texto ? ' min-w-32' : ''}`}>{t.carga?.texto || '—'}</Td>
                     <Td className="py-2 tabular-nums">
                       {t.carga ? fechaCorta(t.carga.created_at) : 'Nunca'}
                       {t.desactualizada && (
