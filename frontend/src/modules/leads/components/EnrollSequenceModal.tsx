@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { X, Envelope, CheckCircle } from '@phosphor-icons/react';
-import Portal from '@/shared/components/ui/portal';
+import { CheckCircle } from '@phosphor-icons/react';
+import Dialogo from '@/shared/components/ui/Dialogo';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
@@ -56,13 +56,6 @@ export default function EnrollSequenceModal({ leadId, open, onClose, onEnrolled 
     return () => { cancelled = true; };
   }, [open, activeProject?.id, leadId]);
 
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose(); }
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
   async function enroll() {
     if (!selected) return;
     setEnrolling(true);
@@ -73,10 +66,10 @@ export default function EnrollSequenceModal({ leadId, open, onClose, onEnrolled 
       });
       if (res.success) {
         if (res.data) {
-          toast({ title: 'Enrolado en secuencia' });
+          toast({ title: 'Añadido a la secuencia' });
           onEnrolled?.();
         } else {
-          toast({ title: 'Ya estaba enrolado', description: 'Este lead ya tiene esta secuencia activa.' });
+          toast({ title: 'Ya estaba en esa secuencia' });
           onClose();
         }
       }
@@ -90,77 +83,41 @@ export default function EnrollSequenceModal({ leadId, open, onClose, onEnrolled 
   if (!open) return null;
 
   return (
-    <Portal>
-      <div role="dialog" aria-label="Enrolar en secuencia" aria-modal="true" className="fixed inset-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-        <div className="relative bg-card rounded-lg border border-border shadow-dialog w-full max-w-md mx-4 max-h-[80vh] flex flex-col">
-          <header className="flex items-start justify-between p-5 border-b border-border">
-            <div>
-              <h2 className="font-semibold text-base">Enrolar en secuencia</h2>
-              <p className="text-xs text-muted-foreground">Elige una secuencia activa</p>
-            </div>
-            <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
-              <X size={18} weight="bold" />
-            </button>
-          </header>
-
-          <div className="flex-1 overflow-y-auto p-5">
-            {loading && <p className="text-sm text-muted-foreground text-center py-6">Cargando secuencias...</p>}
-            {!loading && sequences.length === 0 && (
-              <div className="text-center py-6">
-                <Envelope size={32} className="mx-auto text-muted-foreground mb-2" weight="thin" />
-                <p className="text-sm text-muted-foreground">No hay secuencias activas en este proyecto.</p>
-              </div>
-            )}
-            {!loading && sequences.length > 0 && (
-              <ul className="space-y-2">
-                {sequences.map((s) => {
-                  const isSelected = selected === s.id;
-                  const steps = Array.isArray(s.steps) ? s.steps.length : 0;
-                  return (
-                    <li key={s.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelected(s.id)}
-                        className={`w-full text-left p-3 rounded-lg border transition-colors flex items-start gap-3 ${
-                          isSelected
-                            ? 'border-primary bg-primary/5'
-                            : 'border-border hover:bg-muted/50'
-                        }`}
-                      >
-                        <div className={`w-5 h-5 rounded-full flex-shrink-0 mt-0.5 flex items-center justify-center ${
-                          isSelected ? 'bg-primary text-primary-foreground' : 'border-2 border-border'
-                        }`}>
-                          {isSelected && <CheckCircle size={14} weight="fill" />}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold truncate">{s.nombre}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {steps} {steps === 1 ? 'email' : 'emails'} · trigger: {s.trigger_event}
-                          </p>
-                        </div>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-
-          <footer className="p-4 border-t border-border flex gap-2">
-            <button onClick={onClose} className="flex-1 h-10 rounded-lg border border-border text-sm font-medium bg-secondary hover:bg-muted transition-colors">
-              Cancelar
-            </button>
-            <button
-              onClick={enroll}
-              disabled={!selected || enrolling}
-              className="flex-1 h-10 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 hover:opacity-90 transition-opacity"
-            >
-              {enrolling ? 'Enrolando...' : 'Enrolar'}
-            </button>
-          </footer>
-        </div>
-      </div>
-    </Portal>
+    <Dialogo
+      open={open}
+      onClose={onClose}
+      bloqueado={enrolling}
+      titulo="Añadir a una secuencia de correos"
+      accion={{ texto: enrolling ? 'Añadiendo…' : 'Añadir', disabled: !selected || enrolling, onClick: enroll }}
+    >
+      {loading && <p className="py-6 text-center text-sm text-muted-foreground">Cargando…</p>}
+      {!loading && sequences.length === 0 && (
+        <p className="py-6 text-center text-sm text-muted-foreground">Este campus no tiene secuencias activas.</p>
+      )}
+      {!loading && sequences.length > 0 && (
+        <ul className="divide-y divide-border/60 border-y border-border/60">
+          {sequences.map((s) => {
+            const elegida = selected === s.id;
+            const correos = s.steps_count ?? (Array.isArray(s.steps) ? s.steps.length : 0);
+            return (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  aria-pressed={elegida}
+                  onClick={() => setSelected(s.id)}
+                  className={`flex w-full items-center gap-3 px-2 py-2.5 text-left transition-colors ${elegida ? 'bg-muted' : 'hover:bg-muted/50'}`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{s.nombre}</span>
+                    <span className="block text-xs text-muted-foreground">{correos} {correos === 1 ? 'correo' : 'correos'}</span>
+                  </span>
+                  {elegida && <CheckCircle size={16} weight="fill" className="shrink-0 text-primary" aria-hidden="true" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Dialogo>
   );
 }

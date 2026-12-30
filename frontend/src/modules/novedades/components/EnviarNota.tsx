@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarBlank, PaperPlaneTilt } from '@phosphor-icons/react';
+import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
 import { fechaEscrita } from '@/shared/lib/horaMadrid';
 import { enviarNotaAhora, programarNota, traerProgramada, type AQuien, type Programada } from '../programar.api';
@@ -55,7 +56,6 @@ export default function EnviarNota({ version, alMandar }: { version: string; alM
   };
 
   const puesta = programada && !programada.enviado_at ? programada : null;
-  const boton = 'flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50';
 
   if (puesta) {
     return (
@@ -64,7 +64,7 @@ export default function EnviarNota({ version, alMandar }: { version: string; alM
           Se enviará sola el <strong>{fechaEscrita(puesta.campo)}</strong> (hora de Madrid) a{' '}
           {A_QUIEN.find((o) => o.valor === puesta.a_quien)?.texto.toLowerCase()}.
         </p>
-        <button type="button" onClick={quitar} disabled={ocupado} className={`mt-2 ${boton}`}>Cancelar el envío</button>
+        <Button variant="outline" onClick={quitar} disabled={ocupado} className="mt-2">Cancelar el envío</Button>
       </div>
     );
   }
@@ -74,22 +74,21 @@ export default function EnviarNota({ version, alMandar }: { version: string; alM
       {programada?.error && <p className="text-sm text-destructive">La nota programada no salió: {programada.error}</p>}
       <div className="flex flex-wrap items-end gap-2">
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">Enviar a</span>
-          <select value={aQuien} onChange={(e) => setAQuien(e.target.value as AQuien)} className="mt-1 block h-9 rounded-md border border-border bg-background px-2 text-sm">
+          <span className="text-xs font-medium text-muted-foreground">Enviar a</span>
+          <select value={aQuien} onChange={(e) => setAQuien(e.target.value as AQuien)} className="mt-1 block h-8 rounded-md border border-border bg-background px-2 text-sm">
             {A_QUIEN.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
           </select>
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-muted-foreground">Día y hora (Madrid)</span>
-          <input type="datetime-local" value={cuando} onChange={(e) => setCuando(e.target.value)} className="mt-1 block h-9 rounded-md border border-border bg-background px-2 text-sm" />
+          <span className="text-xs font-medium text-muted-foreground">Día y hora (Madrid)</span>
+          <input type="datetime-local" value={cuando} onChange={(e) => setCuando(e.target.value)} className="mt-1 block h-8 rounded-md border border-border bg-background px-2 text-sm" />
         </label>
-        <button type="button" onClick={programar} disabled={ocupado || !cuando || !personas.length} className={boton}>
-          <CalendarBlank size={15} /> Programar
-        </button>
-        <button type="button" onClick={ahora} disabled={ocupado || !personas.length}
-          className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-          <PaperPlaneTilt size={15} weight="bold" /> Enviar ahora
-        </button>
+        <Button variant="outline" onClick={programar} disabled={ocupado || !cuando || !personas.length}>
+          <CalendarBlank size={14} aria-hidden="true" /> Programar
+        </Button>
+        <Button onClick={ahora} disabled={ocupado || !personas.length}>
+          <PaperPlaneTilt size={14} weight="bold" aria-hidden="true" /> Enviar ahora
+        </Button>
       </div>
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">Le llega a {cuantas(personas.length)}. Ver quiénes</summary>

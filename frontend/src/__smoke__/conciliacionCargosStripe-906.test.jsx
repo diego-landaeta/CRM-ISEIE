@@ -67,7 +67,8 @@ describe('#906 · la pestaña en el contenedor de Conciliación (#905)', () => {
   it('su dirección pide `stripe.edit`; la entrada «Conciliación» sale con el permiso de cualquiera de sus pestañas', () => {
     expect(rutaPermitida('/accounting/conciliacion/cargos-stripe', (k) => k === 'stripe.edit')).toBe(true);
     expect(rutaPermitida('/accounting/conciliacion/cargos-stripe', (k) => k === 'facturas.gestionar')).toBe(false);
-    const entrada = NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.to === '/accounting/conciliacion');
+    // Con el menú corto (gemela de CRM#1441) es una pestaña de una entrada de Dinero.
+    const entrada = NAV_SECTIONS.flatMap((s) => s.items.flatMap((i) => i.children || [i])).find((i) => i.to === '/accounting/conciliacion');
     expect([].concat(entrada.permiso)).toEqual(expect.arrayContaining(['facturas.gestionar', 'stripe.edit']));
     expect(rutaPermitida('/accounting/conciliacion', (k) => k === 'stripe.edit')).toBe(true);
     expect(rutaPermitida('/accounting/conciliacion', () => false)).toBe(false);
@@ -139,7 +140,7 @@ describe('#906 · cargos de Stripe sin enlazar', () => {
     await waitFor(() => expect(screen.getByRole('option', { name: 'Laura' })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Programa' }));
     fireEvent.click(screen.getByRole('button', { name: 'Máster en Psicología' }));
-    fireEvent.change(screen.getByLabelText('Vendedora'), { target: { value: '6' } });
+    fireEvent.change(screen.getByLabelText(/^Vendedora/), { target: { value: '6' } });
     const crear = screen.getAllByRole('button', { name: 'Crear la venta' }).at(-1);
     await act(async () => { fireEvent.click(crear); });
     expect(red.post).toHaveBeenCalledWith('/stripe-payments/3/crear-venta', {

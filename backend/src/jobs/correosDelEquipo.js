@@ -2,7 +2,7 @@ import { query } from '../shared/config/db.js';
 import { CRM_CORREOS } from '../shared/config/crm.js';
 import * as informes from '../modules/reports/report.model.js';
 import { resumenDelDia } from '../modules/reports/resumenDelDia.js';
-import { resumenDeLaCola } from '../modules/proceso/proceso.model.js';
+import { resumenDeLaCola, colaDelDia } from '../modules/proceso/proceso.model.js';
 // Por el espacio de nombres y no por nombre: ISEIE no tiene los contadores del
 // listado (`contarFiltrosRapidos`) y un import por nombre tumbaria el modulo.
 // Sin ellos, el correo de la gestora sale sin el bloque de recordatorios.
@@ -458,6 +458,96 @@ export function semanas(hoy = new Date()) {
   const finA = new Date(ini); finA.setDate(ini.getDate() - 1);
   const iniA = new Date(finA); iniA.setDate(finA.getDate() - 6);
   return { semana: { from: iso(ini), to: iso(fin) }, anterior: { from: iso(iniA), to: iso(finA) } };
+}
+
+// ─── CADA MAÑANA: «Tus prioridades de hoy» (Diego, 29/12/2026) ───────────────
+//
+// El orden que ha dejado el Claude de cada empresa en la Cola del día. Sale de
+// `colaDelDia`, la misma función que pinta la pantalla: quien ya se ha atendido
+// no está ni allí ni aquí. A cada gestora, lo suyo; a dirección, por empresa,
+// cuántos tiene cada gestora y quién va primero.
+
+const COLOR_NIVEL = { alta: '#b91c1c', media: '#b45309', baja: GRIS };
+const TITULO_NIVEL = { alta: 'Prioridad alta', media: 'Prioridad media' };
+export const TOPE_POR_NIVEL = 10;
+const delDia = (filas, dia) => filas.filter((f) => String(f.ia_fecha || '').slice(0, 10) === dia);
+
+/** Pura. Una persona por fila: nombre (enlace a su ficha), motivo y qué hacer. */
+export function listaDePrioridades(filas, { variosCampus = false } = {}) {
+  const tr = filas.map((f) => `<tr><td style="padding:10px 0;font-size:14px;line-height:1.5;color:${TINTA};border-bottom:1px solid #f1f3f6">
+      <a href="${esc(`${base()}${R.prospectos}/${f.lead_id}`)}" style="color:${CRM.color};font-weight:bold;text-decoration:none">${esc(f.lead_nombre || 'Sin nombre')}</a>${variosCampus ? ` <span style="color:${GRIS}">· ${esc(f.proyecto)}</span>` : ''}
+      <div style="color:${GRIS}">${esc(f.ia_motivo)}</div>
+      ${f.ia_que_hacer ? `<div><strong>${esc(f.ia_que_hacer)}</strong></div>` : ''}</td></tr>`).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${tr}</table>`;
+}
+
+/** Pura. Lo de una gestora: altas y medias con su motivo; las bajas, solo cuántas. */
+export function bloquePropio(filas, { variosCampus = false } = {}) {
+  const trozos = ['alta', 'media'].map((nivel) => {
+    const suyas = filas.filter((f) => (f.ia_nivel || 'media') === nivel);
+    if (!suyas.length) return '';
+    const mas = suyas.length - TOPE_POR_NIVEL;
+    return `<div style="font-size:15px;font-weight:bold;color:${COLOR_NIVEL[nivel]};margin:22px 0 2px">${TITULO_NIVEL[nivel]} (${suyas.length})</div>
+      ${listaDePrioridades(suyas.slice(0, TOPE_POR_NIVEL), { variosCampus })}
+      ${mas > 0 ? `<p style="font-size:13px;color:${GRIS};margin:8px 0 0">Y ${entero(mas)} más en la cola.</p>` : ''}`;
+  }).join('');
+  const bajas = filas.filter((f) => f.ia_nivel === 'baja').length;
+  return trozos + (bajas ? `<p style="font-size:13px;color:${GRIS};margin:14px 0 0">${bajas === 1 ? '1 más puede esperar' : `${entero(bajas)} más pueden esperar`}.</p>` : '');
+}
+
+/** Pura. Lo de una empresa: una fila por gestora, con quién va primero. */
+export function filasPorGestora(filas) {
+  const m = new Map();
+  for (const f of filas) {
+    if (!m.has(f.responsable_id)) m.set(f.responsable_id, { gestora: f.gestora || 'Sin gestora', alta: 0, media: 0, baja: 0, primero: f });
+    m.get(f.responsable_id)[f.ia_nivel || 'media'] += 1;
+  }
+  return [...m.values()].sort((a, b) => b.alta - a.alta || b.media - a.media || a.gestora.localeCompare(b.gestora, 'es'));
+}
+
+/** `null` si hoy no hay orden de la IA para esa persona: ese día no se le escribe. */
+export async function correoPrioridadesGestora(persona, dia) {
+  const campus = await proyectosDe(persona.id);
+  if (!campus.length) return null;
+  const { filas } = await colaDelDia({ projectIds: campus.map((c) => c.id), asesoraId: persona.id, prioridadIA: true, limite: 200 });
+  const suyas = delDia(filas, dia);
+  if (!suyas.length) return null;
+  const nombre = primerNombre(persona.nombre);
+  return {
+    asunto: `Tus prioridades de hoy · ${bonita(dia)}`,
+    html: envoltorio({
+      ...(await cabeceraPara(campus)),
+      preTitulo: 'Tus prioridades de hoy',
+      titulo: `${nombre ? `${nombre}, empieza` : 'Empieza'} por ${suyas[0].lead_nombre || 'la primera de la lista'}`,
+      subtitulo: 'El orden lo propone la IA con los datos del CRM. Tú decides a quién llamas primero.',
+      contenido: bloquePropio(suyas, { variosCampus: campus.length > 1 }) + boton('Abrir mi cola', `${base()}${R.cola}`),
+    }),
+  };
+}
+
+export async function correoPrioridadesDireccion(persona, dia) {
+  const empresas = [];
+  for (const e of await empresasDe(persona)) {
+    const { filas } = await colaDelDia({ projectIds: e.campus.map((c) => c.id), asesoraId: null, prioridadIA: true, limite: 5000 });
+    const suyas = delDia(filas, dia);
+    if (suyas.length) empresas.push({ ...e, filas: suyas });
+  }
+  if (!empresas.length) return null;
+  const contenido = empresas.map((e) => apartado(e.nombre, { logoUrl: e.logoUrl })
+    + tabla(['Gestora', 'Alta', 'Media', 'Baja'], filasPorGestora(e.filas).map((g) => [
+      `<strong>${esc(g.gestora)}</strong><div style="color:${GRIS};font-size:12px;margin-top:2px">Primero: ${esc(g.primero.lead_nombre || 'Sin nombre')}. ${esc(g.primero.ia_motivo)}</div>`,
+      entero(g.alta), entero(g.media), entero(g.baja),
+    ]))).join('');
+  return {
+    asunto: `Prioridades de hoy · ${bonita(dia)}${empresas.length > 1 ? ` · ${empresas.length} empresas` : ` · ${empresas[0].nombre}`}`,
+    html: envoltorio({
+      ...(await cabeceraPara(empresas.flatMap((e) => e.campus))),
+      preTitulo: 'Prioridades de hoy',
+      titulo: 'A quién atiende hoy cada gestora',
+      subtitulo: 'El orden lo propone la IA con los datos del CRM. En la Cola del día está la lista entera, con el motivo de cada uno.',
+      contenido: contenido + boton('Abrir la cola del equipo', `${base()}${R.cola}`),
+    }),
+  };
 }
 
 // ─── GESTORA, cada noche: «Tu día y lo de mañana» ────────────────────────────

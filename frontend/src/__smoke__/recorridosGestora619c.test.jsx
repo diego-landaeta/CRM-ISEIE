@@ -259,7 +259,7 @@ describe('el día a día, tercera tanda, en el modelo (#619, tanda E)', () => {
     expect(r.pasos.length).toBeLessThanOrEqual(8);
     const codigo = r.pantalla.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('el chat, Plantillas, Conexión y Ayuda de WhatsApp no se repiten: ya tienen el suyo', () => {

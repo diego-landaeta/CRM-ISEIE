@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { At } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { formatDateTime } from '@/shared/lib/format';
 import { anularCambioDeCorreo, getCambiosDeCorreo, type CambioDeCorreo as Cambio, type CambiosDeCorreo } from '../api/cambiosDeCorreo.api';
@@ -64,7 +63,7 @@ export default function CambioDeCorreo({ userId }: { userId: number }) {
   return (
     <section className="rounded-lg border border-border p-3" aria-labelledby={titulo} data-testid="cambio-de-correo">
       <h3 id={titulo} className="flex items-center gap-1.5 text-sm font-medium">
-        <At size={14} weight="bold" /> Cambio de correo
+        Cambio de correo
       </h3>
 
       {pendiente ? (
@@ -90,7 +89,7 @@ export default function CambioDeCorreo({ userId }: { userId: number }) {
                   type="button"
                   onClick={anular}
                   disabled={anulando}
-                  className="h-9 rounded-md bg-destructive px-3 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
+                  className="h-8 rounded-md bg-destructive px-3 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
                 >
                   {anulando ? 'Anulando…' : 'Sí, anular'}
                 </button>

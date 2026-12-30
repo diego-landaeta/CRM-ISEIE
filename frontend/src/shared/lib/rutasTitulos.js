@@ -24,6 +24,7 @@ export const ROUTE_TITLES = {
   '/expenses':                        'Egresos',
   '/accounting/payable':              'Cuentas por pagar',
   '/accounting/integrations':         'Integraciones',
+  '/meta-ads':                        'Meta Ads',
   '/google-analytics':                'Google Analytics',
   '/trafico-organico':                'Tráfico orgánico',
   '/accounting/pendiente-facturar':   'Pendientes de facturar',
@@ -85,7 +86,7 @@ export const ROUTE_TITLES = {
   '/notificaciones':                  'Notificaciones',
   '/activity':                        'Actividad',
   '/perfil':                         'Mi cuenta',
-  '/configuracion':                        'Configuración',
+  '/configuracion':                        'Ajustes',
   '/login':                           'Iniciar sesión',
   '/set-password':                    'Establecer contraseña',
 };

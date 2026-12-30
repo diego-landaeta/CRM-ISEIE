@@ -90,7 +90,7 @@ export default function LeadPicker({ open, onSelect, onClose }: Props) {
                 <span className="text-xs font-medium truncate">{l.nombre}</span>
                 <StatusBadge status={l.estado} />
               </div>
-              <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                 <span className="truncate">{l.email}</span>
                 {l.producto_nombre && <span className="truncate">· {l.producto_nombre}</span>}
                 {l.valor_estimado != null && l.valor_estimado > 0 && (

@@ -255,6 +255,7 @@ describe('#189 · métricas', () => {
   it('las fechas filtran', async () => {
     enRuta(<MetricasConsultasPage />);
     await screen.findByText('Primera respuesta');
+    fireEvent.change(screen.getByLabelText('Periodo'), { target: { value: 'fechas' } });
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-10-01' } });
     await waitFor(() => expect(api.metricas).toHaveBeenLastCalledWith({ desde: '2026-10-01', hasta: undefined, tutorId: null }, undefined));
   });

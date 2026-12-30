@@ -94,7 +94,7 @@ describe('Mi campus · por responder', () => {
     const lista = await screen.findByTestId('por-responder');
     await within(lista).findByText(/¿Cuándo es el examen\?/);
     expect(within(lista).getAllByTestId('consulta-por-responder')).toHaveLength(2);
-    expect(within(lista).getAllByRole('link', { name: 'Abrir' }).map((a) => a.getAttribute('href'))).toEqual(['/consultas/41', '/consultas/42']);
+    expect(within(lista).getAllByTitle('Abrir la conversación entera').map((a) => a.getAttribute('href'))).toEqual(['/consultas/41', '/consultas/42']);
     expect(consultas.mias).toHaveBeenCalledWith({ estado: 'pendientes' });
     await waitFor(() => expect(screen.getByTestId('resumen-mi-campus').textContent).toContain('2 dudas sin contestar'));
   });
@@ -109,8 +109,8 @@ describe('Mi campus · por responder', () => {
     const lista = await screen.findByTestId('por-responder');
     const ana = (await within(lista).findByText(/campus de 48 h/)).closest('li');
     const beto = within(lista).getByText(/campus de 24 h/).closest('li');
-    expect(within(ana).getByText(/^espera/)).not.toHaveClass('text-destructive');
-    expect(within(beto).getByText(/^espera/)).toHaveClass('text-destructive');
+    expect(within(ana).getByText(/^hace/)).not.toHaveClass('text-destructive');
+    expect(within(beto).getByText(/^hace/)).toHaveClass('text-destructive');
   });
 
   it('se responde ahí mismo y sale de la lista', async () => {
