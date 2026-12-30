@@ -233,7 +233,7 @@ describe('el registro ruta → recorrido', () => {
   });
 
   it('manda la ruta más concreta, como en el router: La cola no es la ficha de un prospecto', () => {
-    expect(recorridosDeLaRuta('/leads/cola')).toEqual(['cola-del-dia']);
+    expect(recorridosDeLaRuta('/leads/cola').sort()).toEqual(['cola-del-dia', 'prioridades-ia']);
     expect(recorridosDeLaRuta('/leads/12')).toEqual(['prospecto-ficha']);
     expect(recorridosDeLaRuta('/ventas/sin-formacion')).toEqual(['ventas-sin-formacion']);
   });

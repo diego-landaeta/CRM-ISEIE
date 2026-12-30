@@ -5,6 +5,7 @@ import { useDashboard } from '@/shared/hooks/useDashboard';
 import ActividadDeHoy from '@/shared/components/dashboard/ActividadDeHoy';
 import { TarjetaActividad } from '@/modules/reports/components/ActividadPorComercial';
 import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
+import PrioridadesEnHoy from '@/modules/proceso/components/PrioridadesEnHoy';
 import ParaHoyYManana from '@/shared/components/dashboard/ParaHoyYManana';
 import CifrasDeHoy from '@/shared/components/dashboard/CifrasDeHoy';
 import BloquePlegable from '@/shared/components/ui/BloquePlegable';
@@ -238,6 +239,9 @@ export default function DashboardPage() {
       {/* LAS CIFRAS DE HOY (gemela de CRM#884): cuatro cifras con su nombre y su
           recuento, y las dos alertas, que llevan a Prospectos ya filtrado. */}
       <CifrasDeHoy stats={stats} today={today} />
+
+      {/* A quién atender primero, según la IA (Diego, 29/12/2026). */}
+      <PrioridadesEnHoy projectId={proyectoReal} onAbrir={setDrawerLeadId} />
 
       {/* Lo que toca, de la cola del proceso (#130). Va ANTES de lo demás: lo
           primero de la mañana es qué hay que hacer. En ISEIE el proceso
