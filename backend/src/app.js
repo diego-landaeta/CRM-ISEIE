@@ -22,6 +22,7 @@ import tutoresModule from './modules/tutores/index.js';
 import consultasModule from './modules/consultas/index.js';
 import notificationsModule from './modules/notifications/index.js';
 import metaAdsModule from './modules/meta-ads/index.js';
+import campanasControlModule from './modules/campanas-control/index.js';
 // Google Analytics 4 y Search Console por campus (CRM-ISEIE#899, gemela de CRM#55 y CRM#36).
 import googleAnalyticsModule from './modules/google-analytics/index.js';
 import searchConsoleModule from './modules/search-console/index.js';
@@ -409,6 +410,8 @@ const MODULES = [
   salesModule,
   notificationsModule,
   metaAdsModule,
+  // Pausar y activar campañas de Meta. Apagado hasta que se enciende por campus.
+  campanasControlModule,
   googleAnalyticsModule,
   searchConsoleModule,
   commissionsModule,

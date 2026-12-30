@@ -20,6 +20,7 @@ export const BUNDLES = {
     label: 'Leads / Captacion',
     description: 'Pipeline + audiencias + forms + webhooks',
     modules: ['leads', 'actividad', 'proceso', 'feedback', 'convocatorias', 'forms', 'webhook-tokens', 'audiences', 'make', 'meta-ads', 'compras-meta', 'google-analytics', 'search-console', 'widget', 'whatsapp', 'whatsapp-app', 'zadarma'],
+    modules: ['leads', 'actividad', 'proceso', 'feedback', 'convocatorias', 'forms', 'webhook-tokens', 'audiences', 'make', 'meta-ads', 'campanas-control', 'google-analytics', 'search-console', 'widget', 'whatsapp', 'whatsapp-app', 'zadarma'],
     requires: ['core'],
   },
   comercial: {

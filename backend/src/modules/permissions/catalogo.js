@@ -255,6 +255,14 @@ export const SECCIONES = [
         ],
       },
       {
+        // Lo único del CRM que escribe en Meta Ads: gasto de verdad. De serie, solo el
+        // superadmin; se da a quien toque desde Roles.
+        clave: 'campanas_control', nombre: 'Pausar y activar campañas', acciones: [
+          a('cambiar', 'Pausar y activar campañas', 'Desde Meta Ads, pausar o activar una campaña de verdad en la plataforma. Solo donde esté encendido en el campus; queda apuntado quién y cuándo.', NADIE),
+          a('ajustes', 'Encender el control de campañas', 'Por campus, permitir (o no) que desde el CRM se pausen y activen campañas.', NADIE, { requiere: ['campanas_control.cambiar'] }),
+        ],
+      },
+      {
         // CRM-ISEIE#899 (gemela de CRM#55): lo que pasa antes del lead (visitas, canales, páginas de curso).
         clave: 'google_analytics', nombre: 'Google Analytics', acciones: [
           a('view', 'Ver Google Analytics', 'Visitas por canal y por página de curso, y cuántas acaban en prospecto y en venta.', yPM(ADMIN_SOPORTE)),

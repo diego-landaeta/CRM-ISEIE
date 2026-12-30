@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1123 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
+1122 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -103,6 +103,14 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | verAvisos | `GET /api/avisos-sistema/` | (no existía) | (ruta nueva) | `avisos_sistema.view` |
 | guardarAvisos | `PUT /api/avisos-sistema/` | (no existía) | (ruta nueva) | `avisos_sistema.edit` |
 
+## campanas-control
+
+| Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
+|---|---|---|---|---|
+| ver | `GET /api/campanas-control/:projectId` | (no existía) | (ruta nueva) | `campanas_control.cambiar` |
+| guardarAjustes | `PUT /api/campanas-control/:projectId/ajustes` | (no existía) | (ruta nueva) | `campanas_control.ajustes` |
+| cambiar | `POST /api/campanas-control/:projectId/cambios` | (no existía) | (ruta nueva) | `campanas_control.cambiar` |
+
 ## certifex
 
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
@@ -196,15 +204,6 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | statsAll | `GET /api/commissions/stats` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `commissions.view` |
 | pay | `PATCH /api/commissions/:id/pay` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `commissions.pagar` |
 | recalculate | `POST /api/commissions/recalculate/:conversionId` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `commissions.edit` |
-
-## compras-meta
-
-| Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
-|---|---|---|---|---|
-| ver | `GET /api/compras-meta/:projectId` | (no existía) | (ruta nueva) | `compras_meta.gestionar` |
-| guardar | `PUT /api/compras-meta/:projectId/ajustes` | (no existía) | (ruta nueva) | `compras_meta.gestionar` |
-| probar | `POST /api/compras-meta/:projectId/prueba` | (no existía) | (ruta nueva) | `compras_meta.gestionar` |
-| reenviar | `POST /api/compras-meta/:projectId/reenviar` | (no existía) | (ruta nueva) | `compras_meta.gestionar` |
 
 ## conciliacion
 
@@ -1726,18 +1725,19 @@ lo que pide para tener sentido (editar pide ver).
 | Ver Meta Ads | `meta_ads.view` | Cuentas, campañas, anuncios y su rendimiento. | Admin, Soporte, Project manager |  |
 | Conectar y sincronizar Meta Ads | `meta_ads.edit` | Conectar cuentas, sincronizarlas y asociar campañas a productos. | Admin, Soporte | `meta_ads.view` |
 
+### Pausar y activar campañas
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Pausar y activar campañas | `campanas_control.cambiar` | Desde Meta Ads, pausar o activar una campaña de verdad en la plataforma. Solo donde esté encendido en el campus; queda apuntado quién y cuándo. | solo superadmin |  |
+| Encender el control de campañas | `campanas_control.ajustes` | Por campus, permitir (o no) que desde el CRM se pausen y activen campañas. | solo superadmin | `campanas_control.cambiar` |
+
 ### Google Analytics
 
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
 |---|---|---|---|---|
 | Ver Google Analytics | `google_analytics.view` | Visitas por canal y por página de curso, y cuántas acaban en prospecto y en venta. | Admin, Soporte, Project manager |  |
 | Sincronizar Google Analytics | `google_analytics.edit` | Traer ya los datos de GA4 de un campus. | Admin, Soporte | `google_analytics.view` |
-
-### Enviar las compras a Meta
-
-| Permiso | Clave | Qué deja hacer | De serie | Necesita |
-|---|---|---|---|---|
-| Enviar las compras a Meta | `compras_meta.gestionar` | Por campus, conectar el píxel, encender o apagar el envío de las compras cobradas, ver qué ha salido y reenviar las fallidas. | solo superadmin |  |
 
 ### Search Console
 
