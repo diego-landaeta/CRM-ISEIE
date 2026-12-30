@@ -885,7 +885,7 @@ export function EntradaProximamente({ label, icon: Icon, collapsed = false, comp
       {!collapsed && (
         <>
           <span className="truncate">{label}</span>
-          <span className="ml-auto text-[11px] bg-muted/60 text-muted-foreground/70 px-1.5 py-0.5 rounded">Próximamente</span>
+          <span className="ml-auto text-[11px] bg-muted/60 text-tenue px-1.5 py-0.5 rounded">Próximamente</span>
         </>
       )}
     </div>

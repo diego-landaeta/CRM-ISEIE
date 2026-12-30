@@ -187,7 +187,7 @@ export default function TasaDeCierre({
                 key={m.mes}
                 title={`${m.mes}: ${m.cerrados} de ${m.leads}${m.madura ? '' : ' — mes sin cerrar, todavía puede subir'}`}
                 className={`rounded-md border px-2 py-1 text-xs tabular-nums ${
-                  m.madura ? 'border-border' : 'border-dashed border-border text-muted-foreground/60'
+                  m.madura ? 'border-border' : 'border-dashed border-border text-tenue'
                 }`}
               >
                 <span className="text-muted-foreground">{m.mes.slice(5)}/</span>
