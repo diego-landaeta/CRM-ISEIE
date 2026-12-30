@@ -1,0 +1,80 @@
+# Temporal: 10 rondas de las tres funciones que nacen apagadas, con datos inventados y Moodle, Meta y Google simulados. No despliega ni usa claves.
+name: Rondas de las tres apagadas
+on:
+  push:
+    branches: ['qa/tres-apagadas**']
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: nuevo }
+      - uses: actions/checkout@v4
+        with: { path: hoy, ref: e5aed44937f0bbd7e28927bd18a093df5d616081 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: |
+          for d in nuevo hoy; do (cd $d/frontend && npm ci --no-audit --no-fund && npm run build -- --mode staging) & done
+          wait %1 && wait %2
+        env: { VITE_BASE_PATH: '/', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
+      - run: mkdir f && cp -r nuevo/frontend/dist f/nuevo && cp -r hoy/frontend/dist f/hoy && ls f/nuevo/index.html f/hoy/index.html
+      - uses: actions/upload-artifact@v4
+        with: { name: compilado, path: f, retention-days: 3 }
+  rondas:
+    needs: compilar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        pieza: [moodle, campanas, compras]
+    services:
+      db:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: crm_user, POSTGRES_PASSWORD: crm_local, POSTGRES_DB: crm_dev }
+        ports: ['15432:5432']
+        options: --health-cmd "pg_isready -U crm_user -d crm_dev" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://crm_user:crm_local@127.0.0.1:15432/crm_dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { path: hoy, ref: e5aed44937f0bbd7e28927bd18a093df5d616081 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/download-artifact@v4
+        with: { name: compilado, path: f }
+      - run: (cd backend && npm ci --no-audit --no-fund) && (cd hoy/backend && npm ci --no-audit --no-fund) && (cd frontend && npm ci --no-audit --no-fund && (node -e "require('@playwright/test')" 2>/dev/null || npm i --no-save --no-audit --no-fund @playwright/test@1.59.1) && npx playwright install --with-deps chromium)
+      - name: Cerrar la salida a Meta y Google
+        run: for h in graph.facebook.com googleads.googleapis.com oauth2.googleapis.com campus.ejemplo.test; do echo "127.0.0.1 $h" | sudo tee -a /etc/hosts; done
+      - name: Base con datos inventados
+        working-directory: backend
+        run: |
+          export QA_PASS="Qa$(openssl rand -hex 12)!" ENCRYPTION_KEY=$(openssl rand -hex 32); echo "::add-mask::$QA_PASS"; echo "::add-mask::$ENCRYPTION_KEY"; echo "QA_PASS=$QA_PASS" >> $GITHUB_ENV; echo "ENCRYPTION_KEY=$ENCRYPTION_KEY" >> $GITHUB_ENV
+          PGPASSWORD=crm_local psql -h 127.0.0.1 -p 15432 -U crm_user -d crm_dev -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='crm_iseie_user') THEN CREATE ROLE crm_iseie_user NOLOGIN; END IF; END \$\$; CREATE EXTENSION IF NOT EXISTS pgcrypto;"
+          npm run db:preparar -- --datos | tail -5
+          node ../qa/datos.mjs iseie
+      - name: Arrancar
+        run: |
+          grep -oE '^#? ?[A-Z][A-Z0-9_]*_EN_PRODUCCION=' backend/.env.example | tr -d '# ' | sort -u | sed 's/$/1/' > /tmp/env
+          grep -oE '^#? ?[A-Z][A-Z0-9_]*_DISABLED=1' backend/.env.example | tr -d '# ' | sort -u >> /tmp/env
+          printf '%s\n' NODE_ENV=development COOKIE_SECURE=false CORS_ORIGINS=http://localhost:5173,http://localhost:5174 EMAIL_SEQ_DISABLED=1 REMINDER_DISABLED=1 WC_SYNC_DISABLED=1 DOC_ORPHAN_DISABLED=1 GOOGLE_ADS_TOKEN_DISABLED=1 STRIPE_SYNC_DISABLED=1 META_SYNC_DISABLED=1 COMPRAS_META_DISABLED=1 MOODLE_REINTENTOS_BD=0 JWT_SECRET=$(openssl rand -hex 32) JWT_REFRESH_SECRET=$(openssl rand -hex 32) >> /tmp/env
+          set -a; . /tmp/env; set +a
+          (cd backend && PORT=3005 SIM_PORT=3999 nohup node --import ../qa/simulado.mjs src/app.js > /tmp/api.log 2>&1 &)
+          (cd hoy/backend && PORT=3100 nohup node --import ../../qa/simulado.mjs src/app.js > /tmp/api-hoy.log 2>&1 &)
+          cd frontend
+          VITE_API_TARGET=http://localhost:3005 nohup npx vite preview --mode staging --port 5173 --strictPort --outDir ../f/nuevo > /tmp/v1.log 2>&1 &
+          VITE_API_TARGET=http://localhost:3100 nohup npx vite preview --mode staging --port 5174 --strictPort --outDir ../f/hoy > /tmp/v2.log 2>&1 &
+          for i in $(seq 40); do curl -sf http://localhost:5173/ -o /dev/null && curl -sf http://localhost:5174/ -o /dev/null && curl -s http://localhost:3005/api/auth/me -o /dev/null && curl -s http://localhost:3100/api/auth/me -o /dev/null && break; sleep 2; done
+          for f in api api-hoy v1 v2; do echo "== $f"; tail -n 4 /tmp/$f.log; done
+        env: { VITE_BASE_PATH: '/' }
+      - name: Diez rondas y capturas
+        working-directory: frontend
+        run: cp ../qa/rondas.mjs ../qa/piezas.mjs . && node rondas.mjs iseie ${{ matrix.pieza }} ../salida
+      - if: always()
+        run: mkdir -p salida && (grep -A8 -E 'ERROR|FATAL' /tmp/api.log | cut -c1-300 | head -300 > salida/api-errores.txt || true)
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'rondas-${{ matrix.pieza }}', path: salida, retention-days: 14 }
