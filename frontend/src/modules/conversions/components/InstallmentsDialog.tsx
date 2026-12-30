@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { incidenciaDe } from '../lib/incidenciaCuota';
 import { X, CalendarBlank, Plus, Trash, CheckCircle, Coins, Warning } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
@@ -165,7 +165,9 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
   // IMPORTANTE: NO ajustamos la ultima cuota para que todas tengan el mismo
   // importe. Si la division no es exacta, la suma diferira y el total de
   // la conversion se actualizara al guardar (ver handleGenerate).
-  useEffect(() => {
+  // `useLayoutEffect`: las cuotas se rellenan antes de que se vea «Guardar cuotas». Con
+  // `useEffect` el botón salía un instante antes, y un clic ahí decía «Añade al menos una cuota».
+  useLayoutEffect(() => {
     if (mode !== 'create' || !conversion) return;
     const total = Number(conversion.importe_total) - Number(conversion.importe_pagado || 0);
     const importeCuota = Math.floor((total / numCuotas) * 100) / 100;
