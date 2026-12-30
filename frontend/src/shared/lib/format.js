@@ -4,8 +4,8 @@
 
 const LOCALE = 'es-ES';
 
-const eurFormatter = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' });
-const eurNoDecFormatter = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const eurFormatter = new Intl.NumberFormat(LOCALE, { style: 'currency', useGrouping: 'always', currency: 'EUR' });
+const eurNoDecFormatter = new Intl.NumberFormat(LOCALE, { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 });
 const numberFormatter = new Intl.NumberFormat(LOCALE);
 
 /**

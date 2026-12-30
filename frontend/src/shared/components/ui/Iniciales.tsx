@@ -17,8 +17,8 @@ const TONOS = [
 ];
 
 const TAMANOS = {
-  xs: 'h-6 w-6 text-[10px]',
-  sm: 'h-8 w-8 text-[11px]',
+  xs: 'h-6 w-6 text-xs',
+  sm: 'h-8 w-8 text-xs',
   md: 'h-9 w-9 text-xs',
   lg: 'h-10 w-10 text-sm',
 } as const;
@@ -33,11 +33,13 @@ function tono(nombre: string) {
   return TONOS[h % TONOS.length];
 }
 
-export default function Iniciales({ nombre, tamano = 'sm', className }: {
+export default function Iniciales({ nombre, tamano = 'sm', neutro = false, className }: {
   nombre: string | null | undefined; tamano?: keyof typeof TAMANOS; className?: string;
+  /** En gris, sin color propio: el de las filas de una tabla (rediseño #1441), donde el color distrae. */
+  neutro?: boolean;
 }) {
   return (
-    <span aria-hidden className={cn('inline-grid shrink-0 place-items-center rounded-full font-semibold', TAMANOS[tamano], tono(String(nombre || '?')), className)}>
+    <span aria-hidden className={cn('inline-grid shrink-0 place-items-center rounded-full font-semibold', TAMANOS[tamano], neutro ? 'bg-muted text-muted-foreground' : tono(String(nombre || '?')), className)}>
       {iniciales(nombre)}
     </span>
   );

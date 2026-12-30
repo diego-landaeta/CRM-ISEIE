@@ -147,7 +147,7 @@ export default function ListaDeVencimientos({
                     onAbrir && 'hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring/40',
                   )}
                 >
-                  <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold', avatarColorFor(it.id))}>
+                  <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold', avatarColorFor(it.id))}>
                     {getInitials(it.titulo)}
                   </span>
                   <span className="min-w-0 flex-1">

@@ -12,7 +12,7 @@
       en cuáles ya está. Va por `enrol_manual_enrol_users`, de uno en uno (Moodle hace todos
       los de una llamada en una sola transacción: uno malo tumbaría los demás sin decir cuál).
     · QUITAR (solo a un tutor retirado): `enrol_manual_unenrol_users`, SOLO en los cursos
-      donde lo matriculó el CRM (`tutor_moodle_matriculas`, migración 384) o que son de sus
+      donde lo matriculó el CRM (`tutor_moodle_matriculas`, migración 416) o que son de sus
       formaciones (`moodle_cursos_producto` de sus colaboraciones, cursos pendientes o
       «Responsable de desarrollarlo»), y solo si TODOS sus roles en ese curso son de tutora.
       Moodle quita la matrícula manual entera, con todos sus roles: si además es alumna en

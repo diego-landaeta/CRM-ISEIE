@@ -116,11 +116,11 @@ function DetalleDelCurso({ projectId, detalle, error, cargando, recargar }: {
       )}
       <p className="text-secundario text-muted-foreground">
         Profesoras: <span className="text-foreground">{detalle.profesoras.length ? nombres(detalle.profesoras) : 'ninguna en Moodle'}</span>
-        {detalle.soyProfesora && <> · <span className="font-medium text-primary">das clase aquí con tu cuenta</span></>}
+        {detalle.soyProfesora && <> · <span className="font-medium text-primary">Das clase aquí con tu cuenta</span></>}
       </p>
       {detalle.tareas.length > 0 && (
         <div>
-          <h4 className="py-1 text-tabla uppercase text-muted-foreground">Tareas</h4>
+          <h4 className="py-1 text-tabla text-muted-foreground">Tareas</h4>
           <ul className="divide-y divide-border">
             {detalle.tareas.map((t) => (
               <li key={t.id} className="flex items-center gap-3 py-2">
@@ -140,16 +140,16 @@ function DetalleDelCurso({ projectId, detalle, error, cargando, recargar }: {
         </div>
       )}
       <div>
-        <h4 className="py-1 text-tabla uppercase text-muted-foreground">Alumnos ({detalle.alumnos.length})</h4>
+        <h4 className="py-1 text-tabla text-muted-foreground">Alumnos ({detalle.alumnos.length})</h4>
         {detalle.alumnos.length === 0 ? (
           <p className="text-secundario text-muted-foreground">Sin alumnos activos en este curso.</p>
         ) : (
           <table className="w-full">
             <thead className="sr-only sm:not-sr-only">
               <tr className="border-b border-border text-left">
-                <th scope="col" className="py-1.5 text-tabla uppercase text-muted-foreground">Alumno</th>
-                <th scope="col" className="hidden py-1.5 text-tabla uppercase text-muted-foreground sm:table-cell">Último acceso</th>
-                <th scope="col" className="py-1.5 text-tabla uppercase text-muted-foreground">Hecho</th>
+                <th scope="col" className="py-1.5 text-tabla text-muted-foreground">Alumno</th>
+                <th scope="col" className="hidden py-1.5 text-tabla text-muted-foreground sm:table-cell">Último acceso</th>
+                <th scope="col" className="py-1.5 text-tabla text-muted-foreground">Hecho</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

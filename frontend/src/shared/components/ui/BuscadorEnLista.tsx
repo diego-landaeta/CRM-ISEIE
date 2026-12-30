@@ -99,7 +99,7 @@ export default function BuscadorEnLista({
 
   if (elegido) {
     return (
-      <div className="flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-muted/50 text-sm">
+      <div className="flex items-center gap-2 h-8 px-2.5 rounded-[7px] border border-border bg-card text-sm">
         <span className="flex-1 truncate">{elegido.nombre}</span>
         {elegido.nota != null && elegido.nota !== '' && (
           <span className="text-xs text-muted-foreground tabular-nums shrink-0 truncate max-w-[45%]">
@@ -118,7 +118,7 @@ export default function BuscadorEnLista({
     <div ref={caja} className="relative">
       {/* Como `inputClass` (#106): el mismo fondo y el mismo foco que el resto de
           campos del formulario (la caja era blanca al lado de casillas grises). */}
-      <div className="flex items-center gap-2 h-9 px-2.5 rounded-md border border-border bg-muted/50 transition-all focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 focus-within:bg-card">
+      <div className="flex items-center gap-2 h-8 px-2.5 rounded-[7px] border border-border bg-card text-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40">
         <MagnifyingGlass size={14} className="text-muted-foreground shrink-0" />
         <input autoComplete="off"
           id={id}
@@ -160,7 +160,7 @@ export default function BuscadorEnLista({
                   }`}>
                   <span className="flex-1 truncate">{c.nombre}</span>
                   {c.nota != null && c.nota !== '' && (
-                    <span className="text-[11px] text-muted-foreground tabular-nums shrink-0 truncate max-w-[50%]">
+                    <span className="text-xs text-muted-foreground tabular-nums shrink-0 truncate max-w-[50%]">
                       {comoDinero ? euros(c.nota) : c.nota}
                     </span>
                   )}
@@ -169,7 +169,7 @@ export default function BuscadorEnLista({
               {/* Se enseñan los 60 primeros: con 787 cursos, pintarlos todos va
                   lento y nadie baja hasta el final — se afina escribiendo. */}
               {resultados.length === 60 && (
-                <p className="px-3 py-1.5 text-[11px] text-muted-foreground border-t border-border">
+                <p className="px-3 py-1.5 text-xs text-muted-foreground border-t border-border">
                   Hay más. Escribe otra palabra para afinar.
                 </p>
               )}

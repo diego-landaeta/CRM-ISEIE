@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowSquareOut, ArrowsClockwise, CheckCircle, GraduationCap, MinusCircle, Plus, UserMinus, Warning } from '@phosphor-icons/react';
+import { ArrowSquareOut, ArrowsClockwise, CheckCircle, MinusCircle, Plus, UserMinus, Warning } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button';
 import { formatDateTime } from '@/shared/lib/format';
 import {
@@ -178,7 +178,7 @@ function Campus({ tutorId, campus, vuelta, refresco = 0, onLeyendo, onMatricular
         </div>
         {onMatricular && (
           <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={onMatricular}>
-            <Plus size={14} weight="bold" aria-hidden /> Matricular en cursos
+            <Plus size={14} aria-hidden /> Matricular en cursos
           </Button>
         )}
       </div>
@@ -262,8 +262,8 @@ export default function CursosMoodleDelTutor({ tutorId, tutorNombre = 'el tutor'
     <section className={`${className} space-y-3 scroll-mt-20 max-sm:scroll-mt-56`} aria-labelledby={titulo} data-testid="cursos-moodle-del-tutor">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 id={titulo} className="flex items-center gap-1.5 text-sm font-bold">
-            <GraduationCap size={14} weight="bold" aria-hidden /> Cursos en Moodle
+          <h3 id={titulo} className="flex items-center gap-1.5 text-sm font-semibold">
+            Cursos en Moodle
           </h3>
           <p className="mt-0.5 text-secundario text-muted-foreground">
             Campus a campus, dónde está matriculada y con qué rol. Qué roles cuentan como tutora se elige en Integraciones › Moodle de cada campus.
@@ -279,7 +279,7 @@ export default function CursosMoodleDelTutor({ tutorId, tutorNombre = 'el tutor'
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/30 bg-warning-soft p-3 text-xs text-warning-soft-foreground" data-testid="aviso-retirado-moodle">
           <span>Está retirado: si sigue de profesor en sus cursos, sigue viendo a los alumnos.</span>
           <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setQuitando(true)}>
-            <UserMinus size={14} weight="bold" aria-hidden /> Quitarle los cursos en Moodle
+            <UserMinus size={14} aria-hidden /> Quitarle los cursos en Moodle
           </Button>
         </div>
       )}

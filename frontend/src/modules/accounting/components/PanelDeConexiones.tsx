@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle, WarningCircle, PlugsConnected, Power, ArrowRight, CircleDashed } from '@phosphor-icons/react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import client from '@/shared/api/client';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 
 /**
  * PANEL DE CONEXIONES (Diego, 04/12/2026: «el panel de conexiones e integraciones
@@ -50,16 +50,16 @@ export function normalizar(d: unknown): Datos {
 }
 
 export const CONEXIONES: Def[] = [
-  { clave: 'stripe', seccion: 'stripe', grupo: 'Cobros', nombre: 'Stripe', frase: 'Los cobros con tarjeta entran solos y se unen a su venta.' },
-  { clave: 'stripe_links', seccion: 'links-pago', grupo: 'Cobros', nombre: 'Links de pago', frase: 'Crear links de pago y cobrar las cuotas solas.', disponible: (d) => d.stripe_links },
-  { clave: 'paypal', seccion: 'paypal', grupo: 'Cobros', nombre: 'PayPal', frase: 'Los cobros de PayPal entran solos en su venta.', disponible: (d) => d.paypal },
-  { clave: 'moodle', seccion: 'moodle', grupo: 'Campus', nombre: 'Campus (Moodle)', frase: 'Alumnos, tutores, consultas y notas del campus virtual.' },
-  { clave: 'brevo', seccion: 'brevo', grupo: 'Correo', nombre: 'Correo de avisos (Brevo)', frase: 'Los correos que manda el CRM: avisos, recordatorios y facturas.' },
-  { clave: 'zadarma', seccion: 'zadarma', grupo: 'Llamadas', nombre: 'Zadarma (centralita)', frase: 'Llamar desde la ficha y que cada llamada se apunte sola. Se conecta una vez por empresa.', oculta: (d) => !d.zadarma },
-  { clave: 'ga4', seccion: 'ga4', grupo: 'Web y publicidad', nombre: 'Google Analytics', frase: 'Las visitas de la web por día, canal y página.' },
-  { clave: 'gsc', seccion: 'gsc', grupo: 'Web y publicidad', nombre: 'Search Console', frase: 'Qué búsquedas de Google traen gente a la web.' },
-  { clave: 'google_ads', seccion: 'google-ads', grupo: 'Web y publicidad', nombre: 'Google Ads', frase: 'Campañas y gasto, y lo que cuesta cada venta.', oculta: (d) => !d.google_ads },
-  { clave: 'supabase', seccion: 'supabase', grupo: 'Apps de IA', nombre: 'Supabase', frase: 'Usuarios y suscripciones de la app de IA.', oculta: (d) => !d.supabase, soloIA: true },
+  { clave: 'stripe', seccion: 'stripe', grupo: 'Cobros', nombre: 'Stripe', frase: 'Los cobros con tarjeta, en su venta.' },
+  { clave: 'stripe_links', seccion: 'links-pago', grupo: 'Cobros', nombre: 'Links de pago', frase: 'Crear links y cobrar las cuotas solas.', disponible: (d) => d.stripe_links },
+  { clave: 'paypal', seccion: 'paypal', grupo: 'Cobros', nombre: 'PayPal', frase: 'Los cobros de PayPal, en su venta.', disponible: (d) => d.paypal },
+  { clave: 'moodle', seccion: 'moodle', grupo: 'Campus', nombre: 'Campus (Moodle)', frase: 'Alumnos, tutores, consultas y notas.' },
+  { clave: 'brevo', seccion: 'brevo', grupo: 'Correo', nombre: 'Correo de avisos (Brevo)', frase: 'Avisos, recordatorios y facturas.' },
+  { clave: 'zadarma', seccion: 'zadarma', grupo: 'Llamadas', nombre: 'Zadarma (centralita)', frase: 'Llama desde la ficha y lo apunta.', oculta: (d) => !d.zadarma },
+  { clave: 'ga4', seccion: 'ga4', grupo: 'Web y publicidad', nombre: 'Google Analytics', frase: 'Visitas por día, canal y página.' },
+  { clave: 'gsc', seccion: 'gsc', grupo: 'Web y publicidad', nombre: 'Search Console', frase: 'Búsquedas que traen gente a la web.' },
+  { clave: 'google_ads', seccion: 'google-ads', grupo: 'Web y publicidad', nombre: 'Google Ads', frase: 'Campañas, gasto y coste por venta.', oculta: (d) => !d.google_ads },
+  { clave: 'supabase', seccion: 'supabase', grupo: 'Apps de IA', nombre: 'Supabase', frase: 'Usuarios y suscripciones de la app.', oculta: (d) => !d.supabase, soloIA: true },
 ];
 
 const GRUPOS = ['Cobros', 'Campus', 'Correo', 'Llamadas', 'Web y publicidad', 'Apps de IA', 'Equipo'];
@@ -88,20 +88,19 @@ const TEXTO: Record<Estado, string> = {
 };
 const AYUDA: Record<Estado, string> = {
   ok: 'Funciona: la última prueba fue bien.',
-  error: 'Está guardado, pero la última prueba falló. Entra a ver qué dice.',
+  error: 'Está guardado, pero la última prueba falló. Entra a ver qué dice y cómo arreglarlo.',
   sin_probar: 'Está guardado, pero nadie lo ha probado todavía.',
   sin: 'Todavía no está conectado.',
   apagado: 'Este servidor lo tiene apagado. Pídeselo a Diego.',
 };
 
 export function Pastilla({ estado, compacta = false, texto }: { estado: Estado; compacta?: boolean; texto?: string }) {
-  const base = `inline-flex items-center gap-1 font-bold rounded-full whitespace-nowrap ${compacta ? 'text-[10px] px-2 py-0.5' : 'text-[11px] px-2.5 py-1'}`;
-  const icono = { size: compacta ? 10 : 12, weight: 'fill' as const };
-  if (estado === 'ok') return <span className={`${base} bg-success-soft text-success-soft-foreground`}><CheckCircle {...icono} /> {texto ?? TEXTO.ok}</span>;
-  if (estado === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}><WarningCircle {...icono} /> {texto ?? TEXTO.error}</span>;
-  if (estado === 'sin_probar') return <span className={`${base} bg-info-soft text-info-soft-foreground`}><CircleDashed {...icono} /> {texto ?? TEXTO.sin_probar}</span>;
-  if (estado === 'apagado') return <span className={`${base} bg-muted text-muted-foreground`}><Power {...icono} /> {texto ?? TEXTO.apagado}</span>;
-  return <span className={`${base} bg-warning-soft text-warning-soft-foreground`}><PlugsConnected {...icono} /> {texto ?? TEXTO.sin}</span>;
+  const base = `inline-flex items-center gap-1 font-medium rounded-full whitespace-nowrap ${compacta ? 'text-[11px] px-2 py-px' : 'text-xs px-2.5 py-0.5'}`;
+  if (estado === 'ok') return <span className={`${base} bg-success-soft text-success-soft-foreground`}>{texto ?? TEXTO.ok}</span>;
+  if (estado === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}>{texto ?? TEXTO.error}</span>;
+  if (estado === 'sin_probar') return <span className={`${base} bg-info-soft text-info-soft-foreground`}>{texto ?? TEXTO.sin_probar}</span>;
+  if (estado === 'apagado') return <span className={`${base} bg-muted text-muted-foreground`}>{texto ?? TEXTO.apagado}</span>;
+  return <span className={`${base} bg-warning-soft text-warning-soft-foreground`}>{texto ?? TEXTO.sin}</span>;
 }
 
 /** El resumen de una conexión: con un campus, su estado; con varios, «Conectado en 3 de 5». */
@@ -147,8 +146,8 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
 
   const defs = useMemo(() => (datos ? CONEXIONES.filter((d) => !d.oculta?.(datos.disponibles)) : []), [datos]);
 
-  if (error) return <div className="bg-card border border-border rounded-lg p-5 text-sm text-destructive">No se pudo cargar el estado de las conexiones. Vuelve a intentarlo en un momento.</div>;
-  if (!datos) return <div className="bg-card border border-border rounded-lg p-5 text-sm text-muted-foreground">Cargando las conexiones…</div>;
+  if (error) return <div className="py-6 text-sm text-destructive">No se pudo cargar el estado de las conexiones. Vuelve a intentarlo en un momento.</div>;
+  if (!datos) return <div className="py-6 text-sm text-muted-foreground">Cargando las conexiones…</div>;
 
   const campus = datos.campus || [];
   const varios = campus.length > 1;
@@ -165,71 +164,45 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
     items: tarjetas.filter((t) => t.def.grupo === g),
   }));
   const equipo = monitask
-    ? [{ nombre: 'Monitask', frase: 'Qué hace cada colaborador cada día, y sus horas frente a sus facturas.', estado: (!monitask.activo ? 'apagado' : monitask.conectada ? 'ok' : 'sin') as Estado }]
+    ? [{ nombre: 'Monitask', frase: 'La actividad y las horas del equipo.', estado: (!monitask.activo ? 'apagado' : monitask.conectada ? 'ok' : 'sin') as Estado }]
     : [];
 
   const faltan = tarjetas.filter((t) => t.estado === 'sin' || t.estado === 'error').length
     + equipo.filter((e) => e.estado === 'sin').length;
 
+  const conError = tarjetas.filter((t) => t.estado === 'error').length;
+
+  // Rediseño #1441: una sola lista. El grupo va en su columna, a la izquierda, y no como un título
+  // suelto por cada servicio; estado y botón tienen su ancho, así que quedan en línea de arriba abajo.
   return (
     <section aria-labelledby="panel-conexiones-titulo" className="space-y-4" data-testid="panel-conexiones">
-      <div className="bg-card border border-border rounded-lg p-5">
+      <div>
         <h2 id="panel-conexiones-titulo" className="text-base font-semibold">Tus conexiones</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Aquí el CRM se conecta con las herramientas que ya usáis. Cada una dice si funciona y, si falta algo,
-          {varios ? ' pulsa su estado en la tabla de abajo para conectarla en ese campus.' : ' pulsa «Conectar» y te lleva al paso a paso.'}
-        </p>
-        <p className="text-sm mt-2 font-medium" data-testid="panel-conexiones-faltan">
-          {faltan === 0 ? 'Todo lo que se puede conectar está conectado.' : faltan === 1 ? 'Falta 1 conexión por hacer.' : `Faltan ${faltan} conexiones por hacer.`}
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground" data-testid="panel-conexiones-faltan">
+            {faltan === 0 ? 'Todo lo que se puede conectar está conectado.' : faltan === 1 ? 'Falta 1 conexión por hacer.' : `Faltan ${faltan} conexiones por hacer.`}
+          </span>
+          {conError > 0 && <span className="font-medium text-destructive"> {conError === 1 ? '1 con error.' : `${conError} con error.`}</span>}
+          {varios && ' Pulsa un estado en la tabla de abajo para conectarlo en ese campus.'}
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="border-y border-border">
         {porGrupo.filter((g) => g.items.length).map(({ grupo, items }) => (
-          <div key={grupo} className="bg-card border border-border rounded-lg p-4 space-y-3" data-testid={`grupo-${grupo}`}>
-            <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{grupo}</h3>
-            <ul className="space-y-3">
-              {items.map(({ def, estado, texto }) => (
-                <li key={def.clave} className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">{def.nombre}</p>
-                    <p className="text-xs text-muted-foreground">{def.frase}</p>
-                    <p className="mt-1" title={AYUDA[estado]}>
-                      <Pastilla estado={estado} compacta texto={varios ? texto : undefined} />
-                    </p>
-                  </div>
-                  {!varios && uno && estado !== 'apagado' && (
-                    <button type="button" onClick={() => alElegir(uno.id, def.seccion)}
-                      className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline min-h-[32px]"
-                      aria-label={`${estado === 'ok' ? 'Revisar' : 'Conectar'} ${def.nombre}`}>
-                      {estado === 'ok' ? 'Revisar' : 'Conectar'} <ArrowRight size={12} weight="bold" />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <Grupo key={grupo} nombre={grupo}>
+            {items.map(({ def, estado, texto }) => (
+              <Servicio key={def.clave} nombre={def.nombre} frase={def.frase} estado={estado} texto={varios ? texto : undefined} ancho={varios}
+                alPulsar={!varios && uno && estado !== 'apagado' ? () => alElegir(uno.id, def.seccion) : undefined} />
+            ))}
+          </Grupo>
         ))}
         {equipo.length > 0 && (
-          <div className="bg-card border border-border rounded-lg p-4 space-y-3" data-testid="grupo-Equipo">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Equipo · de todo el CRM</h3>
+          <Grupo nombre="Equipo" nota="De todo el CRM">
             {equipo.map((e) => (
-              <div key={e.nombre} className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold">{e.nombre}</p>
-                  <p className="text-xs text-muted-foreground">{e.frase}</p>
-                  <p className="mt-1" title={AYUDA[e.estado]}><Pastilla estado={e.estado} compacta /></p>
-                </div>
-                {e.estado !== 'apagado' && (
-                  <button type="button" onClick={() => alElegir(null, 'monitask')}
-                    className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline min-h-[32px]"
-                    aria-label={`${e.estado === 'ok' ? 'Revisar' : 'Conectar'} ${e.nombre}`}>
-                    {e.estado === 'ok' ? 'Revisar' : 'Conectar'} <ArrowRight size={12} weight="bold" />
-                  </button>
-                )}
-              </div>
+              <Servicio key={e.nombre} nombre={e.nombre} frase={e.frase} estado={e.estado} ancho={varios}
+                alPulsar={e.estado !== 'apagado' ? () => alElegir(null, 'monitask') : undefined} />
             ))}
-          </div>
+          </Grupo>
         )}
       </div>
 
@@ -240,6 +213,45 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
   );
 }
 
+/** Un grupo de la lista: su nombre a la izquierda (encima, en el móvil) y sus servicios al lado. */
+function Grupo({ nombre, nota, children }: { nombre: string; nota?: string; children: ReactNode }) {
+  return (
+    <div className="grid border-b border-border last:border-b-0 md:grid-cols-[150px_minmax(0,1fr)] md:gap-x-4" data-testid={`grupo-${nombre}`}>
+      <h3 className="pt-3 text-sm font-medium text-muted-foreground max-md:pb-0.5">
+        {nombre}
+        {nota && <span className="block text-xs font-normal max-md:ml-1.5 max-md:inline">{nota}</span>}
+      </h3>
+      <ul className="divide-y divide-border">{children}</ul>
+    </div>
+  );
+}
+
+/** Lo que toca hacer con cada estado. Con error ya está conectado: no se conecta, se arregla. */
+const ACCION: Record<Exclude<Estado, 'apagado'>, string> = { ok: 'Revisar', error: 'Arreglar', sin_probar: 'Probar', sin: 'Conectar' };
+
+function Servicio({ nombre, frase, estado, texto, ancho, alPulsar }: {
+  nombre: string; frase: string; estado: Estado; texto?: string; ancho: boolean; alPulsar?: () => void;
+}) {
+  const accion = estado === 'apagado' ? null : ACCION[estado];
+  return (
+    <li className={`grid min-h-[56px] items-center gap-x-4 gap-y-1.5 py-2.5 max-sm:grid-cols-[minmax(0,1fr)_auto] ${ancho ? 'sm:grid-cols-[minmax(0,1fr)_230px]' : 'sm:grid-cols-[minmax(0,1fr)_150px_88px]'}`}>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold">{nombre}</p>
+        <p className="text-sm text-muted-foreground">{frase}</p>
+      </div>
+      <span className="flex max-sm:col-start-1 max-sm:row-start-2" title={AYUDA[estado]}>
+        <Pastilla estado={estado} compacta texto={texto} />
+      </span>
+      {alPulsar && accion && (
+        <button type="button" onClick={alPulsar} aria-label={`${accion} ${nombre}`}
+          className="inline-flex h-8 w-[88px] items-center justify-center rounded-[7px] border border-border bg-card text-sm font-medium text-foreground hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1">
+          {accion}
+        </button>
+      )}
+    </li>
+  );
+}
+
 function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
   campus: Campus[]; defs: Def[]; disponibles: Datos['disponibles'];
   alElegir: PanelProps['alElegir']; agrupar?: PanelProps['agrupar'];
@@ -247,49 +259,49 @@ function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
   const grupos = agrupar ? agrupar(campus) : [{ id: null, nombre: '', campus }];
   const conEmpresas = grupos.some((g) => g.id !== null);
   const fila = (c: Campus) => (
-    <tr key={c.id} className="border-b border-border last:border-0">
-      <th scope="row" className={`${conEmpresas ? 'pl-8' : 'pl-4'} pr-3 py-2 text-left font-medium whitespace-nowrap`}>{c.nombre}</th>
+    <Fila key={c.id}>
+      <Th scope="row" className="h-10 border-b border-border/60 text-sm font-medium text-foreground first:pl-0">{c.nombre}</Th>
       {defs.map((def) => {
         const e = estadoEnCampus(def, c, disponibles);
         return (
-          <td key={def.clave} className="px-2 py-2">
+          <Td key={def.clave}>
             {e === null ? <span className="text-muted-foreground">—</span>
               : e === 'apagado' ? <Pastilla estado="apagado" compacta />
                 : (
                   <button type="button" onClick={() => alElegir(c.id, def.seccion)} title={AYUDA[e]}
                     className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                    aria-label={`${def.nombre} en ${c.nombre}: ${TEXTO[e]}. ${e === 'ok' ? 'Revisar' : 'Conectar'}`}>
+                    aria-label={`${def.nombre} en ${c.nombre}: ${TEXTO[e]}. ${ACCION[e]}`}>
                     <Pastilla estado={e} compacta />
                   </button>
                 )}
-          </td>
+          </Td>
         );
       })}
-    </tr>
+    </Fila>
   );
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden" data-testid="tabla-conexiones">
-      <div className="px-4 py-3 border-b border-border">
+    <div className="overflow-hidden border-y border-border" data-testid="tabla-conexiones">
+      <div className="py-3 border-b border-border">
         <h3 className="text-sm font-semibold">Cada campus, conexión por conexión</h3>
         <p className="text-xs text-muted-foreground mt-0.5">Pulsa un estado para abrir ese campus justo en esa conexión.</p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm" aria-label="Conexiones de cada campus">
+        <Tabla envolver={false} aria-label="Conexiones de cada campus">
           <thead>
-            <tr className="text-left text-xs text-muted-foreground border-b border-border">
-              <th className="pl-4 pr-3 py-2 font-semibold">Campus</th>
-              {defs.map((d) => <th key={d.clave} className="px-2 py-2 font-semibold whitespace-nowrap">{d.nombre}</th>)}
+            <tr>
+              <Th className="first:pl-0">Campus</Th>
+              {defs.map((d) => <Th key={d.clave}>{d.nombre}</Th>)}
             </tr>
           </thead>
           {conEmpresas ? grupos.map((g) => (
             <tbody key={g.id ?? 'sin'}>
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={defs.length + 1} className="px-4 py-1.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{g.nombre}</th>
+                <Th scope="colgroup" className="text-xs font-medium text-muted-foreground first:pl-0" colSpan={defs.length + 1}>{g.nombre}</Th>
               </tr>
               {g.campus.map(fila)}
             </tbody>
           )) : <tbody>{campus.map(fila)}</tbody>}
-        </table>
+        </Tabla>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import type { Invoice, InvoiceItem } from '../api/invoices.api';
 import { emitirPreguntandoSiPasa } from '../lib/masQueLoCobrado';
 import { paisDelCliente } from '../lib/paisDelCliente';
 import { toast } from '@/shared/hooks/useToast';
+import Dialogo from '@/shared/components/ui/Dialogo';
 
 const EmitirBorradorDialog = lazy(() => import('./EmitirBorradorDialog'));
 const FiscalDataDialog = lazy(() => import('./FiscalDataDialog'));
@@ -154,9 +155,9 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
 
   const cls = size === 'md'
     ? 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border text-sm font-semibold'
-    : 'inline-flex items-center gap-1 h-7 px-2 rounded text-[11px] font-semibold border';
+    : 'inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] text-sm font-medium border';
   const skin = (isDraft || incompleta)
-    ? 'border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-300'
+    ? 'border-warning/40 bg-warning-soft text-warning-soft-foreground'
     : 'border-border bg-card hover:bg-muted';
 
   return (
@@ -167,41 +168,30 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
           : existing ? `Ver ${existing.tipo === 'proforma' ? 'proforma' : 'factura'} ${existing.codigo || ''}`
           : sinPago ? 'Sin pago aún: se emitirá una PROFORMA (no factura). Al registrar el pago se generará la factura.'
           : 'Emitir factura'}>
-        {(isDraft || incompleta) ? <Warning size={size === 'md' ? 14 : 12} weight="bold" /> : <Receipt size={size === 'md' ? 14 : 12} weight="bold" />}
+        {(isDraft || incompleta) ? <Warning size={14} className="max-sm:hidden" /> : <Receipt size={14} className="max-sm:hidden" />}
         {existing
-          ? (isDraft ? 'BORRADOR — emitir' : incompleta ? `Nº ${existing.codigo} — completar` : `Nº ${existing.codigo}`)
+          ? (isDraft ? 'Borrador: emitir' : incompleta ? `Nº ${existing.codigo} · completar` : `Nº ${existing.codigo}`)
           : sinPago ? 'Emitir proforma' : 'Emitir factura'}
       </button>
 
       {/* Confirmación: proforma sin pago o factura cuando ya existe un cobro. */}
       {choiceOpen && (
-        <div className="fixed inset-0 z-[85] flex items-center justify-center p-4" onClick={() => setChoiceOpen(false)}>
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div role="dialog" className="relative bg-card rounded-xl border border-border w-full max-w-sm p-5" onClick={e => e.stopPropagation()}>
+        // El botón vive en la fila de una tabla: los clics del diálogo no son de la fila.
+        <div className="contents" onClick={(e) => e.stopPropagation()}>
+          <Dialogo open onClose={() => setChoiceOpen(false)} capa="z-[85]" ancho="sm"
+            titulo={sinPago ? '¿Emitir una proforma?' : '¿Emitir la factura?'}
+            cancelar={sinPago ? 'No' : 'Cancelar'}
+            accion={{ texto: sinPago ? 'Sí, emitir proforma' : 'Sí, emitir factura', onClick: () => doEmit(sinPago) }}>
             {sinPago ? (
-              <>
-                <h3 className="font-semibold text-base mb-1">¿Emitir una proforma?</h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Esta venta <b>no tiene ningún pago</b>. Se emitirá una <b>PROFORMA</b> (documento sin validez fiscal) que reserva el número y se <b>convertirá en factura</b> automáticamente cuando registres el pago.
-                </p>
-                <div className="flex justify-end gap-2">
-                  <button onClick={() => setChoiceOpen(false)} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">No</button>
-                  <button onClick={() => doEmit(true)} className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">Sí, emitir proforma</button>
-                </div>
-              </>
+              <p className="text-sm text-muted-foreground">
+                Esta venta <strong className="font-medium text-foreground">no tiene ningún pago</strong>. Se emitirá una <strong className="font-medium text-foreground">proforma</strong> (documento sin validez fiscal) que reserva el número y se <strong className="font-medium text-foreground">convertirá en factura</strong> automáticamente cuando registres el pago.
+              </p>
             ) : (
-              <>
-                <h3 className="font-semibold text-base mb-1">¿Emitir la factura?</h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Esta venta ya tiene pagos registrados. A partir del primer cobro no se pueden emitir proformas.
-                </p>
-                <div className="flex justify-end gap-2">
-                  <button onClick={() => setChoiceOpen(false)} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">Cancelar</button>
-                  <button onClick={() => doEmit(false)} className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">Sí, emitir factura</button>
-                </div>
-              </>
+              <p className="text-sm text-muted-foreground">
+                Esta venta ya tiene pagos registrados. A partir del primer cobro no se pueden emitir proformas.
+              </p>
             )}
-          </div>
+          </Dialogo>
         </div>
       )}
 
