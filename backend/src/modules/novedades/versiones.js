@@ -13,10 +13,10 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
-    "version": "3.9.0",
+    "version": "4.0.0",
     "fecha": "2026-12-30",
-    "titulo": "Versión 3.9.0",
-    "intro": "El CRM estrena diseño: menú más corto, «Hoy» con lo que te toca y pantallas que se leen mejor también en el móvil.",
+    "titulo": "Versión 4.0.0",
+    "intro": "El CRM estrena diseño, en claro y en oscuro: menú más corto, «Hoy» con lo que te toca y pantallas que se leen mejor también en el móvil.",
     "grupos": [
       {
         "titulo": "Diseño nuevo",
@@ -33,6 +33,18 @@ const LISTA = [
             "ruta": "/dashboard",
             "boton": "Ir a Hoy",
             "recorrido": "hoy-dashboard"
+          },
+          {
+            "titulo": "Modo claro y modo oscuro",
+            "texto": "Elige el que prefieras en el menú de tu nombre. Las gráficas cambian con él y se leen bien en los dos.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ir a Hoy"
           },
           {
             "titulo": "El menú, más corto",
@@ -240,9 +252,57 @@ const LISTA = [
             "boton": "Ir a Ajustes"
           }
         ]
+      },
+      {
+        "titulo": "Próximamente",
+        "items": [
+          {
+            "titulo": "WhatsApp compartido, dentro del CRM",
+            "texto": "Una misma bandeja para todas las gestoras, con cada chat asignado a quien lleva a esa persona.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Respuestas automáticas propias",
+            "texto": "Contestar solo a quien pide información, con reglas que se crean y se prueban en el CRM.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Control de horas propio",
+            "texto": "Empezar y parar el tiempo de trabajo desde el CRM, para Windows y Linux.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Meta, más conectado",
+            "texto": "Enviar a Meta las compras cobradas y pausar o activar campañas desde el CRM.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
+          }
+        ]
       }
     ],
-    "arreglos": []
+    "arreglos": [
+      "La sesión ya no se cierra sola con dos pestañas abiertas.",
+      "La factura de una cuota toma el NIF y la dirección de la factura anterior de esa venta cuando faltan en la ficha.",
+      "Un cobro de Stripe que ya estaba apuntado a mano no se apunta otra vez.",
+      "Los prospectos llegan a su gestora aunque un formulario mande su correo anterior.",
+      "«Guardar cuotas» funciona nada más abrir la ventana."
+    ]
   },
   {
     "version": "3.1.38",
