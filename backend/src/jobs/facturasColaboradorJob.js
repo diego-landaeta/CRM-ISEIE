@@ -1,6 +1,7 @@
 import { logger } from '../shared/utils/logger.js';
 import { vigilar } from './latido.js';
 import { prepararYMandar, recordar } from '../modules/facturas-colaborador/facturas.service.js';
+import { programadas, PRIMER_DIA, ULTIMO_DIA } from '../modules/facturas-colaborador/envio-mes.js';
 import { deModulo } from '../shared/config/soloEnPruebas.js';
 
 /**
@@ -11,6 +12,9 @@ import { deModulo } from '../shared/config/soloEnPruebas.js';
  *   - El día 5, a la misma hora: recordatorio a quien no ha subido la del mes
  *     anterior.
  *
+ * Desde la pantalla («Envío del mes») cada empresa puede poner otra fecha y hora,
+ * o dejar a alguien fuera ese mes.
+ *
  * Como los demás avisos: se mira la hora en cada vuelta en vez de programar una
  * hora exacta. Repetir una vuelta no duplica nada: preparar el mes no crea filas
  * que ya existen, y el recordatorio no se repite a quien ya lo tiene.
@@ -20,7 +24,7 @@ import { deModulo } from '../shared/config/soloEnPruebas.js';
  */
 
 const HORA = 10;
-const TICK_MS = 30 * 60 * 1000;
+const TICK_MS = 10 * 60 * 1000;
 
 /** Año, mes, día y hora en Madrid (el servidor está en UTC). */
 export function enMadrid(ahora = new Date()) {
@@ -38,24 +42,32 @@ export async function runFacturasColaborador({ ahora = new Date() } = {}) {
   const { anio, mes, dia, hora } = enMadrid(ahora);
   // Desde las 10:00 y no solo en la vuelta de las 10: si el proceso se reinicia
   // a las 10:30, la siguiente vuelta lo hace igual. Repetirlo no duplica nada.
+  const enPlazo = dia >= PRIMER_DIA || dia <= ULTIMO_DIA;
+  const anterior = mes === 1 ? primerDia(anio - 1, 12) : primerDia(anio, mes - 1);
+  const periodo = dia <= ULTIMO_DIA ? anterior : primerDia(anio, mes);
+  // Las empresas con su propia fecha (pantalla «Envío del mes»): las que ya tocan
+  // salen aunque no sea el último día ni las 10:00; las que no, esperan.
+  const puestas = enPlazo ? await programadas(periodo) : [];
+  const yaTocan = puestas.filter((p) => p.enviar_at <= ahora).map((p) => p.issuer_id);
+  const esperan = puestas.filter((p) => p.enviar_at > ahora).map((p) => p.issuer_id);
+  const deSiempre = hora >= HORA && (dia === diasDelMes(anio, mes) || dia <= ULTIMO_DIA);
+
+  if (!deSiempre && yaTocan.length) {
+    const r = await prepararYMandar(periodo, { solo: yaTocan });
+    if (r.preparados || r.mandados) logger.info({ ...r, empresas: yaTocan }, 'Facturas de colaboradores: enviado en la fecha puesta');
+    return { tarea: 'programado', ...r };
+  }
   if (hora < HORA) return { omitido: 'fuera de hora' };
 
-  if (dia === diasDelMes(anio, mes)) {
-    const r = await prepararYMandar(primerDia(anio, mes));
-    logger.info(r, 'Facturas de colaboradores: mes preparado');
-    return { tarea: 'mes', ...r };
-  }
-  // Del 1 al 4, el mes anterior otra vez (revisión del 10/10): si el último día la API
-  // estaba caída, o la migración se pasó tarde, ese mes no se preparaba nunca. Repetirlo
-  // no duplica nada (índice único y ON CONFLICT DO NOTHING) y manda lo que no salió.
-  if (dia >= 1 && dia <= 4) {
-    const anterior = mes === 1 ? primerDia(anio - 1, 12) : primerDia(anio, mes - 1);
-    const r = await prepararYMandar(anterior);
-    if (r.preparados || r.mandados) logger.info(r, 'Facturas de colaboradores: mes anterior recuperado');
-    return { tarea: 'recuperar', ...r };
+  if (deSiempre) {
+    const r = await prepararYMandar(periodo, esperan.length ? { menos: esperan } : {});
+    const tarea = dia <= ULTIMO_DIA ? 'recuperar' : 'mes';
+    if (tarea === 'mes' || r.preparados || r.mandados) {
+      logger.info(r, tarea === 'mes' ? 'Facturas de colaboradores: mes preparado' : 'Facturas de colaboradores: mes anterior recuperado');
+    }
+    return { tarea, ...r };
   }
   if (dia === 5) {
-    const anterior = mes === 1 ? primerDia(anio - 1, 12) : primerDia(anio, mes - 1);
     const r = await recordar(anterior);
     logger.info(r, 'Facturas de colaboradores: recordatorio');
     return { tarea: 'recordatorio', ...r };
