@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from '@/shared/components/ui/button';
+import Casilla from '@/shared/components/ui/Casilla';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { suspenderAlumnoApi, type AjusteSuspension } from '@/modules/clients/api/suspenderAlumno.api';
@@ -34,14 +36,12 @@ export default function SuspensionManualAjustes() {
       <p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">
         En los campus marcados, en la ficha del alumno (pestaña Campus) sale «Suspender su acceso». No se borra nada y se puede reactivar.
       </p>
-      {error && <p role="alert" className="mt-2 text-sm text-destructive">No se ha podido leer. <button type="button" onClick={cargar} className="underline">Reintentar</button></p>}
+      {error && <p role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-destructive">No se ha podido leer. <Button type="button" variant="outline" size="sm" onClick={cargar}>Reintentar</Button></p>}
       {campus && (campus.length ? (
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
           {campus.map((c) => (
             <li key={c.project_id}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={c.activo} disabled={guardando !== null} onChange={(e) => cambiar(c, e.target.checked)} /> {c.campus}
-              </label>
+              <Casilla marcada={c.activo} deshabilitada={guardando !== null} onCambiar={(activo) => cambiar(c, activo)} etiqueta={c.campus} />
             </li>
           ))}
         </ul>
