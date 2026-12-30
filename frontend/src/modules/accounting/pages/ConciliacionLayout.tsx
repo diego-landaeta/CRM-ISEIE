@@ -49,7 +49,7 @@ export default function ConciliacionLayout() {
   return (
     <div>
       {pestanas.length > 1 && (
-        <nav aria-label="Conciliación" className="-mx-4 -mt-4 flex gap-0.5 overflow-x-auto border-b border-border bg-card px-1.5 text-sm font-medium sin-barra lg:-mx-6 lg:-mt-5 lg:px-3.5">
+        <nav aria-label="Conciliación" className="-mx-4 -mt-4 flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border bg-card px-1.5 text-sm font-medium sin-barra lg:-mx-6 lg:-mt-5 lg:px-3.5">
           {pestanas.map((p) => (
             <NavLink key={p.to} to={p.to}
               className={({ isActive }) => cn(
