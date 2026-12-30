@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { WhatsappLogo, FloppyDisk, Copy, ArrowSquareOut, CheckCircle } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Button } from '@/shared/components/ui/button';
 import Pestanas from '@/shared/components/ui/Pestanas';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
@@ -37,15 +38,18 @@ export default function WhatsappWidgetPage() {
   const [idiomaTab, setIdiomaTab] = useState<IdiomaWidget>('es');
   const [idiomaCodigo, setIdiomaCodigo] = useState<IdiomaWidget | ''>('');
 
+  const [fallo, setFallo] = useState(false);
   const load = useCallback(async () => {
     if (!pid) return;
     setLoading(true);
+    setFallo(false);
     try {
       const r = await widgetApi.getConfig(pid);
       if (r.success && r.data) {
         setConfig(r.data.config);
         setUsers(r.data.candidates);
       }
+    } catch { setFallo(true);
     } finally { setLoading(false); }
   }, [pid]);
   useEffect(() => { load(); }, [load]);
@@ -111,6 +115,7 @@ export default function WhatsappWidgetPage() {
       </Pantalla>
     );
   }
+  if (fallo && !loading) return <NoSeHaPodidoLeer que="los ajustes del botón de WhatsApp" onReintentar={load} />;
   if (loading || !config) return <div className="p-8 text-muted-foreground">Cargando…</div>;
 
   const dataUrl = apiPublicUrl(`/w/data/${pid}.json`);
