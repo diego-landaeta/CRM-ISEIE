@@ -20,6 +20,7 @@ import {
 } from '../api/consultas.api';
 import ConsultasNav from '../components/ConsultasNav';
 import CampusSinTutorAviso from '../components/CampusSinTutorAviso';
+import { cuantos } from '@/shared/lib/plural';
 
 /*
   Consultas de alumnos (#188).
@@ -141,7 +142,7 @@ export default function ConsultasPage() {
       } else if (errores.length) {
         toast({ title: 'Leído, con avisos', description: errores[0], variant: 'destructive' });
       } else {
-        toast({ title: nuevos ? `${nuevos} mensaje(s) nuevo(s)` : 'Nada nuevo en el campus' });
+        toast({ title: nuevos ? cuantos(nuevos, 'mensaje nuevo', 'mensajes nuevos') : 'Nada nuevo en el campus' });
       }
       await cargar();
     } catch (e: unknown) {

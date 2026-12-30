@@ -15,6 +15,7 @@ import { consultasApi, type AlumnoSinMensajes, type Color } from '../api/consult
 import ConsultasNav, { useQuienSoy, VistaMiasTodas, mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import { cuantos } from '@/shared/lib/plural';
 
 /*
   «Alumnos sin mensajes» (#189): los alumnos matriculados de cada tutor con los
@@ -134,7 +135,7 @@ export default function AlumnosSinMensajesPage() {
         toast({ title: 'Sincronizado, con avisos', description: errores[0], variant: 'destructive' });
       } else {
         const nuevos = datos.reduce((s, x) => s + (x.nuevos || 0), 0);
-        toast({ title: nuevos ? `${nuevos} alumno(s) nuevo(s)` : 'Sin alumnos nuevos en el campus' });
+        toast({ title: nuevos ? cuantos(nuevos, 'alumno nuevo', 'alumnos nuevos') : 'Sin alumnos nuevos en el campus' });
       }
       await cargar();
     } catch (e) {

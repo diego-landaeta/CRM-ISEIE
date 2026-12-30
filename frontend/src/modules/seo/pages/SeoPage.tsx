@@ -19,6 +19,7 @@ import { BotonCsv, consultasEnCsv, paginasEnCsv, nombreFichero } from '../compon
 import EntreFechas from '@/shared/components/ui/EntreFechas';
 import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 import { Button } from '@/shared/components/ui/button';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 
 /**
  * Tráfico orgánico (CRM#36): lo que pasa en Google antes de la visita, de UN
@@ -120,6 +121,7 @@ export default function SeoPage() {
   const puedeVer = can('search_console.view');
 
   const [estados, setEstados] = useState<EstadoCampus[] | null>(null);
+  const [sinLeer, setSinLeer] = useState(false);
   const [syncActivo, setSyncActivo] = useState(false);
   const [sincronizando, setSincronizando] = useState(false);
   const [buscarConsulta, setBuscarConsulta] = useState('');
@@ -128,8 +130,8 @@ export default function SeoPage() {
 
   const cargarEstado = useCallback(() => {
     searchConsoleApi.estado()
-      .then((e) => { setEstados(e?.campus || []); setSyncActivo(Boolean(e?.activo)); })
-      .catch(() => setEstados([]));
+      .then((e) => { setEstados(e?.campus || []); setSyncActivo(Boolean(e?.activo)); setSinLeer(false); })
+      .catch(() => { setEstados((v) => v ?? []); setSinLeer(true); });
   }, []);
   useEffect(() => { cargarEstado(); }, [cargarEstado]);
 
@@ -176,6 +178,11 @@ export default function SeoPage() {
     return <Pantalla>{selector}<p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Elige un campus para ver su tráfico orgánico.</p></Pantalla>;
   }
   if (estados === null) return <Pantalla>{selector}<div className="mx-4 my-4 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
+
+  // Si el estado no se ha podido leer no se sabe si está conectado: decir que no lo está sería falso.
+  if (!conectado && sinLeer) {
+    return <Pantalla>{selector}<NoSeHaPodidoLeer que="los datos de Search Console" onReintentar={cargarEstado} /></Pantalla>;
+  }
 
   if (!conectado) {
     return (

@@ -4,6 +4,7 @@ import { PauseCircle, CheckCircle, ArrowClockwise, CaretDown, CaretUp } from '@p
 import client from '@/shared/api/client';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
+import { cuantos } from '@/shared/lib/plural';
 
 /*
   FACTURACIÓN PAUSADA POR LA AUDITORÍA (#765).
@@ -71,7 +72,7 @@ export default function AvisoFacturacionPausada() {
       const r = await client.post('/facturacion-auditoria/reanudar', {}) as { data: Reanudar };
       if (r.data.reanudada) {
         const n = (r.data.emitidas || []).filter((e) => e.resultado === 'emitida').length;
-        toast({ title: 'Facturación reanudada', description: n ? `Se han emitido ${n} factura(s) de la cola, en orden de cobro.` : 'La auditoría ha salido limpia.' });
+        toast({ title: 'Facturación reanudada', description: n ? `${n === 1 ? 'Se ha emitido' : 'Se han emitido'} ${cuantos(n, 'factura', 'facturas')} de la cola, en orden de cobro.` : 'La auditoría ha salido limpia.' });
         setPendientes(null);
       } else {
         setPendientes(r.data.incidencias || []);
@@ -88,21 +89,24 @@ export default function AvisoFacturacionPausada() {
 
   // Una sola línea (#1441): qué pasa, desde cuándo y los tres botones. La
   // explicación larga, la cola y la lista de errores van en «Detalles», que se
-  // abre igual que antes «Ver los N error(es)». Mismos datos y mismas anclas.
-  // El margen de abajo es el relleno de <main>: las barras de pestañas (SubNav)
-  // suben eso mismo con margen negativo y, con menos, tapaban el aviso.
+  // abre igual que antes «Ver los N errores». Mismos datos y mismas anclas.
+  // El margen de abajo pasa en 8 px el relleno de <main>: las barras de pestañas (SubNav)
+  // suben eso mismo con margen negativo y, con menos, tapan el aviso o se le pegan.
   // Desde 640 px la línea no baja: si el motivo no cabe, se corta con «…» y
   // entero va en el título y al abrir (QA ronda 1: a 1280 ocupaba dos líneas).
-  const motivo = pendientes ? `Sigue habiendo ${pendientes.length} error(es)` : estado.pausa.motivo;
-  const boton = 'inline-flex items-center gap-1 h-7 px-2.5 rounded border border-destructive/30 text-destructive-soft-foreground text-xs font-semibold hover:bg-destructive/10';
+  const motivo = pendientes ? `Sigue habiendo ${cuantos(pendientes.length, 'error', 'errores')}` : estado.pausa.motivo;
+  // En el móvil, cerrado, se queda en una línea con «Ver los errores»: con los tres
+  // botones a la vista ocupaba un tercio de cada pantalla. La fecha y los otros dos salen al abrir.
+  const soloAbierto = abierto ? 'inline-flex' : 'hidden sm:inline-flex';
+  const boton = 'items-center gap-1 h-7 px-2.5 rounded border border-destructive/30 text-destructive-soft-foreground text-xs font-semibold hover:bg-destructive/10';
   return (
-    <div role="alert" className="mb-4 lg:mb-6 xl:mb-8 rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2" data-recorrido="facturacion-pausada">
+    <div role="alert" className="mb-6 lg:mb-8 rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2" data-recorrido="facturacion-pausada">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <PauseCircle size={18} weight="fill" className="text-destructive flex-none" />
         {/* La fecha antes del motivo: si la línea se corta, se corta el motivo, que sale entero al abrir (QA ronda 6). */}
         <p className="min-w-0 flex-1 text-sm text-destructive-soft-foreground sm:truncate" title={`Facturación pausada desde el ${fecha(estado.pausa.pausada_at)} · ${motivo}`}>
           <span className="font-semibold">Facturación pausada</span>
-          <span className="text-xs">{' · '}desde el {fecha(estado.pausa.pausada_at)}</span>
+          <span className={`text-xs ${abierto ? '' : 'max-sm:hidden'}`}>{' · '}desde el {fecha(estado.pausa.pausada_at)}</span>
           <span className="hidden sm:inline">{' · '}{motivo}</span>
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -111,18 +115,18 @@ export default function AvisoFacturacionPausada() {
             onClick={() => setAbierto((v) => !v)}
             data-recorrido="facturacion-errores"
             aria-expanded={abierto}
-            className={boton}
+            className={`inline-flex ${boton}`}
           >
             {abierto ? <CaretUp size={12} /> : <CaretDown size={12} />}
-            {abierto ? 'Ocultar' : lista.length > 0 ? `Ver los ${lista.length} error(es)` : 'Detalles'}
+            {abierto ? 'Ocultar' : lista.length > 0 ? (lista.length === 1 ? 'Ver el error' : `Ver los ${lista.length} errores`) : 'Detalles'}
           </button>
-          {verFacturas && <Link to="/accounting/facturas" className={boton}>Ir a Facturación</Link>}
+          {verFacturas && <Link to="/accounting/facturas" className={`${soloAbierto} ${boton}`}>Ir a Facturación</Link>}
           <button
             type="button"
             onClick={solucionado}
             disabled={trabajando}
             data-recorrido="facturacion-solucionado"
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded bg-destructive text-destructive-foreground text-xs font-semibold hover:bg-destructive/90 disabled:opacity-50"
+            className={`${soloAbierto} items-center gap-1.5 h-7 px-2.5 rounded bg-destructive text-destructive-foreground text-xs font-semibold hover:bg-destructive/90 disabled:opacity-50`}
           >
             {trabajando ? <ArrowClockwise size={14} className="animate-spin" /> : <CheckCircle size={14} weight="bold" />}
             Marcar como solucionado
@@ -136,7 +140,7 @@ export default function AvisoFacturacionPausada() {
             No se emiten facturas nuevas. La auditoría no corrige nada: arréglalo y pulsa «Marcar como solucionado»;
             solo se reanuda si vuelve a salir limpia.
             {estado.cola?.cobros
-              ? ` Esperan ${estado.cola.cobros} cobro(s) (${euros(estado.cola.importe)}) que se facturarán en orden al reanudar.`
+              ? ` En espera, ${cuantos(estado.cola.cobros, 'cobro', 'cobros')} (${euros(estado.cola.importe)}): al reanudar se facturan en orden.`
               : ''}
           </p>
           {/* Sin caja con scroll propio (QA ronda 5): abierta, la lista baja con la página. */}

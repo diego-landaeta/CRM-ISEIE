@@ -16,6 +16,7 @@ import {
 import EntreFechas from '@/shared/components/ui/EntreFechas';
 import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 import { Button } from '@/shared/components/ui/button';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 
 /**
  * Google Analytics: lo que pasa antes del lead (CRM#55).
@@ -111,6 +112,7 @@ export default function GoogleAnalyticsPage() {
   const [desde, setDesde] = useState(hace(30));
   const [hasta, setHasta] = useState(hace(1));
   const [estados, setEstados] = useState<EstadoCampus[] | null>(null);
+  const [sinLeer, setSinLeer] = useState(false);
   const [syncActivo, setSyncActivo] = useState(false);
   const [embudo, setEmbudo] = useState<Embudo | null>(null);
   const [paginas, setPaginas] = useState<PaginaGA[]>([]);
@@ -121,8 +123,8 @@ export default function GoogleAnalyticsPage() {
 
   const cargarEstado = useCallback(() => {
     googleAnalyticsApi.estado()
-      .then((e) => { setEstados(e?.campus || []); setSyncActivo(Boolean(e?.activo)); })
-      .catch(() => setEstados([]));
+      .then((e) => { setEstados(e?.campus || []); setSyncActivo(Boolean(e?.activo)); setSinLeer(false); })
+      .catch(() => { setEstados((v) => v ?? []); setSinLeer(true); });
   }, []);
   useEffect(() => { cargarEstado(); }, [cargarEstado]);
 
@@ -188,6 +190,11 @@ export default function GoogleAnalyticsPage() {
     return <Pantalla>{selector}<p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Elige un campus para ver sus visitas.</p></Pantalla>;
   }
   if (estados === null) return <Pantalla>{selector}<div className="mx-4 my-4 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
+
+  // Si el estado no se ha podido leer no se sabe si está conectado: decir que no lo está sería falso.
+  if (!conectado && sinLeer) {
+    return <Pantalla>{selector}<NoSeHaPodidoLeer que="los datos de Google Analytics" onReintentar={cargarEstado} /></Pantalla>;
+  }
 
   if (!conectado) {
     return (

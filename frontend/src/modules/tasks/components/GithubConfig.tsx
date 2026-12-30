@@ -7,6 +7,7 @@ import { inputClass } from '@/shared/lib/ui';
 import * as tasksApi from '../api/tasks.api';
 import type { GithubEstado } from '../api/tasks.api';
 import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
+import { cuantos } from '@/shared/lib/plural';
 
 /*
   «Configurar tablero › GitHub» (CRM-ISEIE#435, Diego 11/11/2026): «GitHub manda y el
@@ -66,7 +67,7 @@ export function GithubConfig() {
     if (!nuevo.login.trim() || !nuevo.user_id) return;
     try {
       const r = await tasksApi.setGithubUsuario(nuevo.login.trim(), nuevo.user_id);
-      toast({ title: `«${r.login}» guardado`, description: r.recolocadas ? `${r.recolocadas} tarea(s) pasan a esa persona.` : undefined });
+      toast({ title: `«${r.login}» guardado`, description: r.recolocadas ? `${cuantos(r.recolocadas, 'tarea pasa', 'tareas pasan')} a esa persona.` : undefined });
       setNuevo({ login: '', user_id: 0 });
       recargar();
     } catch (err) { fallo('No se pudo guardar', err); }
@@ -75,7 +76,7 @@ export function GithubConfig() {
   async function quitarUsuario(login: string) {
     try {
       const r = await tasksApi.removeGithubUsuario(login);
-      toast({ title: `«${r.login}» quitado`, description: r.recolocadas ? `${r.recolocadas} tarea(s) vuelven a «Por definir quién lo hará».` : undefined });
+      toast({ title: `«${r.login}» quitado`, description: r.recolocadas ? `${cuantos(r.recolocadas, 'tarea vuelve', 'tareas vuelven')} a «Por definir quién lo hará».` : undefined });
       recargar();
     } catch (err) { fallo('No se pudo quitar', err); }
   }
