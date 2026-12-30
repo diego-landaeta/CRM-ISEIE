@@ -13,6 +13,7 @@ import {
 } from '@phosphor-icons/react';
 
 interface Product {
+  dossier_web_url?: string | null;
   id: number;
   nombre: string;
   sku?: string | null;
@@ -280,7 +281,7 @@ export default function ProductDetailPage() {
       )}
 
       <hr />
-      <DossierPanel productId={product.id} projectId={projectId} />
+      <DossierPanel productId={product.id} projectId={projectId} dossierWebUrl={product.dossier_web_url} />
     </div>
   );
 }

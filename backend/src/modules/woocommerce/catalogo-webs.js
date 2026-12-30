@@ -31,6 +31,12 @@ const IMPORTACION_COLGADA_MIN = 30;
 
 const CODIGO_PAIS = /^[A-Z]{2}$/;
 
+// Un precio por encima de esto en el catálogo de una web se avisa: es casi seguro un error.
+export const PRECIO_SOSPECHOSO = 6000;
+// La importación automática no retira nada si la web trae menos de esta parte
+// de lo que había: una web a medias dejaría el catálogo vacío sin que nadie mire.
+const PARTE_MINIMA = 0.7;
+
 /**
  * La dirección de una web, limpia: solo protocolo y dominio.
  * `ie.iseie.com/algo` → { store_url: 'https://ie.iseie.com', host: 'ie.iseie.com' }.
@@ -258,13 +264,24 @@ export async function empezarImportacion(projectId, id) {
   return rows[0] || null;
 }
 
+/** Lo que hay que mirar a mano tras importar, en una frase, o null si todo está bien. */
+export function avisoDeImportacion({ fallidos = 0, sinPrecio = 0, precioAlto = 0, sinRetirar = 0 }) {
+  const partes = [];
+  if (fallidos) partes.push(`${fallidos} producto(s) sin guardar`);
+  if (sinPrecio) partes.push(`${sinPrecio} sin precio`);
+  if (precioAlto) partes.push(`${precioAlto} por encima de ${PRECIO_SOSPECHOSO.toLocaleString('es-ES', { useGrouping: 'always' })}`);
+  if (sinRetirar) partes.push('la web trajo muchos menos programas de los que había: no se ha retirado ninguno');
+  return partes.length ? partes.join(' · ') : null;
+}
+
 /**
  * Importa el catálogo de una web ya marcada como «importando». Crea y actualiza
  * sus productos y retira (inactivos) los que la web ya no tiene, solo si la
  * lectura fue completa. Nunca lanza: el resultado queda en la propia web.
+ * `automatica`: la de cada noche, que además no retira si la web viene a medias.
  */
-export async function ejecutarImportacion(web, { fetchFn = fetch } = {}) {
-  const cuenta = { leidos: 0, creados: 0, actualizados: 0, retirados: 0, fallidos: 0 };
+export async function ejecutarImportacion(web, { fetchFn = fetch, automatica = false } = {}) {
+  const cuenta = { leidos: 0, creados: 0, actualizados: 0, retirados: 0, fallidos: 0, sinPrecio: 0, precioAlto: 0, sinRetirar: 0 };
   try {
     const items = await leerCatalogo(web.store_url, fetchFn);
     cuenta.leidos = items.length;
@@ -273,6 +290,8 @@ export async function ejecutarImportacion(web, { fetchFn = fetch } = {}) {
       const m = mapearProducto(item);
       if (!Number.isFinite(m.externo_id) || !m.nombre) { cuenta.fallidos += 1; continue; }
       vistos.push(m.externo_id);
+      if (!m.precio) cuenta.sinPrecio += 1;
+      else if (m.precio > PRECIO_SOSPECHOSO) cuenta.precioAlto += 1;
       try {
         const r = await guardarProducto(web, m);
         if (r === 'creado') cuenta.creados += 1; else cuenta.actualizados += 1;
@@ -281,7 +300,13 @@ export async function ejecutarImportacion(web, { fetchFn = fetch } = {}) {
         logger.warn({ err: err.message, webId: web.id, externoId: m.externo_id }, 'catálogo por país: producto sin guardar');
       }
     }
-    if (vistos.length > 0) {
+    if (automatica && vistos.length > 0) {
+      const { rows: [{ habia }] } = await query(
+        'SELECT COUNT(*)::int AS habia FROM products WHERE catalogo_web_id = $1 AND active', [web.id]);
+      // Lo recién creado ya cuenta en `habia`: se compara con lo que había antes.
+      if (vistos.length < (habia - cuenta.creados) * PARTE_MINIMA) cuenta.sinRetirar = 1;
+    }
+    if (vistos.length > 0 && !cuenta.sinRetirar) {
       const { rowCount } = await query(
         `UPDATE products SET active = false, updated_at = NOW()
           WHERE catalogo_web_id = $1 AND active AND NOT (catalogo_externo_id = ANY($2::bigint[]))`,
@@ -295,7 +320,7 @@ export async function ejecutarImportacion(web, { fetchFn = fetch } = {}) {
               total_leidos = $3, total_creados = $4, total_actualizados = $5, total_retirados = $6,
               updated_at = NOW()
         WHERE id = $1`,
-      [web.id, cuenta.fallidos ? `${cuenta.fallidos} producto(s) sin guardar` : null,
+      [web.id, avisoDeImportacion(cuenta),
         cuenta.leidos, cuenta.creados, cuenta.actualizados, cuenta.retirados]
     );
     return { ok: true, ...cuenta };
@@ -308,4 +333,27 @@ export async function ejecutarImportacion(web, { fetchFn = fetch } = {}) {
     ).catch(() => {});
     return { ok: false, error: err.message, ...cuenta };
   }
+}
+
+/**
+ * La vuelta diaria: importa las webs activas que llevan más de 20 horas sin
+ * importarse, de madrugada (hora de Madrid) y de una en una. Un fallo queda
+ * escrito en su web y se reintenta al día siguiente.
+ */
+export async function importarLasDelDia({ hora, fetchFn = fetch, projectId = null } = {}) {
+  if (process.env.CATALOGO_WEBS_SYNC_DISABLED === 'true' || hora < 3 || hora > 6) return [];
+  const { rows } = await query(
+    `SELECT id, project_id FROM catalogo_webs
+      WHERE active AND (ultima_importacion_at IS NULL OR ultima_importacion_at < NOW() - INTERVAL '20 hours')
+        AND ($1::int IS NULL OR project_id = $1)
+      ORDER BY id`, [projectId]);
+  const hechas = [];
+  for (const w of rows) {
+    const web = await empezarImportacion(w.project_id, w.id);
+    if (!web) continue; // alguien la está importando a mano
+    const r = await ejecutarImportacion(web, { fetchFn, automatica: true });
+    logger.info({ webId: w.id, ...r }, 'catálogo por país: importación diaria');
+    hechas.push({ webId: w.id, ...r });
+  }
+  return hechas;
 }

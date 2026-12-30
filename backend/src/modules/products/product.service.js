@@ -1,3 +1,4 @@
+import { dossierDeLaWeb } from '../dossiers/dossier-web.js';
 import * as ProductModel from './product.model.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { saveLocal, deleteLocal } from '../../shared/services/localStorage.service.js';
@@ -13,6 +14,8 @@ export async function getById(id, projectId) {
   const product = await ProductModel.findById(id);
   if (!product) throw new AppError('Producto no encontrado', 404, 'PRODUCT_NOT_FOUND');
   if (product.project_id !== projectId) throw new AppError('No tienes acceso a este producto', 403, 'FORBIDDEN');
+  // Sin PDF subido, la ficha enseña el dossier que genera la web.
+  product.dossier_web_url = dossierDeLaWeb(product.url_info);
   return product;
 }
 

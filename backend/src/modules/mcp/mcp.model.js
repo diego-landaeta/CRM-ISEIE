@@ -1,3 +1,4 @@
+import { dossierDeLaWeb } from '../dossiers/dossier-web.js';
 import { query, getClient } from '../../shared/config/db.js';
 import { veTodoElCrm } from '../../shared/utils/ambito.js';
 import { personasDentro } from '../../shared/utils/roles.js';
@@ -1235,7 +1236,9 @@ export async function verFormacion(id) {
     [id]
   );
   if (!r) return null;
-  return { ...r, precio: numero(r.precio), tiene_dossier: r.dossier_version != null };
+  // Sin PDF subido vale el que genera la web (el mismo que enseña la ficha).
+  const dossierWeb = r.dossier_version == null ? dossierDeLaWeb(r.enlace) : null;
+  return { ...r, precio: numero(r.precio), tiene_dossier: r.dossier_version != null || dossierWeb != null, dossier_enlace: dossierWeb };
 }
 
 // ─── Publicidad (#235) ────────────────────────────────────────────────────

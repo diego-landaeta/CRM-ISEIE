@@ -3,6 +3,7 @@ import { query } from '../shared/config/db.js';
 import * as wcModel from '../modules/woocommerce/wc.model.js';
 import { runFullImport } from '../modules/woocommerce/wc.controller.js';
 import { sincronizarPedidos } from '../modules/woocommerce/wc.orders.js';
+import { importarLasDelDia } from '../modules/woocommerce/catalogo-webs.js';
 import { vigilar } from './latido.js';
 
 const TICK_MS = parseInt(process.env.WC_SYNC_TICK_MS || String(5 * 60 * 1000)); // 5 min default
@@ -76,6 +77,8 @@ async function tick() {
   try {
     const { rows } = await query(`SELECT * FROM wc_credentials WHERE active = true AND auto_sync_enabled = true`);
     for (const c of rows) await syncProject(c);
+    // Las webs de otros países (Francia, Irlanda), una vez al día.
+    await importarLasDelDia({ hora: horaEspanola() });
   } catch (err) {
     logger.error({ err }, 'WC scheduler tick error');
   } finally { running = false; }
