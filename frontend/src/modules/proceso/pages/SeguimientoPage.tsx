@@ -518,7 +518,7 @@ export default function SeguimientoPage() {
               onChange={alternarTodos}
               className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-ring/40"
             />
-            Marcar los {visibles.length} de la lista
+            {visibles.length === 1 ? 'Marcar a esta persona' : `Marcar los ${visibles.length} de la lista`}
           </label>
           <p className="text-xs tabular-nums text-muted-foreground">
             {total} en total{visibles.length < total && ` · se muestran ${visibles.length}, los más olvidados primero`}
