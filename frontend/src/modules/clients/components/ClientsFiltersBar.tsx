@@ -83,7 +83,7 @@ export default function ClientsFiltersBar(props: Props) {
   if (search.trim()) {
     activePills.push({
       key: 'search',
-      label: `🔎 "${search.slice(0, 20)}${search.length > 20 ? '…' : ''}"`,
+      label: `"${search.slice(0, 20)}${search.length > 20 ? '…' : ''}"`,
       onClear: () => setSearch(''),
     });
   }
@@ -132,7 +132,7 @@ export default function ClientsFiltersBar(props: Props) {
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-md border text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${
+          className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-[7px] border text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${
             activePills.length > 0
               ? 'border-primary/40 bg-primary/10 text-primary'
               : 'border-border bg-card hover:bg-muted'
@@ -141,7 +141,7 @@ export default function ClientsFiltersBar(props: Props) {
           <Funnel size={14} weight={activePills.length > 0 ? 'fill' : 'bold'} />
           Filtros
           {activePills.length > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
+            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold leading-none">
               {activePills.length}
             </span>
           )}
@@ -153,7 +153,7 @@ export default function ClientsFiltersBar(props: Props) {
         </button>
 
         {open && (
-          <div className="absolute left-0 top-full mt-2 z-40 w-[min(540px,calc(100vw-2rem))] bg-card border border-border rounded-lg shadow-xl overflow-hidden">
+          <div className="absolute left-0 top-full mt-2 z-40 w-[min(540px,calc(100vw-2rem))] max-sm:fixed max-sm:inset-x-4 max-sm:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-sm:top-auto max-sm:mt-0 max-sm:w-auto bg-card border border-border rounded-lg shadow-xl overflow-hidden">
             <div className="max-h-[70vh] overflow-y-auto">
               <Section title="Búsqueda">
                 <div className="relative">
@@ -276,7 +276,7 @@ export default function ClientsFiltersBar(props: Props) {
       {activePills.map((pill) => (
         <span
           key={pill.key}
-          className="inline-flex items-center gap-1 h-9 pl-2.5 pr-1.5 rounded-md bg-primary/10 text-primary text-xs font-semibold border border-primary/20"
+          className="inline-flex items-center gap-1 h-8 pl-2.5 pr-1.5 rounded-md bg-primary/10 text-primary text-xs font-semibold border border-primary/20"
         >
           {pill.label}
           <button
@@ -296,7 +296,7 @@ export default function ClientsFiltersBar(props: Props) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="px-3 py-2.5 border-b border-border last:border-b-0">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
+      <p className="text-xs font-medium text-muted-foreground mb-2">
         {title}
       </p>
       <div className="space-y-1.5">{children}</div>
@@ -306,9 +306,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[140px_1fr] items-center gap-2">
-      <label className="text-[11px] font-medium text-muted-foreground">{label}</label>
-      <div className="min-w-0">{children}</div>
-    </div>
+    <label className="grid grid-cols-1 gap-1 sm:grid-cols-[140px_1fr] sm:items-center sm:gap-2">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="min-w-0 block">{children}</span>
+    </label>
   );
 }

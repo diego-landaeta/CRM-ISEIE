@@ -20,6 +20,7 @@ import { acuerdoValido, MODOS, fechaLarga } from './impagos.reglas.js';
     · POST /impagos/cuotas/:id/acuerdo acordar otra fecha (aplaza aviso y suspensión)
     · DELETE /impagos/cuotas/:id/acuerdo
     · POST /impagos/cuotas/:id/revisar volver a mirar una cuota que se dejó sin suspender
+    · POST /impagos/cuotas/:id/suspender suspender ya, sin esperar a la vuelta
 
   Cada ruta pide su permiso (`puede`); aquí, además, el campus y el alcance.
 */
@@ -160,11 +161,20 @@ export async function quitarAcuerdo(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// Botón de la ficha (tarea 2085): suspender ya por una cuota vencida, sin esperar a la vuelta.
+export async function suspenderAhora(req, res, next) {
+  try {
+    const c = await cuotaSuya(req);
+    const r = await service.suspenderAhora(c, req.user.userId);
+    if (r.estado === 'no') throw new AppError(r.motivo, 409, 'NO_SUSPENDIDA');
+    res.json({ success: true, data: { ...r, ficha: await model.ficha(c.lead_id) } });
+  } catch (err) { next(err); }
+}
+
 export async function revisarOtraVez(req, res, next) {
   try {
     const c = await cuotaSuya(req);
-    await query(
-      `UPDATE conversion_installments SET impago_omitida_at = NULL, impago_omitida_motivo = NULL, impago_omitida_reintentar = false WHERE id = $1`, [c.id]);
+    await model.volverARevisar(c.id);
     await model.evento({
       projectId: c.project_id, leadId: c.lead_id, conversionId: c.conversion_id, installmentId: c.id,
       tipo: 'revisar', detalle: 'Se vuelve a revisar en la siguiente vuelta', userId: req.user.userId,

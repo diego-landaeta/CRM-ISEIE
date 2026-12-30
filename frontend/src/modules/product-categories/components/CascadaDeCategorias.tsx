@@ -137,7 +137,7 @@ export default function CascadaDeCategorias({
           if (!opciones.length) return null;
           return (
             <div key={`${i}-${padre ?? 'raiz'}`}>
-              <label className="text-[11px] font-medium text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 Categoría {i + 1}
               </label>
               <Select<string>
@@ -156,7 +156,7 @@ export default function CascadaDeCategorias({
       </div>
 
       {seEncuentra && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {rutaEnTexto(categorias, valor)}
         </p>
       )}

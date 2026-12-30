@@ -272,12 +272,12 @@ export default function FichaProspecto({
                     </select>
                     {p.reincidente && (
                       <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                        reincidente
+                        Reincidente
                       </span>
                     )}
                     {p.lead_duplicado_de && (
                       <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                        duplicado del #{p.lead_duplicado_de}
+                        Duplicado del #{p.lead_duplicado_de}
                       </span>
                     )}
                   </div>
@@ -297,7 +297,7 @@ export default function FichaProspecto({
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+                  <p className="text-xs font-medium text-muted-foreground mb-2">
                     Últimas interacciones
                   </p>
                   {datos.interacciones?.length ? (
@@ -354,7 +354,7 @@ export default function FichaProspecto({
                                  resize-y focus:outline-none focus:border-primary"
                     />
                     <div className="flex items-center justify-between gap-2 mt-1.5">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {tipo === 'nota' ? 'La nota no cuenta como contacto' : 'Cuenta como contacto'} · Ctrl + Enter
                       </span>
                       <button
