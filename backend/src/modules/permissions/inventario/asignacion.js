@@ -60,6 +60,8 @@ export const PUBLICAS_CON_CLAVE = {
     'POST /contador/entrar': 'horas.fichar', 'POST /contador/salir': 'horas.fichar',
     'GET /contador/estado': 'horas.fichar', 'POST /contador/aceptar': 'horas.fichar',
     'POST /contador/tramo': 'horas.fichar', 'PUT /contador/captura/:id': 'horas.fichar',
+    'GET /contador/tareas': 'horas.fichar', 'POST /contador/tareas': 'horas.fichar',
+    'PATCH /contador/tareas/:id': 'horas.fichar', 'DELETE /contador/tareas/:id': 'horas.fichar',
   },
   mcp: { 'POST /': 'mcp.usar', 'POST /u/:secreto': 'mcp.usar' },
   // La app de escritorio de WhatsApp (CRM#1572): entra con la clave de la persona y,

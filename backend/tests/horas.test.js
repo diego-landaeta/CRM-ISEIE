@@ -16,12 +16,16 @@ vi.mock('../src/modules/horas/horas.model.js', () => {
   const solapa = (a, b) => a.user_id === b.user_id && a.inicio < b.fin && a.fin > b.inicio;
   const fila = (t) => ({
     id: t.id, user_id: t.userId, inicio: t.inicio, fin: t.fin, abierto: t.abierto, nota: t.nota,
-    project_id: t.projectId, tarifa: t.tarifa, moneda: t.moneda,
+    project_id: t.projectId, tarea_id: t.tareaId, tarifa: t.tarifa, moneda: t.moneda,
   });
   const comprobar = (nuevo) => {
     if (db.tramos.some((t) => t.id !== nuevo.id && solapa(t, nuevo))) throw Object.assign(new Error('solape'), { code: '23P01' });
   };
   const consultas = {
+    tarea: async (id) => db.tareas.find((t) => t.id === id) || null,
+    tareaConHoras: async (id) => db.tramos.some((t) => t.tarea_id === id),
+    borrarTarea: async (id) => { db.tareas = db.tareas.filter((t) => t.id !== id); },
+    archivarTarea: async (id) => { db.tareas.find((t) => t.id === id).archivada_at = new Date(); },
     porId: async (id) => db.tramos.find((t) => t.id === id) || null,
     insertar: async (t) => { comprobar(fila(t)); db.tramos.push(fila(t)); },
     actualizar: async (id, cambios) => {
@@ -31,6 +35,15 @@ vi.mock('../src/modules/horas/horas.model.js', () => {
     },
   };
   return {
+    tareasDe: async (userId) => db.tareas.filter((t) => t.user_id === userId && !t.archivada_at),
+    crearTarea: async ({ userId, projectId, nombre }) => {
+      const t = { id: db.tareas.length + 1, user_id: userId, project_id: projectId, nombre, archivada_at: null };
+      db.tareas.push(t);
+      return t;
+    },
+    cambiarTarea: async (id, { projectId, nombre }) => Object.assign(db.tareas.find((t) => t.id === id), { project_id: projectId, nombre }),
+    tarifasDe: async (userId) => db.tarifas[userId] || [],
+    sociedadDelProyecto: async (id) => db.sociedadDe[id] ?? null,
     crearEquipo: async (e) => { db.equipos.push(e); return { id: db.equipos.length }; },
     equipoPorHuella: async (h) => {
       const i = db.equipos.findIndex((e) => e.tokenHash === h && !e.revocado);
@@ -107,6 +120,10 @@ async function contador(email, acepta = true) {
     tramo: (t) => con('post', '/tramo').send(t),
     captura: (id, q, cuerpo) => con('put', `/captura/${id}`).query(q).set('Content-Type', 'image/webp').send(cuerpo),
     salir: () => con('post', '/salir').send({}),
+    tareas: () => con('get', '/tareas'),
+    crear: (nombre, mas = {}) => con('post', '/tareas').send({ nombre, ...mas }),
+    cambiar: (id, cambios) => con('patch', `/tareas/${id}`).send(cambios),
+    quitar: (id) => con('delete', `/tareas/${id}`),
   };
 }
 
@@ -123,10 +140,12 @@ beforeEach(() => {
       { id: 1, email: 'ana@example.test', nombre: 'Ana', role: 'colaborador', active: true },
       { id: 2, email: 'bea@example.test', nombre: 'Bea', role: 'colaborador', active: true },
     ],
-    equipos: [], tramos: [], capturas: [], r2: [], avisos: new Set(), sinPermiso: new Set(),
+    equipos: [], tramos: [], tareas: [], capturas: [], r2: [], avisos: new Set(), sinPermiso: new Set(),
     proyectos: { 1: [{ id: 10, nombre: 'Web' }], 2: [{ id: 20, nombre: 'Privado' }] },
     empresaDe: { 1: 100, 2: 100, 3: 100, 4: 200 },
-    ajustes: new Map([[1, { tarifa: '10.00' }]]),
+    ajustes: new Map(),
+    tarifas: { 1: [{ issuer_id: 100, tarifa_hora: '10.00', moneda: 'EUR' }] },
+    sociedadDe: { 10: 100, 11: 200, 20: 100 },
   });
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
@@ -178,9 +197,19 @@ describe('#1329 · contador', () => {
   it('cambiar la tarifa no altera lo ya trabajado', async () => {
     const c = await contador('ana@example.test');
     await c.tramo(tramo(1));
-    db.ajustes.set(1, { tarifa: '12.00' });
+    db.tarifas[1] = [{ issuer_id: 100, tarifa_hora: '12.00', moneda: 'USD' }];
     await c.tramo(tramo(2, 20, 10));
-    expect(db.tramos.map((t) => t.tarifa)).toEqual([10, 12]);
+    expect(db.tramos.map((t) => [t.tarifa, t.moneda])).toEqual([[10, 'EUR'], [12, 'USD']]);
+  });
+
+  it('con varias sociedades manda la del proyecto; sin forma de saberlo, sin tarifa', async () => {
+    db.tarifas[1] = [{ issuer_id: 100, tarifa_hora: '10.00', moneda: 'EUR' }, { issuer_id: 200, tarifa_hora: '15.00', moneda: 'USD' }];
+    db.proyectos[1].push({ id: 11, nombre: 'Otra' });
+    const c = await contador('ana@example.test');
+    await c.tramo(tramo(1, 60, 10, { project_id: 11 }));
+    await c.tramo(tramo(2, 40, 10, { project_id: 10 }));
+    await c.tramo(tramo(3, 20, 10));
+    expect(db.tramos.map((t) => [t.tarifa, t.moneda])).toEqual([[15, 'USD'], [10, 'EUR'], [null, null]]);
   });
 
   it('solo en sus proyectos', async () => {
@@ -245,19 +274,65 @@ describe('#1329 · capturas y lo de otra persona', () => {
     expect((await servicio.verTramos(ANA, periodo, false)).dias).toEqual([{ dia: '2026-07-15', segundos: 1800 }]);
     await expect(servicio.verTramos(BEA, { ...periodo, user_id: 1 }, false)).rejects.toMatchObject({ statusCode: 404 });
     await expect(servicio.verTramos(ADMIN_AJENO, { ...periodo, user_id: 1 }, true)).rejects.toMatchObject({ statusCode: 404 });
-    await expect(servicio.imagenDeCaptura(ADMIN_AJENO, hex(9))).rejects.toMatchObject({ statusCode: 404 });
-    await expect(servicio.verCapturas(ADMIN_AJENO, { dia: '2026-07-15', user_id: 1 })).rejects.toMatchObject({ statusCode: 404 });
+    expect(await servicio.verCapturas(ANA, { dia: '2026-07-15' }, false)).toHaveLength(1);
+    expect(await servicio.imagenDeCaptura(ANA, hex(9), false)).toBeTruthy();
+    await expect(servicio.imagenDeCaptura(BEA, hex(9), false)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(servicio.verCapturas(BEA, { dia: '2026-07-15', user_id: 1 }, false)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(servicio.imagenDeCaptura(ADMIN_AJENO, hex(9), true)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(servicio.verCapturas(ADMIN_AJENO, { dia: '2026-07-15', user_id: 1 }, true)).rejects.toMatchObject({ statusCode: 404 });
     expect((await servicio.verTramos(ADMIN_PROPIO, { ...periodo, user_id: 1 }, true)).tramos).toHaveLength(1);
-    expect(await servicio.imagenDeCaptura(ADMIN_PROPIO, hex(9))).toBeTruthy();
+    expect(await servicio.imagenDeCaptura(ADMIN_PROPIO, hex(9), true)).toBeTruthy();
     await expect(servicio.guardarAjustesGenerales(ADMIN_PROPIO, { cada_min: 2 })).rejects.toMatchObject({ statusCode: 403 });
   });
 
   it('las rutas con sesión no se abren sin sesión ni con la clave del contador', async () => {
     const c = await contador('ana@example.test');
-    for (const ruta of ['/tramos', '/capturas', `/capturas/${hex(9)}/imagen`, '/ajustes']) {
+    for (const ruta of ['/tramos', '/tareas', '/capturas', `/capturas/${hex(9)}/imagen`, '/ajustes']) {
       expect((await api.get(`/api/horas${ruta}`)).status).toBe(401);
       expect((await api.get(`/api/horas${ruta}`).set('Authorization', `Bearer ${c.token}`)).status).toBe(401);
     }
+  });
+});
+
+describe('#1329 · tareas propias', () => {
+  it('cada persona lleva las suyas y nadie toca ni usa las de otra', async () => {
+    const ana = await contador('ana@example.test');
+    const bea = await contador('bea@example.test');
+    const { id } = (await ana.crear('  Redactar  ', { project_id: 10 })).body.data;
+    expect((await ana.crear('Ajena', { project_id: 20 })).status).toBe(422);
+    expect((await ana.crear('   ')).status).toBe(422);
+    expect((await ana.estado()).body.data.tareas.map((t) => t.nombre)).toEqual(['Redactar']);
+    expect((await ana.cambiar(id, { nombre: 'Revisar' })).body.data.nombre).toBe('Revisar');
+    expect((await bea.tareas()).body.data).toEqual([]);
+    expect((await bea.cambiar(id, { nombre: 'Mía' })).status).toBe(404);
+    expect((await bea.quitar(id)).status).toBe(404);
+    expect((await bea.tramo(tramo(1, 60, 30, { tarea_id: id }))).status).toBe(422);
+    // El proyecto es el de la tarea, mande lo que mande el envío.
+    expect((await ana.tramo(tramo(2, 60, 30, { tarea_id: id, project_id: 20 }))).status).toBe(200);
+    expect(db.tramos).toMatchObject([{ tarea_id: id, project_id: 10 }]);
+  });
+
+  it('sin horas se borra; con horas se archiva y ya no admite tramos nuevos', async () => {
+    const c = await contador('ana@example.test');
+    const vacia = (await c.crear('Vacía')).body.data.id;
+    const usada = (await c.crear('Usada')).body.data.id;
+    await c.tramo(tramo(1, 60, 10, { tarea_id: usada }));
+    expect((await c.quitar(vacia)).body.data).toEqual({ archivada: false });
+    expect((await c.quitar(usada)).body.data).toEqual({ archivada: true });
+    expect(db.tareas.map((t) => t.nombre)).toEqual(['Usada']);
+    expect((await c.tareas()).body.data).toEqual([]);
+    expect(db.tramos).toHaveLength(1);
+    const despues = { id: hex(2), inicio: AHORA.toISOString(), fin: AHORA.toISOString(), tarea_id: usada };
+    expect((await c.tramo(despues)).status).toBe(422);
+    // Empezado antes de archivarla y enviado más tarde: cuenta.
+    expect((await c.tramo(tramo(3, 30, 10, { tarea_id: usada }))).status).toBe(200);
+  });
+
+  it('con horas.view se ven las de su ámbito', async () => {
+    await (await contador('ana@example.test')).crear('Redactar');
+    expect(await servicio.verTareas(ADMIN_PROPIO, { user_id: 1 }, true)).toHaveLength(1);
+    await expect(servicio.verTareas(ADMIN_AJENO, { user_id: 1 }, true)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(servicio.verTareas(BEA, { user_id: 1 }, false)).rejects.toMatchObject({ statusCode: 404 });
   });
 });
 

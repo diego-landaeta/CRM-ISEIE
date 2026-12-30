@@ -32,6 +32,7 @@ describe.skipIf(!hayBase)('#1329 · con la base', () => {
 
   afterAll(async () => {
     await query('DELETE FROM horas_tramos WHERE user_id = $1', [userId]);
+    await query('DELETE FROM horas_tareas WHERE user_id = $1', [userId]);
     await query('DELETE FROM users WHERE id = $1', [userId]);
   });
 
@@ -51,6 +52,37 @@ describe.skipIf(!hayBase)('#1329 · con la base', () => {
     await Promise.all([servicio.guardarTramo(sesion, t), servicio.guardarTramo(sesion, t)]);
     const { rows } = await query('SELECT id FROM horas_tramos WHERE id = $1', [t.id]);
     expect(rows).toHaveLength(1);
+  });
+
+  it('archiva la tarea con horas, borra la que no tiene y copia la tarifa de facturas', async () => {
+    const { rows: [e] } = await query('SELECT id FROM invoice_issuers ORDER BY id LIMIT 1');
+    const { rows: [c] } = await query(
+      'INSERT INTO colaboradores (nombre, email, user_id) VALUES ($1, $2, $3) RETURNING id',
+      [marca, `${marca}@example.test`, userId],
+    );
+    if (e) {
+      await query(
+        "INSERT INTO colaborador_empresas (colaborador_id, issuer_id, modalidad, tarifa_hora, moneda) VALUES ($1, $2, 'hora', 12.5, 'USD')",
+        [c.id, e.id],
+      );
+    }
+    const usada = await servicio.crearTarea(sesion, { nombre: 'Usada' });
+    const vacia = await servicio.crearTarea(sesion, { nombre: 'Vacía' });
+    await servicio.cambiarTarea(sesion, usada.id, { nombre: 'Usada y renombrada' });
+    const t = { ...tramo(7, 200, 190), tarea_id: usada.id };
+    await servicio.guardarTramo(sesion, t);
+    expect(await servicio.quitarTarea(sesion, vacia.id)).toEqual({ archivada: false });
+    expect(await servicio.quitarTarea(sesion, usada.id)).toEqual({ archivada: true });
+    expect(await servicio.misTareas(sesion)).toEqual([]);
+    const { rows: [r] } = await query(
+      `SELECT ta.nombre, tr.tarifa, tr.moneda FROM horas_tramos tr JOIN horas_tareas ta ON ta.id = tr.tarea_id WHERE tr.id = $1`, [t.id],
+    );
+    expect(r).toEqual(e ? { nombre: 'Usada y renombrada', tarifa: '12.50', moneda: 'USD' }
+      : { nombre: 'Usada y renombrada', tarifa: null, moneda: null });
+    await expect(query('DELETE FROM horas_tareas WHERE id = $1', [usada.id])).rejects.toMatchObject({ code: '23503' });
+    const dia = new Date().toISOString().slice(0, 10);
+    expect(await servicio.verCapturas(sesion, { dia }, false)).toEqual([]);
+    await query('DELETE FROM colaboradores WHERE id = $1', [c.id]);
   });
 
   it('la base rechaza el solape aunque no pase por el servicio, y admite dos seguidos', async () => {

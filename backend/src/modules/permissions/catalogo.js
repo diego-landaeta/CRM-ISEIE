@@ -488,8 +488,8 @@ export const SECCIONES = [
         clave: 'horas', nombre: 'Control de horas', acciones: [
           a('view', 'Ver las horas', 'Las horas que mide el contador a cada persona (de sus empresas).', ADMIN),
           a('capturas', 'Ver las capturas del contador', 'Las capturas de pantalla de cada persona (de sus empresas).', ADMIN, { requiere: ['horas.view'] }),
-          a('configurar', 'Configurar el control de horas', 'Los ajustes del contador y la tarifa de cada persona.', ADMIN, { independiente: true }),
-          a('fichar', 'Usar el contador de horas', 'Entrar en el programa de escritorio y registrar sus propias horas.', ['admin', 'colaborador', 'tutor_redactor'], { propia: true, independiente: true }),
+          a('configurar', 'Configurar el control de horas', 'Los ajustes del contador, generales y de cada persona.', ADMIN, { independiente: true }),
+          a('fichar', 'Usar el contador de horas', 'Registrar sus horas con el programa, llevar sus tareas y ver sus capturas.', ['admin', 'colaborador', 'tutor_redactor'], { propia: true, independiente: true }),
         ],
       },
       {
