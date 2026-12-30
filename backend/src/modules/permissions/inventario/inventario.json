@@ -7929,6 +7929,28 @@
   "puertas": []
  },
  {
+  "id": "POST /api/impagos/cuotas/:id/suspender",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "POST",
+  "ruta": "/api/impagos/cuotas/:id/suspender",
+  "relativa": "POST /cuotas/:id/suspender",
+  "controlador": "suspenderAhora",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/incidencias/",
   "tipo": "ruta",
   "modulo": "incidencias",
@@ -14809,6 +14831,28 @@
   "ruta": "/api/proceso/cola/resumen",
   "relativa": "GET /cola/resumen",
   "controlador": "resumenCola",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "proceso.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/proceso/cola/prioridades",
+  "tipo": "ruta",
+  "modulo": "proceso",
+  "metodo": "GET",
+  "ruta": "/api/proceso/cola/prioridades",
+  "relativa": "GET /cola/prioridades",
+  "controlador": "prioridadesIA",
   "publica": false,
   "guardias": [
    {
@@ -23022,6 +23066,18 @@
   "puertas": []
  },
  {
+  "id": "GET /api/whatsapp-app/instalador",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/instalador",
+  "relativa": "GET /instalador",
+  "controlador": "instalador",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
   "id": "GET /api/whatsapp-app/mia",
   "tipo": "ruta",
   "modulo": "whatsapp-app",
@@ -23095,6 +23151,28 @@
   "ruta": "/api/whatsapp-app/descarga",
   "relativa": "GET /descarga",
   "controlador": "descargar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/descarga-enlace",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/descarga-enlace",
+  "relativa": "GET /descarga-enlace",
+  "controlador": "enlaceDescarga",
   "publica": false,
   "guardias": [
    {

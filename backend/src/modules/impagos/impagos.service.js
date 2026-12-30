@@ -36,6 +36,30 @@ function enviarPorDefecto(e) {
   return sendEmail(e).catch((err) => ({ sent: false, reason: err.message }));
 }
 
+/**
+ * Cada aviso va a la comercial (campana y correo) y a administración (el correo de
+ * facturación del campus o de su empresa). Diego, 29/12/2026: «que notifique a la
+ * asesora y a administración».
+ */
+async function avisar(ctx, a) {
+  await avisarComercial(ctx, a);
+  await avisarAdministracion(ctx, a);
+}
+
+async function avisarAdministracion(ctx, { comercialEmail, comercialNombre, type, titulo, mensaje, leadId, campus, clave }) {
+  const para = String(campus.correo_facturacion || '').trim();
+  if (!para || para.toLowerCase() === String(comercialEmail || '').trim().toLowerCase()) return;
+  const quien = comercialNombre ? `Lo lleva ${comercialNombre}, que también tiene este aviso.` : 'La venta no tiene comercial asignada.';
+  const c = correo({
+    proyecto: campus, titulo, resumen: mensaje,
+    bloques: [parrafo(esc(mensaje)), nota(esc(quien)), boton({ texto: 'Abrir la ficha', url: enlace(fichaUrl(leadId)) })],
+  });
+  await ctx.enviar({
+    to: [{ email: para }], subject: titulo, htmlContent: c.htmlContent, textContent: c.textContent,
+    tags: ['impago', type, 'administracion'], clave: `${clave}-admin`, projectId: campus.project_id, cuenta: 'crm',
+  });
+}
+
 /** Campana y correo a la comercial (o, sin comercial, a nadie: queda en la vista). */
 async function avisarComercial(ctx, { comercialId, comercialEmail, type, titulo, mensaje, leadId, campus, clave, metadata = {} }) {
   if (!comercialId) return;
@@ -92,8 +116,8 @@ async function avisosDelDia(ctx, campus) {
   for (const c of await model.cuotasQueVencen(campus.project_id, ctx.hoy)) {
     if (!(await model.reservarAvisoVence(c.id))) continue;
     const t = textoVence({ ...c, campus: campus.nombre }, { dias: campus.dias_gracia, modo: campus.modo });
-    await avisarComercial(ctx, {
-      comercialId: c.comercial_id, comercialEmail: c.comercial_email, type: 'cuota_vence_hoy',
+    await avisar(ctx, {
+      comercialId: c.comercial_id, comercialEmail: c.comercial_email, comercialNombre: c.comercial_nombre, type: 'cuota_vence_hoy',
       titulo: t.titulo, mensaje: t.mensaje, leadId: c.lead_id, campus,
       clave: `impago-vence-${c.id}-${vencimientoEfectivo(c)}`, metadata: { installment_id: c.id, conversion_id: c.conversion_id },
     });
@@ -114,8 +138,8 @@ async function apartar(ctx, campus, c, { motivo, detalle, reintentar, tipo = 'si
   const nuevo = await model.omitir(c.id, motivo, { reintentar });
   if (!nuevo) return false;
   await model.evento({ projectId: campus.project_id, leadId: c.lead_id, conversionId: c.conversion_id, installmentId: c.id, tipo, detalle });
-  await avisarComercial(ctx, {
-    comercialId: c.comercial_id, comercialEmail: c.comercial_email, type, titulo, mensaje,
+  await avisar(ctx, {
+    comercialId: c.comercial_id, comercialEmail: c.comercial_email, comercialNombre: c.comercial_nombre, type, titulo, mensaje,
     leadId: c.lead_id, campus, clave, metadata: { installment_id: c.id },
   });
   return true;
@@ -125,104 +149,167 @@ async function suspensiones(ctx, campus) {
   const r = { suspendidas: 0, avisos: 0 };
   const cuotas = await model.cuotasParaSuspender(campus.project_id, ctx.hoy, campus.dias_gracia, campus.desde);
   if (!cuotas.length) return r;
-  let conexion;
-  let hechasHoy = await model.suspendidasHoy(campus.project_id, ctx.hoy);
-  for (const c of cuotas) {
-    const base = { projectId: campus.project_id, leadId: c.lead_id, conversionId: c.conversion_id, installmentId: c.id };
-    const sinSuspender = (motivo, reintentar, texto = motivo) => apartar(ctx, campus, c, {
-      motivo, reintentar, detalle: `${cual}: ${texto}`,
-      titulo: `Impago sin suspender: ${c.alumno}`, mensaje: `${c.alumno} · ${campus.nombre} · ${cual}. No se ha suspendido: ${texto}.`,
-      clave: `impago-sin-${c.id}-${ctx.hoy}`,
-    });
-    const cual = `cuota ${c.numero}${c.total_cuotas ? ` de ${c.total_cuotas}` : ''} (${euros(c.importe)}, vencía el ${fechaLarga(vencimientoEfectivo(c))})`;
-    try {
-      const sinAsociar = await model.cobrosSinAsociar(campus.project_id, c.lead_id);
-      let cuenta;
-      if (campus.modo === 'suspender' && !sinAsociar) {
-        if (conexion === undefined) conexion = await ctx.moodleImpl.conexionDelCampus(campus.project_id);
-        if (conexion && !conexion.error) {
-          const moodleId = await model.moodleIdConocido(campus.project_id, c.lead_id);
-          cuenta = await ctx.moodleImpl.cuentaDelAlumno(conexion, { moodleId, correo: c.alumno_email });
-        }
-      }
-      const regla = {
-        cuota: c, cobrosSinAsociar: sinAsociar,
-        cuenta: campus.modo === 'suspender' ? cuenta : { id: 0, suspendido: false },
-        conexion: campus.modo === 'suspender' ? conexion : {},
-      };
-      const porQueNo = motivoParaNoSuspender(regla);
-      if (porQueNo) {
-        if (await sinSuspender(porQueNo, seReintenta(regla))) r.avisos += 1;
-        continue;
-      }
-      if (campus.modo === 'suspender' && hechasHoy >= campus.tope_diario) {
-        // El tope del día: mañana se vuelve a mirar.
-        if (await sinSuspender(`Hoy ya se han suspendido ${hechasHoy} alumnos en ${campus.nombre} (el tope del día): se vuelve a mirar mañana`, true)) r.avisos += 1;
-        continue;
-      }
-
-      if (campus.modo === 'avisos') {
-        // Modo de prueba: se dice qué se haría, sin tocar Moodle. Una vez por cuota.
-        const nuevo = await apartar(ctx, campus, c, {
-          motivo: 'Modo «avisos»: se habría suspendido', reintentar: false, tipo: 'se_suspenderia',
-          detalle: `${cual}: con «suspender» encendido, hoy se habría suspendido su cuenta del campus`,
-          titulo: `Se suspendería: ${c.alumno}`,
-          mensaje: `${c.alumno} · ${campus.nombre} · ${cual}. Con la suspensión encendida, hoy se habría suspendido su cuenta del campus. Cobra la cuota o acuerda otra fecha desde su ficha.`,
-          clave: `impago-sesuspenderia-${c.id}`,
-        });
-        if (nuevo) r.avisos += 1;
-        continue;
-      }
-
-      let estado;
-      try {
-        estado = await ctx.moodleImpl.suspender(conexion, cuenta.id, true);
-      } catch (err) {
-        // Moodle caído o sin la 1.18.1: se vuelve a mirar mañana.
-        const texto = moodle.textoDelFallo(err);
-        const nuevo = await apartar(ctx, campus, c, {
-          motivo: texto, reintentar: true, tipo: 'error', detalle: `${cual}: ${texto}`,
-          titulo: `Impago sin suspender: ${c.alumno}`, mensaje: `${c.alumno} · ${campus.nombre} · ${cual}. ${texto}.`,
-          clave: `impago-error-${c.id}-${ctx.hoy}`,
-        });
-        if (nuevo) r.avisos += 1;
-        continue;
-      }
-      if (estado !== 'suspendida') {
-        const texto = estado === 'ya_suspendida'
-          ? 'Su cuenta ya estaba suspendida en Moodle (la suspendió una persona): el CRM no la toca'
-          : `Moodle no la ha suspendido (${estado || 'sin respuesta'})`;
-        // Ya suspendida por una persona o cuenta de administración: lo decide alguien. Lo demás, mañana.
-        if (await sinSuspender(texto, estado !== 'ya_suspendida' && estado !== 'es_admin')) r.avisos += 1;
-        continue;
-      }
-
-      const cursos = await ctx.moodleImpl.cuantosCursos(conexion, cuenta.id);
-      await model.guardarSuspension({
-        projectId: campus.project_id, leadId: c.lead_id, conversionId: c.conversion_id, installmentId: c.id,
-        moodleUserId: cuenta.id, cursos, desde: campus.desde,
-      });
-      hechasHoy += 1;
-      const correoAl = await correoAlumno(ctx, campus, {
-        email: c.alumno_email, alumno: c.alumno, reactivado: false, clave: `impago-alumno-suspendido-${c.id}`,
-      });
-      const variosCursos = cursos > 1 ? ` Tiene ${cursos} cursos en el campus: se queda sin acceso a todos.` : '';
-      const sinCorreo = correoAl === 'SIN_CORREO'
-        ? ' Al alumno no le ha llegado correo: falta su correo o el de facturación del campus (Finanzas › Impagos y suspensiones).'
-        : '';
-      await model.evento({ ...base, tipo: 'suspendida', detalle: `${cual}. Cuenta suspendida en Moodle por impago.${variosCursos}${sinCorreo}` });
-      await avisarComercial(ctx, {
-        comercialId: c.comercial_id, comercialEmail: c.comercial_email, type: 'alumno_suspendido_impago',
-        titulo: `Suspendido por impago: ${c.alumno}`,
-        mensaje: `${c.alumno} · ${campus.nombre} · ${cual}. Su cuenta del campus está suspendida (no se desmatricula ni se borra nada).${variosCursos} Se reactiva sola cuando no le queden cuotas vencidas.${sinCorreo}`,
-        leadId: c.lead_id, campus, clave: `impago-suspendido-${c.id}`, metadata: { installment_id: c.id, cursos },
-      });
-      r.suspendidas += 1;
-    } catch (err) {
-      logger.warn({ err: err.message, projectId: campus.project_id, installmentId: c.id }, 'Impago: no se pudo revisar la cuota');
-    }
-  }
+  const st = { r, conexion: undefined, hechasHoy: await model.suspendidasHoy(campus.project_id, ctx.hoy) };
+  for (const c of cuotas) await revisarCuota(ctx, campus, c, st);
   return r;
+}
+
+/** Una cuota vencida: suspende la cuenta o apunta y avisa de por qué no. */
+async function revisarCuota(ctx, campus, c, st) {
+  const base = { projectId: campus.project_id, leadId: c.lead_id, conversionId: c.conversion_id, installmentId: c.id };
+  const sinSuspender = (motivo, reintentar, texto = motivo) => apartar(ctx, campus, c, {
+    motivo, reintentar, detalle: `${cual}: ${texto}`,
+    titulo: `Impago sin suspender: ${c.alumno}`, mensaje: `${c.alumno} · ${campus.nombre} · ${cual}. No se ha suspendido: ${texto}.`,
+    clave: `impago-sin-${c.id}-${ctx.hoy}`,
+  });
+  const cual = `cuota ${c.numero}${c.total_cuotas ? ` de ${c.total_cuotas}` : ''} (${euros(c.importe)}, vencía el ${fechaLarga(vencimientoEfectivo(c))})`;
+  try {
+    const sinAsociar = await model.cobrosSinAsociar(campus.project_id, c.lead_id);
+    let cuenta;
+    if (campus.modo === 'suspender' && !sinAsociar) {
+      if (st.conexion === undefined) st.conexion = await ctx.moodleImpl.conexionDelCampus(campus.project_id);
+      if (st.conexion && !st.conexion.error) {
+        const moodleId = await model.moodleIdConocido(campus.project_id, c.lead_id);
+        cuenta = await ctx.moodleImpl.cuentaDelAlumno(st.conexion, { moodleId, correo: c.alumno_email });
+      }
+    }
+    const regla = {
+      cuota: c, cobrosSinAsociar: sinAsociar,
+      cuenta: campus.modo === 'suspender' ? cuenta : { id: 0, suspendido: false },
+      conexion: campus.modo === 'suspender' ? st.conexion : {},
+    };
+    // Ya estaba suspendida (una persona o Make): no se toca, pero se apunta para avisar cuando pague.
+    if (st.conexion && !st.conexion.error && cuenta?.suspendido) {
+      await apuntarYaSuspendida(ctx, campus, c, st, { cuenta, cual, base });
+      return;
+    }
+    const porQueNo = motivoParaNoSuspender(regla);
+    if (porQueNo) {
+      st.motivo = porQueNo;
+      if (await sinSuspender(porQueNo, seReintenta(regla))) st.r.avisos += 1;
+      return;
+    }
+    if (campus.modo === 'suspender' && st.hechasHoy >= campus.tope_diario) {
+      // El tope del día: mañana se vuelve a mirar.
+      if (await sinSuspender(`Hoy ya se han suspendido ${st.hechasHoy} alumnos en ${campus.nombre} (el tope del día): se vuelve a mirar mañana`, true)) st.r.avisos += 1;
+      return;
+    }
+
+    if (campus.modo === 'avisos') {
+      // Modo de prueba: se dice qué se haría, sin tocar Moodle. Una vez por cuota.
+      const nuevo = await apartar(ctx, campus, c, {
+        motivo: 'Modo «avisos»: se habría suspendido', reintentar: false, tipo: 'se_suspenderia',
+        detalle: `${cual}: con «suspender» encendido, hoy se habría suspendido su cuenta del campus`,
+        titulo: `Se suspendería: ${c.alumno}`,
+        mensaje: `${c.alumno} · ${campus.nombre} · ${cual}. Con la suspensión encendida, hoy se habría suspendido su cuenta del campus. Cobra la cuota o acuerda otra fecha desde su ficha.`,
+        clave: `impago-sesuspenderia-${c.id}`,
+      });
+      if (nuevo) st.r.avisos += 1;
+      return;
+    }
+
+    let estado;
+    try {
+      estado = await ctx.moodleImpl.suspender(st.conexion, cuenta.id, true);
+    } catch (err) {
+      // Moodle caído o sin la 1.18.1: se vuelve a mirar mañana.
+      const texto = moodle.textoDelFallo(err);
+      st.motivo = texto;
+      const nuevo = await apartar(ctx, campus, c, {
+        motivo: texto, reintentar: true, tipo: 'error', detalle: `${cual}: ${texto}`,
+        titulo: `Impago sin suspender: ${c.alumno}`, mensaje: `${c.alumno} · ${campus.nombre} · ${cual}. ${texto}.`,
+        clave: `impago-error-${c.id}-${ctx.hoy}`,
+      });
+      if (nuevo) st.r.avisos += 1;
+      return;
+    }
+    if (estado === 'ya_suspendida') {
+      await apuntarYaSuspendida(ctx, campus, c, st, { cuenta, cual, base });
+      return;
+    }
+    if (estado !== 'suspendida') {
+      const texto = `Moodle no la ha suspendido (${estado || 'sin respuesta'})`;
+      st.motivo = texto;
+      // Cuenta de administración: lo decide alguien. Lo demás, mañana.
+      if (await sinSuspender(texto, estado !== 'es_admin')) st.r.avisos += 1;
+      return;
+    }
+
+    const cursos = await ctx.moodleImpl.cuantosCursos(st.conexion, cuenta.id);
+    await model.guardarSuspension({
+      projectId: campus.project_id, leadId: c.lead_id, conversionId: c.conversion_id, installmentId: c.id,
+      moodleUserId: cuenta.id, cursos, desde: campus.desde,
+    });
+    st.hechasHoy += 1;
+    const correoAl = await correoAlumno(ctx, campus, {
+      email: c.alumno_email, alumno: c.alumno, reactivado: false, clave: `impago-alumno-suspendido-${c.id}`,
+    });
+    const variosCursos = cursos > 1 ? ` Tiene ${cursos} cursos en el campus: se queda sin acceso a todos.` : '';
+    const sinCorreo = correoAl === 'SIN_CORREO'
+      ? ' Al alumno no le ha llegado correo: falta su correo o el de facturación del campus (Finanzas › Impagos y suspensiones).'
+      : '';
+    await model.evento({ ...base, tipo: 'suspendida', detalle: `${cual}. Cuenta suspendida en Moodle por impago.${variosCursos}${sinCorreo}` });
+    await avisar(ctx, {
+      comercialId: c.comercial_id, comercialEmail: c.comercial_email, comercialNombre: c.comercial_nombre, type: 'alumno_suspendido_impago',
+      titulo: `Suspendido por impago: ${c.alumno}`,
+      mensaje: `${c.alumno} · ${campus.nombre} · ${cual}. Su cuenta del campus está suspendida (no se desmatricula ni se borra nada).${variosCursos} Se reactiva sola cuando no le queden cuotas vencidas.${sinCorreo}`,
+      leadId: c.lead_id, campus, clave: `impago-suspendido-${c.id}`, metadata: { installment_id: c.id, cursos },
+    });
+    st.r.suspendidas += 1;
+  } catch (err) {
+    st.motivo = 'No se ha podido revisar: vuelve a probar en unos minutos';
+    logger.warn({ err: err.message, projectId: campus.project_id, installmentId: c.id }, 'Impago: no se pudo revisar la cuota');
+  }
+}
+
+/**
+ * La cuenta ya estaba suspendida (la suspendió una persona o Make). No se toca Moodle:
+ * se guarda como suspensión para que, al pagar, la reactivación se intente y, si el
+ * motivo no es el del CRM, se avise de que hay que reactivarla a mano.
+ */
+async function apuntarYaSuspendida(ctx, campus, c, st, { cuenta, cual, base }) {
+  const texto = 'su cuenta ya estaba suspendida en Moodle y se queda así. Cuando pague, el CRM avisa por si hay que reactivarla a mano';
+  const guardada = await model.guardarSuspension({
+    projectId: campus.project_id, leadId: c.lead_id, conversionId: c.conversion_id, installmentId: c.id,
+    moodleUserId: cuenta.id, cursos: null, desde: campus.desde, nota: 'Ya estaba suspendida en Moodle: no la suspendió el CRM',
+  });
+  if (!guardada) return;
+  st.yaSuspendida = true;
+  await model.evento({ ...base, tipo: 'ya_suspendida', detalle: `${cual}: ${texto}` });
+  await avisar(ctx, {
+    comercialId: c.comercial_id, comercialEmail: c.comercial_email, comercialNombre: c.comercial_nombre, type: 'impago_sin_suspender',
+    titulo: `Impago, ya suspendido: ${c.alumno}`, mensaje: `${c.alumno} · ${campus.nombre} · ${cual}: ${texto}.`,
+    leadId: c.lead_id, campus, clave: `impago-ya-${c.id}`, metadata: { installment_id: c.id },
+  });
+  st.r.avisos += 1;
+}
+
+/** Desde siempre: al suspender a mano cuentan todas las cuotas vencidas, también las de antes de encender el campus. */
+const DESDE_SIEMPRE = '2000-01-01';
+
+/**
+ * «Suspender ahora» desde la ficha (tarea 2085): las mismas comprobaciones que la
+ * vuelta, sin mirar cuándo se encendió el campus ni el tope del día.
+ * Devuelve { estado: 'suspendida' | 'ya_suspendida' | 'no', motivo }.
+ */
+export async function suspenderAhora(cuota, userId, opciones = {}) {
+  const ctx = contexto(opciones);
+  const ajustes = await model.campusParaCorreo(cuota.project_id);
+  if (!ajustes) return { estado: 'no', motivo: 'El campus no está activo' };
+  const c = await model.cuotaVencida(cuota.id, ctx.hoy, ajustes.dias_gracia);
+  if (!c) return { estado: 'no', motivo: `La cuota no está vencida, está pagada o sigue en los ${ajustes.dias_gracia} días de margen` };
+  if (await model.suspensionActiva(cuota.project_id, cuota.lead_id)) return { estado: 'no', motivo: 'Ya consta como suspendido por impago' };
+  const campus = { ...ajustes, modo: 'suspender', desde: DESDE_SIEMPRE, tope_diario: Infinity };
+  const st = { r: { suspendidas: 0, avisos: 0 }, conexion: undefined, hechasHoy: 0 };
+  await model.evento({
+    projectId: cuota.project_id, leadId: cuota.lead_id, conversionId: cuota.conversion_id, installmentId: cuota.id,
+    tipo: 'suspender_ahora', detalle: `Pedido desde la ficha por la cuota ${c.numero}`, userId,
+  });
+  await model.volverARevisar(cuota.id);
+  await revisarCuota(ctx, campus, c, st);
+  if (st.r.suspendidas) return { estado: 'suspendida', motivo: null };
+  if (st.yaSuspendida) return { estado: 'ya_suspendida', motivo: 'Su cuenta ya estaba suspendida en Moodle: queda apuntado y se avisará cuando pague' };
+  return { estado: 'no', motivo: st.motivo || 'No se ha podido suspender' };
 }
 
 /* ─── 3. Reactivar ────────────────────────────────────────────────────────── */
@@ -247,8 +334,8 @@ export async function reactivarSiToca(ctx, campus, s) {
   if (tras.aMano) {
     await model.cerrarSuspension(s.id, 'a_mano', `Moodle contestó «${estado}»`);
     await model.evento({ ...base, tipo: 'reactivar_a_mano', detalle: 'Ya no tiene cuotas vencidas, pero en Moodle la suspensión la tocó una persona (otro motivo): el CRM no la reactiva. Revísala en el campus.' });
-    await avisarComercial(ctx, {
-      comercialId: s.comercial_id, comercialEmail: s.comercial_email, type: 'impago_reactivar_a_mano',
+    await avisar(ctx, {
+      comercialId: s.comercial_id, comercialEmail: s.comercial_email, comercialNombre: s.comercial_nombre, type: 'impago_reactivar_a_mano',
       titulo: `Reactivar a mano: ${s.alumno}`,
       mensaje: `${s.alumno} · ${campus.nombre}. Ya no tiene cuotas vencidas, pero su suspensión en Moodle la cambió una persona: el CRM no la reactiva. Revísala en el campus.`,
       leadId: s.lead_id, campus, clave: `impago-amano-${s.id}`,
@@ -260,8 +347,8 @@ export async function reactivarSiToca(ctx, campus, s) {
     email: s.alumno_email, alumno: s.alumno, reactivado: true, clave: `impago-alumno-reactivado-${s.id}`,
   });
   await model.evento({ ...base, tipo: 'reactivada', detalle: `Sin cuotas vencidas: cuenta reactivada en Moodle.${correoAl === 'SIN_CORREO' ? ' Sin correo al alumno.' : ''}` });
-  await avisarComercial(ctx, {
-    comercialId: s.comercial_id, comercialEmail: s.comercial_email, type: 'alumno_reactivado',
+  await avisar(ctx, {
+    comercialId: s.comercial_id, comercialEmail: s.comercial_email, comercialNombre: s.comercial_nombre, type: 'alumno_reactivado',
     titulo: `Reactivado: ${s.alumno}`, mensaje: `${s.alumno} · ${campus.nombre}. Ya no tiene cuotas vencidas: su cuenta del campus vuelve a estar activa.`,
     leadId: s.lead_id, campus, clave: `impago-reactivado-${s.id}`,
   });

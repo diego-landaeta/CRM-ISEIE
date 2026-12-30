@@ -177,6 +177,22 @@ export async function wasapiSeguimiento(req, res, next) {
   } catch (err) { next(err); }
 }
 
+/**
+ * GET /api/proceso/cola/prioridades -> los de la cola que la IA ha puesto en
+ * orden, con su porqué (Diego, 29/12/2026). Mismo recorte que la cola.
+ */
+export async function prioridadesIA(req, res, next) {
+  try {
+    const { filas, total } = await Proceso.colaDelDia({
+      projectIds: await proyectosDeLaCola(req),
+      asesoraId: await deQuienEsLaCola(req),
+      prioridadIA: true,
+      limite: 100,
+    });
+    res.json({ success: true, data: filas, total });
+  } catch (err) { next(err); }
+}
+
 export async function cola(req, res, next) {
   try {
     // 100 por pagina. Con 1.400 en la cola de una empresa, pintarlas todas deja
