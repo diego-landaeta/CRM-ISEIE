@@ -630,7 +630,7 @@ export default function MiCampusPage() {
           la última se salía de la pantalla (QA de la tanda 8, CRM#1392). Cada
           una en un renglón, y la barra se desliza a lo ancho. */}
       {pestanas.length > 1 && (
-      <div role="tablist" aria-label="Mi campus" data-recorrido="mi-campus-pestanas" className="flex max-w-full overflow-x-auto border-b border-border px-2 lg:px-4">
+      <div role="tablist" aria-label="Mi campus" data-recorrido="mi-campus-pestanas" className="flex max-w-full overflow-x-auto overflow-y-hidden border-b border-border px-2 lg:px-4">
         {pestanas.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={vista === t.id} onClick={() => irA(t.id)}
             className={cn('-mb-px inline-flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors',

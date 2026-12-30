@@ -164,7 +164,7 @@ export default function FacturasColaboradoresPage() {
     <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       {cabecera}
       {/* La misma medida que `Pestanas`: una tira, que en el móvil se desliza. */}
-      <div data-recorrido="facturas-colab-pestanas" className="flex gap-0.5 overflow-x-auto border-b border-border bg-card px-1.5 sin-barra lg:px-3.5">
+      <div data-recorrido="facturas-colab-pestanas" className="flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border bg-card px-1.5 sin-barra lg:px-3.5">
         {pestanas.map(([clave, rotulo]) => (
           <button key={clave} type="button" aria-pressed={vista === clave} onClick={() => cambiar(clave)}
             data-recorrido={clave === 'por_validar' ? 'facturas-colab-por-validar' : undefined}
