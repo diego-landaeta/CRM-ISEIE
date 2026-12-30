@@ -1,11 +1,12 @@
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
+import { recortarUtm, traeRastro } from '../leads/canal.js';
 import { resolvePath } from '../connectors/connectors.adapters.js';
 import * as model from './make.model.js';
 import * as leadService from '../leads/lead.service.js';
 import { query } from '../../shared/config/db.js';
 import { notifyAdmins } from '../notifications/notifications.service.js';
-import { deducirMapeo, alcanzaParaCrear, urlDeLaPagina } from './make.campos-habituales.js';
+import { deducirMapeo, alcanzaParaCrear, urlDeLaPagina, origenDelEnvio } from './make.campos-habituales.js';
 
 export const AVISO_SIN_MAPEO = 'Sin mapeo: campos reconocidos por su nombre';
 
@@ -146,6 +147,12 @@ export async function handleIncoming({ slug, secret, payload, overrides = {}, ip
     const pagina = urlDeLaPagina(payload);
     if (pagina) mapped.landing_url = pagina;
   }
+  // De qué anuncio viene, aunque el mapeo no lo tenga. Lo mapeado a mano manda.
+  const { entrada, ...origen } = origenDelEnvio(payload);
+  for (const [k, v] of Object.entries(origen)) {
+    if (mapped[k] === undefined) mapped[k] = k.startsWith('utm_') ? recortarUtm(k, v) : v;
+  }
+  if (entrada && !traeRastro(mapped.landing_url)) mapped.referrer = entrada;
   // Aplicar overrides desde headers/query (responsable_email/nombre).
   // Estos ganan sobre lo mapeado del body.
   for (const [k, v] of Object.entries(overrides || {})) {

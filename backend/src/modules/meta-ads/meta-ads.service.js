@@ -488,6 +488,9 @@ async function despuesDeSincronizar({ account, token, inicio, forzarGastoTotal =
   // de qué conjunto y anuncio son (puerta 8, #487; gemela de CRM#806). Va después
   // de la asociación automática, que es de donde sale su formación.
   try {
+    const { completarDesdeEnviosGuardados } = await import('../make/make.origen-guardado.js');
+    const deMake = await completarDesdeEnviosGuardados(account.project_id);
+    if (deMake) logger.info({ account_id: account.id, deMake }, 'Meta: origen recuperado de los envíos de Make');
     const { rellenarOrigenMeta } = await import('../leads/origen-meta.js');
     const r = await rellenarOrigenMeta(account.project_id);
     if (r.anuncios || r.conjuntos || r.campanas || r.formaciones) logger.info({ account_id: account.id, ...r }, 'Meta: origen de los prospectos completado');

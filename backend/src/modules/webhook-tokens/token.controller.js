@@ -4,8 +4,8 @@ import { applyMapping } from './mapeo.js';
 import { recibirAdmision } from '../matriculas/admision.service.js';
 import { conArchivos } from '../matriculas/admision.archivos.js';
 import * as leadModel from '../leads/lead.model.js';
-import { apuntarOrigenMeta } from '../leads/origen-meta.js';
-import { clicsDelOrigen, deducirCanal, recortarUtm, tienePistaDeOrigen, utmsDeLaDireccion } from '../leads/canal.js';
+import { apuntarOrigenMeta, completarOrigen } from '../leads/origen-meta.js';
+import { clicsDelOrigen, deducirCanal, direccionConRastro, recortarUtm, tienePistaDeOrigen, utmsDeLaDireccion } from '../leads/canal.js';
 import { duplicadoParaAlta, apuntarReenvio, avisarDuplicado } from '../leads/duplicado-en-alta.js';
 import { avisarGestoraDelLeadNuevo } from '../leads/aviso-gestora.js';
 import { decidirFormulario, apuntarFormulario } from '../asignacion/asignacion.service.js';
@@ -33,13 +33,14 @@ async function comprobarCampus(req, projectId) {
  * alguna pista: sin ella se queda vacío, como hasta ahora.
  */
 export function origenDelToken(mapped = {}) {
-  const deLaUrl = utmsDeLaDireccion(mapped.landing_url);
+  const entrada = direccionConRastro(mapped.landing_url, mapped.referrer);
+  const deLaUrl = utmsDeLaDireccion(entrada);
   const texto = (v) => (v === undefined || v === null || typeof v === 'object' ? null : String(v).trim() || null);
   const o = { landing_url: texto(mapped.landing_url), referrer: texto(mapped.referrer) };
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
     o[k] = recortarUtm(k, texto(mapped[k])) || deLaUrl[k] || null;
   }
-  const pistas = { ...o, gclid: texto(mapped.gclid), fbclid: texto(mapped.fbclid), ttclid: texto(mapped.ttclid) };
+  const pistas = { ...o, landing_url: entrada, gclid: texto(mapped.gclid), fbclid: texto(mapped.fbclid), ttclid: texto(mapped.ttclid) };
   return { ...o, ...clicsDelOrigen(pistas), canal_detectado: tienePistaDeOrigen(pistas) || pistas.fbclid ? deducirCanal(pistas) : null };
 }
 
@@ -173,6 +174,7 @@ export async function publicReceive(req, res, next) {
       const dup = await duplicadoParaAlta({ projectId: tok.project_id, email: mapped.email, telefono: mapped.telefono, productoInteresId });
       if (dup.reenvio) {
         const ya = await apuntarReenvio(dup, { notas: mapped.notas, origen: 'webhook con token' });
+        await completarOrigen(tok.project_id, ya.id, { ...(req.body || {}), ...mapped });
         return res.status(200).json({ success: true, data: { lead_id: ya.id, action: 'resent' } });
       }
       const porActividad = await decidirFormulario(tok.project_id);

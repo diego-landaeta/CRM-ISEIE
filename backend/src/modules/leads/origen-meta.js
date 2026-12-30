@@ -26,7 +26,9 @@
  */
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
+import { clicsDelOrigen, deducirCanal, direccionConRastro, recortarUtm, tienePistaDeOrigen, utmsDeLaDireccion } from './canal.js';
 
+const SIN_META = 'lu.meta_campaign_id IS NULL AND lu.meta_adset_id IS NULL AND lu.meta_ad_id IS NULL';
 const ID_META = /^\d{6,30}$/;
 const comoId = (v) => {
   if (v === undefined || v === null) return null;
@@ -167,6 +169,60 @@ export async function apuntarOrigenMeta(projectId, leadId, leadData, { canal = n
   } catch (err) {
     logger.warn({ err: err.message, leadId, projectId }, 'origen de Meta: no se pudo apuntar');
     return null;
+  }
+}
+
+/**
+ * Completa el origen de un prospecto que YA existe con lo que trae otro envío suyo:
+ * el mismo formulario que llega por dos puertas, o el envío de Make guardado. Solo
+ * huecos: ni pisa una UTM, ni un anuncio, ni un canal que no sea «directo». No lanza.
+ * Devuelve si ha apuntado algo.
+ */
+export async function completarOrigen(projectId, leadId, datos = {}, { cuando = Date.now(), q = query } = {}) {
+  try {
+    const texto = (v) => (v === undefined || v === null || typeof v === 'object' ? null : String(v).trim() || null);
+    const entrada = direccionConRastro(texto(datos.landing_url), texto(datos.referrer));
+    const deLaUrl = utmsDeLaDireccion(entrada);
+    const utm = (k) => recortarUtm(k, texto(datos[k])) || deLaUrl[k];
+    const pistas = {
+      landing_url: entrada, referrer: texto(datos.referrer), utm_source: utm('utm_source'), utm_medium: utm('utm_medium'),
+      utm_campaign: utm('utm_campaign'), gclid: texto(datos.gclid), fbclid: texto(datos.fbclid), ttclid: texto(datos.ttclid),
+    };
+    const clics = clicsDelOrigen(pistas);
+    // La hora del clic es la del envío, no la de ahora.
+    const fbc = clics.fbc?.replace(/^fb\.1\.\d+\./, `fb.1.${new Date(cuando).getTime()}.`) || null;
+    const meta = await resolverOrigenMeta(projectId, { ...datos, landing_url: entrada }, { q });
+    if (!meta && !tienePistaDeOrigen(pistas) && !fbc) return false;
+    const deducido = tienePistaDeOrigen(pistas) || fbc ? deducirCanal(pistas) : 'directo';
+    const canal = texto(datos.canal) || (meta && deducido === 'directo' ? 'meta_ads' : deducido);
+    const { rowCount } = await q(
+      `INSERT INTO lead_utms AS lu (lead_id, canal_detectado, utm_source, utm_medium, utm_campaign, utm_content, utm_term, landing_url, referrer,
+                                    gclid, ttclid, fbc, meta_campaign_id, meta_adset_id, meta_ad_id, meta_origen_por, meta_lead_id, meta_form_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+       ON CONFLICT (lead_id) DO UPDATE SET
+         canal_detectado = CASE WHEN lu.canal_detectado IS NULL OR lu.canal_detectado = 'directo' THEN EXCLUDED.canal_detectado ELSE lu.canal_detectado END,
+         utm_source   = COALESCE(NULLIF(lu.utm_source, ''), EXCLUDED.utm_source),
+         utm_medium   = COALESCE(NULLIF(lu.utm_medium, ''), EXCLUDED.utm_medium),
+         utm_campaign = COALESCE(NULLIF(lu.utm_campaign, ''), EXCLUDED.utm_campaign),
+         utm_content  = COALESCE(NULLIF(lu.utm_content, ''), EXCLUDED.utm_content),
+         utm_term     = COALESCE(NULLIF(lu.utm_term, ''), EXCLUDED.utm_term),
+         landing_url  = COALESCE(NULLIF(lu.landing_url, ''), EXCLUDED.landing_url),
+         referrer     = COALESCE(NULLIF(lu.referrer, ''), EXCLUDED.referrer),
+         gclid = COALESCE(lu.gclid, EXCLUDED.gclid), ttclid = COALESCE(lu.ttclid, EXCLUDED.ttclid), fbc = COALESCE(lu.fbc, EXCLUDED.fbc),
+         -- La campaña, el conjunto y el anuncio van juntos: o los tres de este envío, o ninguno.
+         meta_campaign_id = CASE WHEN ${SIN_META} THEN EXCLUDED.meta_campaign_id ELSE lu.meta_campaign_id END,
+         meta_adset_id    = CASE WHEN ${SIN_META} THEN EXCLUDED.meta_adset_id ELSE lu.meta_adset_id END,
+         meta_ad_id       = CASE WHEN ${SIN_META} THEN EXCLUDED.meta_ad_id ELSE lu.meta_ad_id END,
+         meta_origen_por  = CASE WHEN ${SIN_META} THEN EXCLUDED.meta_origen_por ELSE lu.meta_origen_por END,
+         meta_lead_id = COALESCE(lu.meta_lead_id, EXCLUDED.meta_lead_id), meta_form_id = COALESCE(lu.meta_form_id, EXCLUDED.meta_form_id)`,
+      [leadId, canal, ...['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].map(utm), texto(datos.landing_url), pistas.referrer?.slice(0, 2000) || null,
+        clics.gclid, clics.ttclid, fbc, meta?.meta_campaign_id || null, meta?.meta_adset_id || null, meta?.meta_ad_id || null, meta?.meta_origen_por || null,
+        meta?.meta_lead_id || null, meta?.meta_form_id || null]
+    );
+    return rowCount > 0;
+  } catch (err) {
+    logger.warn({ err: err.message, leadId, projectId }, 'origen: no se pudo completar');
+    return false;
   }
 }
 
