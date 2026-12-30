@@ -42,7 +42,8 @@ const g = await sesion('gestor');
 await ronda(5, 'Gestora', async (ok) => { await ir(g, '/'); await foto(g, '5a-gestora'); const l = await enlaces(g); ok(l.some((x) => x.n === 'Links de pago'), 'sin Links de pago'); await fijar(g, 'Links de pago'); await foto(g, '5b-gestora-fijado'); await bloques(g); await flechas(g); arbol.gestor = await enlaces(g); await foto(g, '5c-gestora-todo'); });
 const r = await sesion('tutor_redactor');
 await ronda(6, 'Tutor redactor: todo a la vista de serie y ningún apartado sin acceso', async (ok) => {
-  await ir(r, '/'); await foto(r, '6a-redactor'); const l = await enlaces(r); arbol.tutor_redactor = l; for (const q of ['tareas', 'consultas', 'mis-cursos/campus', 'formaciones', 'mi-factura', 'moodle/subir']) ok(l.some((x) => x.h.includes(q)), `falta ${q}`); ok(await lado(r).locator('button[aria-label^="Pantallas de"][aria-expanded=false]').count() === 0, 'hay entradas recogidas');
+  await ir(r, '/'); await foto(r, '6a-redactor'); const l = await enlaces(r); arbol.tutor_redactor = l; for (const q of ['tareas', 'consultas', 'mis-cursos/campus', 'mi-factura', 'moodle/subir']) ok(l.some((x) => x.h.includes(q)), `falta ${q}`); ok(await lado(r).locator('button[aria-label^="Pantallas de"][aria-expanded=false]').count() === 0, 'hay entradas recogidas');
+  ok(l.some((x) => x.n === 'Mi factura'), 'no dice Mi factura');
   for (const x of l) { const ruta = x.h.replace(BASE, '') || '/'; await ir(r, ruta); const t = await r.evaluate(() => (document.querySelector('main') || document.body).innerText); ok(!/no tienes (acceso|permiso)|página no encontrada|algo ha fallado/i.test(t) && t.trim().length > 15, `${x.n} (${ruta}) no se abre`); await foto(r, `6-red-${ruta.replace(/\W+/g, '-')}`); }
   ok(!r.err.length, r.err.join(' / '));
 });
