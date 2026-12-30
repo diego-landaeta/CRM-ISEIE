@@ -200,6 +200,12 @@ export const SECCIONES = [
         ],
       },
       {
+        clave: 'automatizaciones', nombre: 'Respuesta automática', acciones: [
+          a('view', 'Ver la respuesta automática', 'Las reglas que contestan solas a un prospecto nuevo, su historial y la prueba en seco.', ADMIN),
+          a('edit', 'Cambiar la respuesta automática', 'Crear, cambiar, encender y apagar reglas, y reintentar un envío fallido.', ADMIN),
+        ],
+      },
+      {
         clave: 'email_templates', nombre: 'Plantillas de correo', acciones: [
           a('view', 'Ver plantillas', 'Las plantillas de correo y su vista previa.', TODOS),
           a('create', 'Crear plantillas', 'Una plantilla nueva.', ADMIN_SOPORTE),

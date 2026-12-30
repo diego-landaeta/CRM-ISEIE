@@ -974,6 +974,188 @@
   ]
  },
  {
+  "id": "GET /api/automatizaciones/",
+  "tipo": "ruta",
+  "modulo": "automatizaciones",
+  "metodo": "GET",
+  "ruta": "/api/automatizaciones/",
+  "relativa": "GET /",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "automatizaciones.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/automatizaciones/:id/ejecuciones",
+  "tipo": "ruta",
+  "modulo": "automatizaciones",
+  "metodo": "GET",
+  "ruta": "/api/automatizaciones/:id/ejecuciones",
+  "relativa": "GET /:id/ejecuciones",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "automatizaciones.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/automatizaciones/:id/simular",
+  "tipo": "ruta",
+  "modulo": "automatizaciones",
+  "metodo": "GET",
+  "ruta": "/api/automatizaciones/:id/simular",
+  "relativa": "GET /:id/simular",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "automatizaciones.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/automatizaciones/",
+  "tipo": "ruta",
+  "modulo": "automatizaciones",
+  "metodo": "POST",
+  "ruta": "/api/automatizaciones/",
+  "relativa": "POST /",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "automatizaciones.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/automatizaciones/:id",
+  "tipo": "ruta",
+  "modulo": "automatizaciones",
+  "metodo": "PATCH",
+  "ruta": "/api/automatizaciones/:id",
+  "relativa": "PATCH /:id",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "automatizaciones.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/automatizaciones/:id",
+  "tipo": "ruta",
+  "modulo": "automatizaciones",
+  "metodo": "DELETE",
+  "ruta": "/api/automatizaciones/:id",
+  "relativa": "DELETE /:id",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "automatizaciones.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/automatizaciones/ejecuciones/:ejecucionId/reintentar",
+  "tipo": "ruta",
+  "modulo": "automatizaciones",
+  "metodo": "POST",
+  "ruta": "/api/automatizaciones/ejecuciones/:ejecucionId/reintentar",
+  "relativa": "POST /ejecuciones/:ejecucionId/reintentar",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "automatizaciones.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/avisos-sistema/",
   "tipo": "ruta",
   "modulo": "avisos-sistema",

@@ -15,6 +15,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { emailTemplatesApi, type EmailTemplate } from '@/modules/email-templates/api/templates.api';
 // El recorrido guiado de la pantalla (#619, tanda H).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import RespuestaAutomatica from '@/modules/automatizaciones/components/RespuestaAutomatica';
 import { Button } from '@/shared/components/ui/button';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
@@ -113,6 +114,8 @@ export default function EmailSequencesPage() {
           </div>
         }
       />
+
+      {activeProject?.id && <RespuestaAutomatica key={activeProject.id} projectId={activeProject.id} />}
 
       {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={3} columns={3} /></div> :
         sequences.length === 0 ? (
