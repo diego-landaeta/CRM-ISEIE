@@ -92,7 +92,7 @@ export default function RevisionDiaria({ projectId, formularios }: {
         {limpio && <p className="mt-1 text-sm">Todo ha entrado bien.</p>}
         {!!lista.length && (
           <ul className="mt-1 space-y-1 text-sm">
-            {lista.map((h, i) => <li key={i} className="text-destructive">{fraseDe(h)}</li>)}
+            {lista.map((h, i) => <li key={i} className="text-destructive [overflow-wrap:anywhere]">{fraseDe(h)}</li>)}
           </ul>
         )}
       </Seccion>
