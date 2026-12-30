@@ -176,9 +176,10 @@ export default function PanelDeCola({
 
           {/* Por qué va en este puesto, si la IA la ha ordenado. */}
           {fila.ia_motivo && (
-            <div className="rounded-md border border-primary/25 bg-primary/5 px-3 py-2">
-              <p className="text-normal">{fila.ia_motivo}</p>
-              {fila.ia_que_hacer && <p className="mt-0.5 text-normal font-medium">{fila.ia_que_hacer}</p>}
+            <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
+              <p className="text-xs font-semibold text-muted-foreground">Según la IA</p>
+              <p className="mt-0.5 text-sm">{fila.ia_motivo}</p>
+              {fila.ia_que_hacer && <p className="mt-0.5 text-sm font-medium">{fila.ia_que_hacer}</p>}
             </div>
           )}
 

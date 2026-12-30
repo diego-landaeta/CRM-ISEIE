@@ -263,9 +263,7 @@ export default function DashboardPage() {
       </div>
 
       {/* A quién atender primero, según la IA (Diego, 29/12/2026). Sin orden de la IA no ocupa nada. */}
-      <div className="px-4 py-4 empty:hidden lg:px-6">
-        <PrioridadesEnHoy projectId={proyectoReal} onAbrir={setDrawerLeadId} />
-      </div>
+      <PrioridadesEnHoy projectId={proyectoReal} onAbrir={setDrawerLeadId} />
 
       {/* Lo que toca, de la cola del proceso (#130), va en las dos vistas. En ISEIE el
           proceso comercial solo está en /staging (`PROCESO_EN_PRUEBAS`), como en
