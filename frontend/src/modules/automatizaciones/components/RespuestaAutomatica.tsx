@@ -45,8 +45,8 @@ export function aQuien(c: Condiciones): string {
 
 function cuentas(r: Regla): string {
   const partes = [
-    r.enviados && `${r.enviados} enviados`, r.ensayados && `${r.ensayados} en ensayo`,
-    r.omitidos && `${r.omitidos} omitidos`, r.fallidos && `${r.fallidos} fallidos`,
+    r.enviados && `${r.enviados} ${r.enviados === 1 ? 'enviado' : 'enviados'}`, r.ensayados && `${r.ensayados} en ensayo`,
+    r.omitidos && `${r.omitidos} ${r.omitidos === 1 ? 'omitido' : 'omitidos'}`, r.fallidos && `${r.fallidos} ${r.fallidos === 1 ? 'fallido' : 'fallidos'}`,
   ].filter(Boolean);
   return partes.length ? `30 días: ${partes.join(', ')}` : 'Sin actividad en 30 días';
 }
@@ -115,7 +115,7 @@ function Reglas({ projectId }: { projectId: number }) {
       <div className="divide-y divide-border">
         {datos.reglas.map((r) => (
           <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:px-6">
-            <div className="min-w-0 flex-[1_1_16rem]">
+            <div className="min-w-0 flex-[1_1_16rem] [overflow-wrap:anywhere]">
               <h3 className="text-sm font-medium">{r.nombre}</h3>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {aQuien(r.condiciones)} · {r.plantilla && r.plantilla_activa ? r.plantilla : <span className="text-destructive">Falta la plantilla</span>}

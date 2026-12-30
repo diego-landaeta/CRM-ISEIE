@@ -27,7 +27,7 @@ function Elegir<T extends string | number>({ titulo, opciones, elegidas, onCambi
   const visibles = opciones.filter((o) => o.texto.toLowerCase().includes(busca.toLowerCase())).slice(0, 100);
   return (
     <fieldset>
-      <legend className="mb-1 text-xs font-medium">{titulo} <span className="font-normal text-muted-foreground">{elegidas.length ? `${elegidas.length} elegidas` : 'todas'}</span></legend>
+      <legend className="mb-1 text-xs font-medium">{titulo} <span className="font-normal text-muted-foreground">{elegidas.length ? `Elegido: ${elegidas.length}` : 'Sin límite'}</span></legend>
       {opciones.length > 12 && (
         <input autoComplete="off" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label={`Buscar en ${titulo.toLowerCase()}`} placeholder="Buscar" className={cn(inputClass, 'mb-1 h-8')} />
       )}
