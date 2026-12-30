@@ -57,7 +57,7 @@ const LISTA = [
               "Despliega el WhatsApp de hoy: a quién contestar y a quién volver a escribir.",
               "Abre la conversación, revisa la propuesta y escríbele tú."
             ],
-            "recorrido": "prioridades-ia"
+            "recorrido": "cola-del-dia"
           },
           {
             "titulo": "Canal «Meta · WhatsApp»",
@@ -92,7 +92,7 @@ const LISTA = [
               "Llámala o escríbele, y apunta el contacto: sale de la lista.",
               "Sigue con las de prioridad alta, luego media y baja."
             ],
-            "recorrido": "prioridades-ia"
+            "recorrido": "cola-del-dia"
           }
         ]
       },
