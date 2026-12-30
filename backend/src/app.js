@@ -61,6 +61,7 @@ import connectorsModule from './modules/connectors/index.js';
 // Conexión → «Webhook de transferencias» (Diego, 15/10), como en MultiCRM. Migración 206.
 import webhooksSalientesModule from './modules/webhooks-salientes/index.js';
 import asignacionModule from './modules/asignacion/index.js';
+import revisionFormulariosModule from './modules/revision-formularios/index.js';
 import { registrarActividad } from './shared/middleware/registrarActividad.js';
 import { senalDeLaPeticion } from './shared/services/moodle.limitador.js';
 import { startWebhooksSalientesScheduler } from './jobs/webhooksSalientesScheduler.js';
@@ -70,6 +71,7 @@ import { startInformeMensualScheduler } from './jobs/informeMensualJob.js';
 import { startBrevoBloqueadosScheduler } from './jobs/brevoBloqueadosScheduler.js';
 import { startApostillasScheduler } from './jobs/apostillasScheduler.js';
 import { startAsignacionScheduler } from './jobs/asignacionScheduler.js';
+import { startRevisionFormulariosJob } from './jobs/revisionFormulariosJob.js';
 import projectChannelsModule from './modules/project-channels/index.js';
 import installationModule from './modules/installation/index.js';
 import credentialsModule from './modules/credentials/index.js';
@@ -436,6 +438,8 @@ const MODULES = [
   webhooksSalientesModule,
   // Asignación de leads por actividad (CRM#513, 27/10/2026). Migración 243.
   asignacionModule,
+  // La revisión diaria de los formularios de las webs. Migración 418.
+  revisionFormulariosModule,
   projectChannelsModule,
   installationModule,
   credentialsModule,
@@ -845,6 +849,12 @@ if (process.env.NODE_ENV !== 'test') {
       startAsignacionScheduler();
     } catch (err) {
       logger.error({ err }, 'Asignación de leads: los reintentos fallaron al arrancar');
+    }
+    // La revisión diaria de los formularios (apagada: REVISION_FORMULARIOS_ACTIVA).
+    try {
+      startRevisionFormulariosJob();
+    } catch (err) {
+      logger.error({ err }, 'Revisión de formularios: falló al arrancar');
     }
     // Los adjuntos de WhatsApp que se quedaron a medias con el reinicio (como en MultiCRM).
     recuperarAdjuntosDeWhatsapp();
