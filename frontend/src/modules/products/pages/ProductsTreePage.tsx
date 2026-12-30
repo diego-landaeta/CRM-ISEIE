@@ -1,4 +1,5 @@
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { useEffect, useState, useMemo } from 'react';
 import { useProjectContext as useProject } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
@@ -127,13 +128,16 @@ export default function ProductsTreePage() {
   const [verArbol, setVerArbol] = useState(false);
 
   // Cargar árbol
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(0);
   useEffect(() => {
     if (!projectId) return;
-    setLoadingTree(true);
+    setLoadingTree(true); setFallo(false);
     getTree(projectId)
       .then(setTree)
+      .catch(() => setFallo(true))
       .finally(() => setLoadingTree(false));
-  }, [projectId]);
+  }, [projectId, intento]);
 
   // Cargar productos al cambiar selección
   useEffect(() => {
@@ -145,9 +149,9 @@ export default function ProductsTreePage() {
     client
       .get(url)
       .then((res: any) => setProducts((res.data as Product[]) || []))
-      .catch(() => setProducts([]))
+      .catch(() => { setProducts([]); setFallo(true); })
       .finally(() => setLoadingProducts(false));
-  }, [projectId, selected]);
+  }, [projectId, selected, intento]);
 
   const filteredProducts = useMemo(() => {
     if (!productSearch) return products;
@@ -233,7 +237,8 @@ export default function ProductsTreePage() {
             <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando productos…</p>
           )}
 
-          {!loadingProducts && filteredProducts.length === 0 && (
+          {!loadingProducts && fallo && <NoSeHaPodidoLeer que="los productos" onReintentar={() => setIntento((n) => n + 1)} />}
+          {!loadingProducts && !fallo && filteredProducts.length === 0 && (
             <EmptyState icon={Package} title={selected ? 'Esta categoría no tiene productos' : 'Sin productos'} />
           )}
 

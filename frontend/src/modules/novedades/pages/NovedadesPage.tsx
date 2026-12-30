@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Megaphone } from '@phosphor-icons/react';
 import { RECORRIDOS_DE_PANTALLA, rutaConRecorrido } from '@/shared/components/layout/RecorridoDeLaDireccion';
@@ -27,6 +27,7 @@ import {
 } from '../api/novedades.api';
 import { PARA_OPCIONES } from '../para';
 import EnviarNota from '../components/EnviarNota';
+import NoHaCargado from '@/modules/consultas/components/NoHaCargado';
 
 /**
  * Novedades: todo lo que trae cada versión (Diego, 28/09: «que tenga su
@@ -68,13 +69,22 @@ export default function NovedadesPage() {
   const [para, setPara] = useState('');
   const eligePara = roles.some((r) => ['superadmin', 'soporte', 'admin'].includes(r));
 
-  useEffect(() => {
-    traerNovedades().then((d) => { setDatos(d); setVersion(d?.actual ?? null); });
+  // Si falla la carga se dice: antes se quedaba en «Cargando…» para siempre.
+  const [fallo, setFallo] = useState<string | null>(null);
+  const cargar = useCallback(() => {
+    setFallo(null);
+    traerNovedades()
+      .then((d) => {
+        if (!d) throw new Error('El servidor no ha respondido.');
+        setDatos(d); setVersion(d.actual ?? null);
+      })
+      .catch((e: Error) => setFallo(e?.message || 'El servidor no ha respondido.'));
   }, []);
+  useEffect(() => { cargar(); }, [cargar]);
   useEffect(() => { setCorreo(user?.email || ''); }, [user?.email]);
   useEffect(() => {
     if (!version || !roles.some((r) => ['superadmin', 'soporte', 'admin'].includes(r))) return;
-    traerEnvios(version).then(setEnvios);
+    traerEnvios(version).then(setEnvios).catch(() => setEnvios([]));
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Una versión sin `grupos` o sin `arreglos` (la 2.2.0 no trae arreglos) se lee
@@ -133,7 +143,9 @@ export default function NovedadesPage() {
     return (
       <Pantalla>
         <PageHeader title="Novedades" />
-        <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
+        {fallo
+          ? <NoHaCargado titulo="No se han podido cargar las novedades" motivo={fallo} onReintentar={cargar} />
+          : <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>}
       </Pantalla>
     );
   }

@@ -1,4 +1,5 @@
 import Dialogo from '@/shared/components/ui/Dialogo';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
@@ -127,9 +128,11 @@ function PlansTab({ project, ambito, deUnCampus }: TabProps) {
   const [editing, setEditing] = useState<PayrollPlan | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PayrollPlan | null>(null);
 
+  const [fallo, setFallo] = useState(false);
   const load = useCallback(async () => {
     if (!project?.id) return;
     setLoading(true);
+    setFallo(false);
     try {
       const [pl, us] = await Promise.all([
         client.get(`/payroll/plans?${consulta(ambito)}`),
@@ -138,6 +141,7 @@ function PlansTab({ project, ambito, deUnCampus }: TabProps) {
       ]);
       if (pl.success) setPlans(Array.isArray(pl.data) ? (pl.data as PayrollPlan[]) : []);
       if (us.success) setUsers(Array.isArray(us.data) ? (us.data as User[]) : []);
+    } catch { setFallo(true);
     } finally { setLoading(false); }
   }, [project?.id]);
 
@@ -180,7 +184,7 @@ function PlansTab({ project, ambito, deUnCampus }: TabProps) {
         )}
       </div>
 
-      {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={5} /></div> : plans.length === 0 ? (
+      {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={5} /></div> : fallo ? <NoSeHaPodidoLeer que="los planes" onReintentar={load} /> : plans.length === 0 ? (
         <div className="border-b border-border bg-card"><EmptyState icon={Coins} title="Sin planes" description="Configura cuánto cobra cada usuario" /></div>
       ) : (
         // Envuelve la tabla (escritorio) y las tarjetas (móvil): el recorrido
@@ -291,9 +295,11 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
   const [users, setUsers] = useState<PayrollPlan[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [fallo, setFallo] = useState(false);
   const load = useCallback(async () => {
     if (!project?.id) return;
     setLoading(true);
+    setFallo(false);
     try {
       const [p, u] = await Promise.all([
         client.get(`/payroll/periods?${consulta(ambito)}&year=${year}&month=${month}`),
@@ -301,6 +307,7 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
       ]);
       if (p.success) setPeriods(Array.isArray(p.data) ? (p.data as PayrollPeriod[]) : []);
       if (u.success) setUsers(Array.isArray(u.data) ? (u.data as PayrollPlan[]) : []);
+    } catch { setFallo(true);
     } finally { setLoading(false); }
   }, [project?.id, year, month]);
 
@@ -331,7 +338,7 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
         />
         {can('payroll.edit') && (<button onClick={generateAll} className="ml-auto px-3 py-1.5 rounded bg-primary text-white text-xs font-semibold"><span className="sm:hidden">Calcular</span><span className="max-sm:hidden">Generar o recalcular periodos</span></button>)}
       </div>
-      {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={8} /></div> : periods.length === 0 ? (
+      {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={8} /></div> : fallo ? <NoSeHaPodidoLeer que="los periodos" onReintentar={load} /> : periods.length === 0 ? (
         <div className="border-b border-border bg-card"><EmptyState icon={Calendar} title="Sin periodos" description="Genera los periodos del mes" /></div>
       ) : (
         <>
@@ -406,9 +413,11 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<HoursForm>({ user_id: '', fecha: hoyEnMadrid(), horas: '', notas: '' });
 
+  const [fallo, setFallo] = useState(false);
   const load = useCallback(async () => {
     if (!project?.id) return;
     setLoading(true);
+    setFallo(false);
     try {
       const [h, p] = await Promise.all([
         client.get(`/payroll/hours?${consulta(ambito)}`),
@@ -416,6 +425,7 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
       ]);
       if (h.success) setHours(Array.isArray(h.data) ? (h.data as PayrollHour[]) : []);
       if (p.success) setUsers(Array.isArray(p.data) ? (p.data as PayrollPlan[]).filter(x => x.modo_horas != null && x.modo_horas !== '') : []);
+    } catch { setFallo(true);
     } finally { setLoading(false); }
   }, [project?.id]);
 
@@ -451,7 +461,7 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
         <button onClick={add} className={buttonVariants({ className: 'max-md:col-span-2' })}><Plus size={14} /> Registrar</button>
       </div>)}
 
-      {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={5} /></div> : hours.length === 0 ? (
+      {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={5} /></div> : fallo ? <NoSeHaPodidoLeer que="las horas" onReintentar={load} /> : hours.length === 0 ? (
         <div className="border-b border-border bg-card"><EmptyState icon={Clock} title="Sin horas registradas" description="Registra horas trabajadas para los usuarios con plan por hora" /></div>
       ) : (
         <>
