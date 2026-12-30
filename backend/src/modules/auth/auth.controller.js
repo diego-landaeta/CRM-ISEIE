@@ -16,6 +16,7 @@ import {
   contenidoMoodleActivo, zadarmaActiva, certifexPanelActivo,
 } from '../../shared/config/soloEnPruebas.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
+import { horasActivas } from '../horas/interruptor.js';
 
 // /api/auth/me devuelve el mapa de `permissions` calculado (rol, rol a medida
 // y lo dado a una persona suelta), igual que MultiCRM. `view` sigue vacío: la
@@ -256,6 +257,8 @@ export async function me(req, res, next) {
             // enseña «Actividad» y la pantalla y la tarjeta no piden /monitask/estado
             // (contestaría 404 y llenaba el registro de «Peticion rechazada»).
             monitask: monitaskActivo(),
+            // Control de horas propio (#1329): HORAS_ACTIVO. Apagado, ni la entrada «Horas».
+            horas: horasActivas(),
             // Zadarma (gemela de CRM#137): ZADARMA_EN_PRODUCCION. Apagado, ni la tarjeta de
             // Integraciones ni el bloque de Reportes; los botones de llamar tampoco salen,
             // porque /zadarma/estado contesta 404.

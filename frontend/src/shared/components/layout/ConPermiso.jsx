@@ -14,7 +14,8 @@ import usePermission from '@/shared/hooks/usePermission';
 export default function ConPermiso({ permiso, a = '/', children }) {
   const { permissions, user } = useAuth();
   const { can } = usePermission();
-  if (can(permiso)) return children;
+  // Una lista: basta con uno, como en el menú.
+  if ([].concat(permiso).some((p) => can(p))) return children;
   if (user && !permissions) return null;
   return <Navigate to={a} replace />;
 }
