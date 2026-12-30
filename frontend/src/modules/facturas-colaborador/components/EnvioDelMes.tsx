@@ -92,7 +92,8 @@ export default function EnvioDelMes({ empresa }: { empresa: number | null }) {
       )}
       {empresas.length === 0 && (
         <div className="bg-card border border-border rounded-lg">
-          <EmptyState icon={PaperPlaneTilt} title="No hay nadie a quien enviar" description="Añade colaboradores en la pestaña «Colaboradores»." />
+          <EmptyState icon={PaperPlaneTilt} title={empresa ? 'Nadie factura a esta empresa este mes' : 'Nadie tiene que facturar este mes'}
+            description={empresa && datos.empresas.length ? 'Elige arriba otra empresa, o todas.' : 'Se añaden en la pestaña «Colaboradores».'} />
         </div>
       )}
       {empresas.map((e) => (
@@ -152,7 +153,7 @@ function TarjetaEmpresa({ e, datos, ocupado, alCambiarFecha, alDejarFuera, alEnv
             {faltan} por enviar, {enviados} enviados{fuera ? `, ${fuera} fuera este mes` : ''}
           </p>
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <Button variant="outline" size="sm" onClick={() => setCambiando((v) => !v)} disabled={ocupado} aria-expanded={cambiando}>
             <CalendarBlank size={14} className="mr-1.5" /> Cambiar fecha
           </Button>
@@ -175,41 +176,36 @@ function TarjetaEmpresa({ e, datos, ocupado, alCambiarFecha, alDejarFuera, alEnv
         </div>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-tabla">
-          <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-            <tr><th className="px-4 py-2">Quién</th><th className="px-2 py-2">Correo</th><th className="px-2 py-2">Este mes</th><th className="px-4 py-2" /></tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {e.personas.map((p) => (
-              <tr key={p.colaborador_id} className={p.estado === 'fuera' ? 'text-muted-foreground' : ''}>
-                <td className="px-4 py-2 font-medium">{p.nombre}</td>
-                <td className="px-2 py-2 text-muted-foreground">{p.email}</td>
-                <td className="px-2 py-2 whitespace-nowrap">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ESTADO[p.estado].clase}`}>{ESTADO[p.estado].rotulo}</span>
-                  {p.enviado_at && <span className="ml-2 text-xs text-muted-foreground">{fechaHora(p.enviado_at)}</span>}
-                </td>
-                <td className="px-4 py-2 text-right whitespace-nowrap">
-                  {p.estado === 'pendiente' && (
-                    <>
-                      <button type="button" onClick={() => alEnviar(p)} disabled={ocupado || !datos.correos} aria-label={`Enviar ahora a ${p.nombre}`}
-                        className="px-2 py-1 text-xs font-semibold text-primary hover:underline disabled:opacity-50">Enviar ahora</button>
-                      {!p.preparada && (
-                        <button type="button" onClick={() => alDejarFuera(p, true)} disabled={ocupado} aria-label={`No enviar este mes a ${p.nombre}`}
-                          className="px-2 py-1 text-xs font-semibold text-muted-foreground hover:underline disabled:opacity-50">Este mes no</button>
-                      )}
-                    </>
+      <ul className="divide-y divide-border text-sm">
+        {e.personas.map((p) => (
+          <li key={p.colaborador_id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 ${p.estado === 'fuera' ? 'text-muted-foreground' : ''}`}>
+            <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+              <span className="font-medium">{p.nombre}</span>
+              <span className="block truncate text-xs text-muted-foreground" title={p.email}>{p.email}</span>
+            </div>
+            <div className="sm:w-56">
+              <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${ESTADO[p.estado].clase}`}>{ESTADO[p.estado].rotulo}</span>
+              {p.enviado_at && <span className="ml-2 text-xs text-muted-foreground">{fechaHora(p.enviado_at)}</span>}
+            </div>
+            <div className="ml-auto flex sm:w-52 sm:justify-end">
+              {p.estado === 'pendiente' && (
+                <>
+                  <button type="button" onClick={() => alEnviar(p)} disabled={ocupado || !datos.correos} aria-label={`Enviar ahora a ${p.nombre}`}
+                    className="px-2 py-1 text-xs font-semibold text-primary hover:underline disabled:opacity-50">Enviar ahora</button>
+                  {!p.preparada && (
+                    <button type="button" onClick={() => alDejarFuera(p, true)} disabled={ocupado} aria-label={`No enviar este mes a ${p.nombre}`}
+                      className="px-2 py-1 text-xs font-semibold text-muted-foreground hover:underline disabled:opacity-50">Este mes no</button>
                   )}
-                  {p.estado === 'fuera' && (
-                    <button type="button" onClick={() => alDejarFuera(p, false)} disabled={ocupado} aria-label={`Volver a incluir a ${p.nombre}`}
-                      className="px-2 py-1 text-xs font-semibold text-primary hover:underline disabled:opacity-50">Volver a incluir</button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                </>
+              )}
+              {p.estado === 'fuera' && (
+                <button type="button" onClick={() => alDejarFuera(p, false)} disabled={ocupado} aria-label={`Volver a incluir a ${p.nombre}`}
+                  className="px-2 py-1 text-xs font-semibold text-primary hover:underline disabled:opacity-50">Volver a incluir</button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
