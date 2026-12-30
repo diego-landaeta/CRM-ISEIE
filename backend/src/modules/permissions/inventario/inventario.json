@@ -14340,6 +14340,116 @@
   "puertas": []
  },
  {
+  "id": "GET /api/moodle/suspension/ajustes",
+  "tipo": "ruta",
+  "modulo": "moodle",
+  "metodo": "GET",
+  "ruta": "/api/moodle/suspension/ajustes",
+  "relativa": "GET /suspension/ajustes",
+  "controlador": "verAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.suspender_ajustes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/moodle/suspension/ajustes/:projectId",
+  "tipo": "ruta",
+  "modulo": "moodle",
+  "metodo": "PUT",
+  "ruta": "/api/moodle/suspension/ajustes/:projectId",
+  "relativa": "PUT /suspension/ajustes/:projectId",
+  "controlador": "guardarAjuste",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.suspender_ajustes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/moodle/suspension/alumnos/:leadId",
+  "tipo": "ruta",
+  "modulo": "moodle",
+  "metodo": "GET",
+  "ruta": "/api/moodle/suspension/alumnos/:leadId",
+  "relativa": "GET /suspension/alumnos/:leadId",
+  "controlador": "ver",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.suspender"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/moodle/suspension/alumnos/:leadId",
+  "tipo": "ruta",
+  "modulo": "moodle",
+  "metodo": "POST",
+  "ruta": "/api/moodle/suspension/alumnos/:leadId",
+  "relativa": "POST /suspension/alumnos/:leadId",
+  "controlador": "suspender",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.suspender"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/moodle/suspension/alumnos/:leadId/reactivar",
+  "tipo": "ruta",
+  "modulo": "moodle",
+  "metodo": "POST",
+  "ruta": "/api/moodle/suspension/alumnos/:leadId/reactivar",
+  "relativa": "POST /suspension/alumnos/:leadId/reactivar",
+  "controlador": "reactivar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.suspender"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/moodle/campus/:id/conexion",
   "tipo": "ruta",
   "modulo": "moodle",
