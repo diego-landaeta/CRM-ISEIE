@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { formatDateTime } from '@/shared/lib/format';
+import { Button } from '@/shared/components/ui/button';
+import Casilla from '@/shared/components/ui/Casilla';
 import { toast } from '@/shared/hooks/useToast';
 import { campanasControlApi, type CambioDeCampana, type Plataforma } from '../api/campanasControl.api';
 import type { useControlCampanas } from '../hooks/useControlCampanas';
@@ -37,13 +39,13 @@ export default function ControlCampanasPanel({ projectId, plataforma, estado }: 
         </p>
       </div>
       {error ? (
-        <p role="alert" className="text-sm text-destructive">{error}. <button type="button" onClick={cargar} className="underline">Reintentar</button></p>
+        <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">{error}. <Button type="button" variant="outline" size="sm" onClick={cargar}>Reintentar</Button></p>
       ) : (
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={activo} disabled={!control || !puedeAjustar || guardando} onChange={(e) => encender(e.target.checked)} />
-          {activo ? 'Encendido en este campus' : 'Apagado en este campus'}
-          {!puedeAjustar && <span className="text-xs text-muted-foreground">(lo enciende quien tenga ese permiso)</span>}
-        </label>
+        <Casilla
+          marcada={activo} deshabilitada={!control || !puedeAjustar || guardando} onCambiar={encender}
+          etiqueta={activo ? 'Encendido en este campus' : 'Apagado en este campus'}
+          descripcion={puedeAjustar ? undefined : 'Lo enciende quien tenga ese permiso.'}
+        />
       )}
       {cambios.length > 0 && (
         <details>
