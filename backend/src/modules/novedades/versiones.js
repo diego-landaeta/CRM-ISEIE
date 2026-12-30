@@ -13,6 +13,104 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.36",
+    "fecha": "2026-12-29",
+    "titulo": "Versión 3.1.36",
+    "intro": "La app de WhatsApp es obligatoria para todo el equipo comercial, la Cola del día te dice a quién atender primero y tus llamadas salen a tu nombre.",
+    "grupos": [
+      {
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "Instala ya la app de WhatsApp: es obligatoria",
+            "texto": "Es para todo el equipo comercial. Descárgala en tu ordenador con Windows, entra con tu correo y contraseña del CRM y escanea el código QR con el WhatsApp del trabajo, nunca el personal. Las conversaciones se guardan en el CRM y las veis tú y quien supervisa WhatsApp.",
+            "captura": "app-whatsapp.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/whatsapp/app-escritorio",
+            "boton": "Descargar la app"
+          }
+        ]
+      },
+      {
+        "titulo": "Cola del día",
+        "items": [
+          {
+            "titulo": "Prioridades según la IA: a quién atender primero",
+            "texto": "La Cola del día se abre por «Prioridades según la IA»: a quién atender primero, por qué y qué hacer, y debajo los demás en orden. Al apuntar el contacto, esa persona sale de la lista. La cola de siempre, con sus filtros, está al lado, en «Toda la cola». Las tres primeras salen también en el Dashboard, y cada mañana te llega el resumen por correo. Aparece cuando tu empresa tiene Claude conectado. Es una propuesta: tú decides a quién llamas.",
+            "captura": "prioridades-ia.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads/cola",
+            "boton": "Ir a la Cola del día"
+          }
+        ]
+      },
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Llama desde el CRM y la llamada queda a tu nombre",
+            "texto": "En la ficha del prospecto, pulsa «Zadarma». Al colgar, la llamada sale en tu historial: «Teléfono» › «Historial».",
+            "captura": "tus-llamadas.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads",
+            "boton": "Ir a tus prospectos"
+          },
+          {
+            "titulo": "¿Llamas desde otra aplicación? Apúntala en la ficha",
+            "texto": "Regístrala en la ficha del prospecto antes de media hora. El CRM la pone a tu nombre en unos 10 minutos. Si no la apuntas, queda sin nombre y no cuenta en tus informes.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads",
+            "boton": "Ir a tus prospectos"
+          },
+          {
+            "titulo": "Aviso de llamada perdida",
+            "texto": "Si un prospecto tuyo llama y nadie lo coge, te llega un aviso a la campana. Púlsalo para abrir su ficha y devolverle la llamada.",
+            "captura": "llamada-perdida.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": null
+          }
+        ]
+      },
+      {
+        "titulo": "Claude",
+        "items": [
+          {
+            "titulo": "Conecta Claude con tu empresa",
+            "texto": "Lo hace una sola persona por empresa, la que tiene el permiso; si no lo tienes, no hace falta que hagas nada. La pantalla te lleva paso a paso: elige la empresa, crea la conexión, descarga las instrucciones y programa la tarea. Cada mañana, Claude lee los chats de WhatsApp y la cola de esa empresa, y deja en la Cola del día los pendientes y las prioridades de cada gestora. Los criterios vienen en las instrucciones y puedes cambiarlos. No envía mensajes ni reparte prospectos.",
+            "captura": "conectar-claude.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/conexion/lectura-mensajes",
+            "boton": "Ir a Lectura de mensajes con IA"
+          }
+        ]
+      }
+    ],
+    "arreglos": []
+  },
+  {
     "version": "3.1.35",
     "fecha": "2026-12-29",
     "titulo": "Versión 3.1.35",
