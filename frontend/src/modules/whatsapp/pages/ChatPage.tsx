@@ -652,6 +652,7 @@ function ChatPageConWhatsapp() {
     setParams(params, { replace: true });
   }, [params, setParams]);
 
+  const [fallo, setFallo] = useState(false);
   const cargarLista = useCallback(async () => {
     try {
       // La lista NO se filtra por proyecto, a proposito. Es lo mismo que hizo
@@ -675,6 +676,10 @@ function ChatPageConWhatsapp() {
       // vaiven diria «sincronizando…» sin que este entrando nada.
       if (!buscaChats) cuantasAntes.current = lista.length;
       setChats((antes) => (igualesPor(antes, lista, mismoChat) ? antes : lista));
+      setFallo(false);
+    } catch {
+      // Se vuelve a pedir sola en unos segundos: solo se avisa.
+      setFallo(true);
     } finally {
       setCargando(false);
     }
@@ -702,7 +707,7 @@ function ChatPageConWhatsapp() {
     cargarLista();
     const t = setInterval(() => {
       cargarLista();
-      if (abierto) cargarHilo(abierto);
+      if (abierto) cargarHilo(abierto).catch(() => setFallo(true));
     }, CADA_MS);
     return () => clearInterval(t);
   }, [cargarLista, cargarHilo, abierto]);
@@ -2467,7 +2472,9 @@ function ChatPageConWhatsapp() {
             <ChatContainer>
               <MessageList>
                 <MessageList.Content className="wa-vacio">
-                  {chats.length === 0 && !cargando
+                  {chats.length === 0 && fallo
+                    ? 'No se han podido leer las conversaciones. Se vuelve a intentar solo en unos segundos.'
+                    : chats.length === 0 && !cargando
                     ? 'Aquí aparecerán tus conversaciones en cuanto enlaces tu número.'
                     : 'Elige una conversación, o escribe a un prospecto con el lápiz de la izquierda.'}
                 </MessageList.Content>
