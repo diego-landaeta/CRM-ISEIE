@@ -115,6 +115,31 @@ describe('la factura de una cuota usa los datos de la anterior de la misma venta
     expect(sinDato(b.cliente_direccion)).toBe(true);
   });
 
+  it('ficha con dirección y sin NIF: si paga una empresa, la dirección es la de la empresa', async () => {
+    const v = await venta({ direccion: 'Av. Siempre Viva 7' });
+    const a = await cobraYFactura(v, 100);
+    await poner(a.id, { nombre: 'Empresa Pagadora SL', nif: NIF, direccion: 'Calle del Olmo 3', ciudad: 'Madrid', cp: '28005' });
+    expect(await cobraYFactura(v, 150)).toMatchObject({
+      cliente_nombre: 'Empresa Pagadora SL', cliente_nif: NIF, cliente_direccion: 'Calle del Olmo 3', cliente_ciudad: 'Madrid',
+    });
+  });
+
+  it('si la factura no tiene dirección, la de la ficha solo vale para la misma persona', async () => {
+    const otra = await venta({ direccion: 'Av. Siempre Viva 7' });
+    const a = await cobraYFactura(otra, 100);
+    await q("UPDATE invoices SET cliente_direccion = '—' WHERE id = $1", [a.id]);
+    await poner(a.id, { nombre: 'Empresa Pagadora SL', nif: NIF });
+    const deEmpresa = await cobraYFactura(otra, 150);
+    expect(deEmpresa.cliente_nif).toBe(NIF);
+    expect(sinDato(deEmpresa.cliente_direccion)).toBe(true);
+
+    const misma = await venta({ direccion: 'Av. Siempre Viva 7' });
+    const b = await cobraYFactura(misma, 100);
+    await q("UPDATE invoices SET cliente_direccion = '—' WHERE id = $1", [b.id]);
+    await poner(b.id, { nif: NIF });
+    expect(await cobraYFactura(misma, 150)).toMatchObject({ cliente_nif: NIF, cliente_direccion: 'Av. Siempre Viva 7' });
+  });
+
   it('una factura anulada no presta sus datos, ni la de otra venta', async () => {
     const otra = await venta();
     await poner((await cobraYFactura(otra, 100)).id, { nif: NIF, direccion: 'Calle Ajena 9' });

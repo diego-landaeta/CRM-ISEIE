@@ -1622,24 +1622,36 @@ async function completarConFacturaAnterior(conversionId, cliente) {
   if (!nif) return cliente;
   const suyas = validas.filter((f) => normalizarNif(f.cliente_nif) === normalizarNif(nif));
   if (!suyas.length) return cliente;
-  // La direccion se toma entera de una sola factura: calle, ciudad y CP van juntos.
+  // La direccion se toma entera de una sola factura: calle, ciudad, CP y pais van juntos.
   const conDireccion = suyas.find((f) => !sinDato(f.cliente_direccion));
-  const usaDireccion = sinDato(cliente.clienteDireccion) && conDireccion;
-  return {
+  const deLaFactura = (f) => ({
+    clienteDireccion: f.cliente_direccion,
+    clienteCiudad: sinDato(f.cliente_ciudad) ? undefined : f.cliente_ciudad,
+    clienteCp: sinDato(f.cliente_cp) ? undefined : f.cliente_cp,
+    clientePais: sinDato(f.cliente_pais) ? cliente.clientePais : f.cliente_pais,
+  });
+  // La ficha trae su NIF: solo le faltaba la direccion.
+  if (!faltaNif) return conDireccion ? { ...cliente, ...deLaFactura(conDireccion) } : cliente;
+
+  // El NIF sale de la factura: el nombre y la direccion, tambien. La direccion
+  // de la ficha solo vale si es la misma persona: si paga una empresa, su NIF no
+  // puede ir con la calle de la alumna.
+  const [ultima] = suyas;
+  const nombre = sinDato(ultima.cliente_nombre) ? cliente.clienteNombre : ultima.cliente_nombre;
+  const igual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const quien = {
     ...cliente,
-    ...(faltaNif ? {
-      clienteNombre: sinDato(suyas[0].cliente_nombre) ? cliente.clienteNombre : suyas[0].cliente_nombre,
-      clienteTipo: suyas[0].cliente_tipo || cliente.clienteTipo,
-      clienteNif: suyas[0].cliente_nif,
-      clientePais: sinDato(suyas[0].cliente_pais) ? cliente.clientePais : suyas[0].cliente_pais,
-      clienteEmail: suyas[0].cliente_email || cliente.clienteEmail,
-    } : {}),
-    ...(usaDireccion ? {
-      clienteDireccion: conDireccion.cliente_direccion,
-      clienteCiudad: sinDato(conDireccion.cliente_ciudad) ? undefined : conDireccion.cliente_ciudad,
-      clienteCp: sinDato(conDireccion.cliente_cp) ? undefined : conDireccion.cliente_cp,
-      clientePais: sinDato(conDireccion.cliente_pais) ? cliente.clientePais : conDireccion.cliente_pais,
-    } : {}),
+    clienteNombre: nombre,
+    clienteTipo: ultima.cliente_tipo || cliente.clienteTipo,
+    clienteNif: ultima.cliente_nif,
+    clienteEmail: ultima.cliente_email || cliente.clienteEmail,
+  };
+  if (conDireccion) return { ...quien, ...deLaFactura(conDireccion) };
+  if (igual(nombre, cliente.clienteNombre)) return quien;
+  return {
+    ...quien,
+    clienteDireccion: undefined, clienteCiudad: undefined, clienteCp: undefined,
+    clientePais: sinDato(ultima.cliente_pais) ? undefined : ultima.cliente_pais,
   };
 }
 
