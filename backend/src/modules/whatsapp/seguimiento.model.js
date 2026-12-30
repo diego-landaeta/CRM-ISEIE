@@ -25,6 +25,18 @@ export function diaDeMadrid(fecha = new Date()) {
 // Lo que entra: chats de esa persona, unidos a un prospecto vivo, que no son
 // grupos ni están marcados «no escribir», con algo en la última semana. Quien dijo
 // que no le interesa tampoco: no se le persigue.
+//
+// Y el equipo tampoco (Diego, 23/12/2026): hay móviles de compañeros dados de alta
+// como prospecto (pruebas, altas a mano) y ese chat es interno. Se reconoce a la
+// persona por su móvil de la ficha de usuario o por su correo.
+const CIFRAS = (x) => `regexp_replace(COALESCE(${x}, ''), '[^0-9]', '', 'g')`;
+export const ES_DEL_EQUIPO = `EXISTS (
+  SELECT 1 FROM users e
+   WHERE lower(e.email) = lower(l.email)
+      OR (length(${CIFRAS('e.whatsapp_phone')}) >= 9
+          AND right(${CIFRAS('e.whatsapp_phone')}, 9) IN (right(${CIFRAS('l.telefono')}, 9),
+              CASE WHEN c.jid LIKE '%@s.whatsapp.net' THEN right(${CIFRAS('c.telefono')}, 9) END)))`;
+
 const CHATS = `
   SELECT c.id, c.lead_id, COALESCE(l.project_id, c.project_id) AS project_id, l.status
     FROM wa_conversaciones c
@@ -33,7 +45,8 @@ const CHATS = `
      AND c.jid NOT LIKE '%@g.us'
      AND NOT c.no_escribir
      AND c.ultimo_at >= $2::timestamptz - make_interval(days => $3)
-     AND l.status <> 'no_interesado'`;
+     AND l.status <> 'no_interesado'
+     AND NOT ${ES_DEL_EQUIPO}`;
 
 /**
  * Calcula la foto de hoy de una persona y la guarda, si aún no está. Devuelve

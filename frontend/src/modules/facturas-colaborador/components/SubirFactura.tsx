@@ -41,7 +41,7 @@ const cuando = (iso: string) => {
   return `el ${dos(d.getDate())}/${dos(d.getMonth() + 1)} a las ${dos(d.getHours())}:${dos(d.getMinutes())}`;
 };
 
-export default function SubirFactura({ factura, alSubir, alNoFacturar, alDeshacerNoFacturar }: {
+export default function SubirFactura({ factura, alSubir, alNoFacturar, alDeshacerNoFacturar, sinCabecera }: {
   factura: FacturaDelColaborador;
   /** Manda el formulario; devuelve la factura ya recibida o lanza el error del servidor. */
   alSubir: (archivo: File, importe: string, numero: string, desglose: DesgloseEnvio) => Promise<void>;
@@ -51,6 +51,8 @@ export default function SubirFactura({ factura, alSubir, alNoFacturar, alDeshace
    */
   alNoFacturar?: (motivo: string) => Promise<void>;
   alDeshacerNoFacturar?: () => Promise<void>;
+  /** En «Mi factura» el mes, la empresa y lo acordado ya están en la fila de encima. */
+  sinCabecera?: boolean;
 }) {
   const f = factura;
   // Ids propios: en «Mi factura» puede haber varios formularios montados a la vez (uno por mes pendiente).
@@ -232,7 +234,7 @@ export default function SubirFactura({ factura, alSubir, alNoFacturar, alDeshace
 
   return (
     <form onSubmit={enviar} className="space-y-5" noValidate>
-      {cabecera}
+      {!sinCabecera && cabecera}
 
       <div className="rounded-lg border border-border bg-muted/40 p-4 space-y-2">
         <div className="flex items-start justify-between gap-3">

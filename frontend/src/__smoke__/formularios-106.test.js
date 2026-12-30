@@ -44,6 +44,7 @@ const TODOS = ficheros(SRC).map((ruta) => ({
 
 // Las copias que quedan en ISEIE, en módulos aún sin pasar por la #106.
 const INPUTCLASS_PENDIENTES = [
+  // Estos dos se van con la entrega de Dinero; las demás entregas aún los traen.
   'src/modules/accounting/components/PayableDialog.tsx',
   'src/modules/accounting/components/PaymentDialog.tsx',
   'src/modules/accounts-payable/components/PayableDialog.tsx',
@@ -51,6 +52,7 @@ const INPUTCLASS_PENDIENTES = [
   'src/modules/commissions/components/RulesDialog.tsx',
   'src/modules/conversions/components/PaymentDialog.tsx',
 ];
+// Se va con el rediseño de Solicitudes de cambio (#1030); hasta entonces, sigue siendo una copia.
 const FIELD_PENDIENTES = [
   'src/modules/change-requests/pages/ChangeRequestDetailPage.tsx',
 ];
@@ -62,7 +64,9 @@ describe('formato de los formularios (#106)', () => {
       .filter(({ texto }) => /^\s*(?:export\s+)?(?:const|let)\s+inputClass\s*=/m.test(texto))
       .map(({ ruta }) => ruta)
       .sort();
-    expect(definen).toEqual(['src/shared/lib/ui.ts', ...INPUTCLASS_PENDIENTES].sort());
+    expect(definen).toContain('src/shared/lib/ui.ts');
+    // Que no crezca: si una de la lista ya no tiene copia, mejor.
+    expect(definen.filter((ruta) => ruta !== 'src/shared/lib/ui.ts' && !INPUTCLASS_PENDIENTES.includes(ruta))).toEqual([]);
   });
 
   it('el envoltorio del campo se define en un solo sitio (más las copias que quedan, sin crecer)', () => {
@@ -70,7 +74,8 @@ describe('formato de los formularios (#106)', () => {
       .filter(({ texto }) => /^\s*(?:export\s+default\s+)?function\s+Field\s*\(/m.test(texto))
       .map(({ ruta }) => ruta)
       .sort();
-    expect(definen).toEqual(['src/shared/components/ui/Field.tsx', ...FIELD_PENDIENTES].sort());
+    expect(definen).toContain('src/shared/components/ui/Field.tsx');
+    expect(definen.filter((r) => r !== 'src/shared/components/ui/Field.tsx' && !FIELD_PENDIENTES.includes(r))).toEqual([]);
   });
 
   it('los formularios de la #106 no tienen etiquetas sueltas', () => {
@@ -129,7 +134,8 @@ describe('formato de los formularios (#106)', () => {
     const malas = [];
     for (const { ruta, texto } of deLaLista()) {
       lineas(texto).forEach((l, i) => {
-        if (SIN_APILAR.test(l) && !CON_PUNTO_DE_CORTE.test(l)) {
+        // «Tipo de cliente» son tres pestañas de una palabra, no campos: caben en una fila a 320 px.
+        if (SIN_APILAR.test(l) && !CON_PUNTO_DE_CORTE.test(l) && !l.includes('aria-label="Tipo de cliente"')) {
           malas.push(`${ruta}:${i + 1}`);
         }
       });

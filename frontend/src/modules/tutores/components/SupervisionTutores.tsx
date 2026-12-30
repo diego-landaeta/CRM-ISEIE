@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowSquareOut, ArrowsClockwise, ChatCircleText, ClipboardText, Eye, ListChecks, MagnifyingGlass, Warning,
+  ArrowLeft, ArrowSquareOut, ArrowsClockwise, Eye, ListChecks, MagnifyingGlass, Warning,
 } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button';
 import Iniciales from '@/shared/components/ui/Iniciales';
@@ -147,7 +147,7 @@ function SuCampus({ tutorId }: { tutorId: number }) {
 
       <section aria-labelledby={`resp-${tutorId}`} className="rounded-md border border-border">
         <h3 id={`resp-${tutorId}`} className="flex items-center gap-1.5 border-b border-border px-3 py-2 text-normal font-semibold">
-          <ChatCircleText size={15} aria-hidden /> Por responder <span className="text-muted-foreground">({porResponder.length})</span>
+          Por responder <span className="text-muted-foreground">({porResponder.length})</span>
         </h3>
         {porResponder.length === 0
           ? <p className="px-3 py-3 text-secundario text-muted-foreground">Nada por responder: está al día.</p>
@@ -165,7 +165,7 @@ function SuCampus({ tutorId }: { tutorId: number }) {
 
       <section aria-labelledby={`corr-${tutorId}`} className="rounded-md border border-border">
         <h3 id={`corr-${tutorId}`} className="flex items-center gap-1.5 border-b border-border px-3 py-2 text-normal font-semibold">
-          <ClipboardText size={15} aria-hidden /> Por corregir <span className="text-muted-foreground">({porCorregir.length})</span>
+          Por corregir <span className="text-muted-foreground">({porCorregir.length})</span>
         </h3>
         {porCorregir.length === 0
           ? <p className="px-3 py-3 text-secundario text-muted-foreground">Ninguna entrega sin nota.</p>
@@ -278,7 +278,7 @@ function SusTareas({ tutorId }: { tutorId: number }) {
               <span className={cn(chip, t.estado === 'hecha' ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-foreground')}>{t.columna}</span>
               {t.prioridad === 'alta' && <span className={cn(chip, 'bg-warning-soft text-warning-soft-foreground')}>Prioridad alta</span>}
               {t.equipo && <span>{t.equipo}</span>}
-              <span>· {t.vence ? <span className={vencida ? 'font-semibold text-destructive' : undefined}>{vencida ? 'venció' : 'vence'} el {fecha(t.vence)}</span> : 'sin fecha'}</span>
+              <span>· {t.vence ? <span className={vencida ? 'font-semibold text-destructive' : undefined}>{vencida ? 'Venció' : 'Vence'} el {fecha(t.vence)}</span> : 'sin fecha'}</span>
               <span>· {plural(t.comentarios, 'comentario', 'comentarios')}</span>
             </p>
             {t.ultimoComentario && (
@@ -420,7 +420,7 @@ export default function SupervisionTutores() {
                       {elegido.carga.texto && <span className="text-foreground">«{elegido.carga.texto}»</span>}
                       <span>· {fecha(elegido.carga.created_at)}{elegido.carga_desactualizada ? ' (desactualizada)' : ''}</span>
                     </>
-                  ) : <span>no la ha dicho todavía</span>}
+                  ) : <span>No la ha dicho todavía</span>}
                   {!elegido.disponible && <span>· No disponible{elegido.motivo_no_disponible ? `: ${elegido.motivo_no_disponible}` : ''}</span>}
                 </div>
 

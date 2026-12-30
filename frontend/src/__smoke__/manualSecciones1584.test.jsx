@@ -58,7 +58,7 @@ describe('las secciones nuevas del Manual (#1584)', () => {
 
   it('el índice las agrupa: Operación y un grupo nuevo, Cobros', () => {
     const { container } = pintar();
-    const indice = container.querySelector('[data-recorrido="manual-indice"]');
+    const indice = container.querySelector('aside[data-recorrido="manual-indice"]');
     const grupos = within(indice).getAllByText(/^(Empezar|Operación|Cobros|Análisis|Sistema)$/).map((n) => n.textContent);
     expect(grupos).toEqual(['Empezar', 'Operación', 'Cobros', 'Análisis', 'Sistema']);
     for (const { titulo } of NUEVAS) expect(within(indice).getByRole('button', { name: new RegExp(titulo) })).toBeInTheDocument();

@@ -58,7 +58,7 @@ describe('las secciones del Manual-4 (#69)', () => {
 
   it('el índice las pone al final de «Sistema», detrás de las que ya estaban', () => {
     const { container } = pintar();
-    const indice = container.querySelector('[data-recorrido="manual-indice"]');
+    const indice = container.querySelector('aside[data-recorrido="manual-indice"]');
     const grupo = within(indice).getByText('Sistema').parentElement;
     const botones = within(grupo).getAllByRole('button').map((b) => b.textContent.replace(/^\d+/, ''));
     expect(botones.slice(0, 6)).toEqual(['Contabilidad', 'Facturación', 'Certificados', 'Configuración', 'Integraciones (Make)', 'Disponibilidad']);
