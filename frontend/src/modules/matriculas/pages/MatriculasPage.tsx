@@ -7,6 +7,7 @@ import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import usePermission from '@/shared/hooks/usePermission';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import Segmentado from '@/shared/components/ui/Segmentado';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import MatriculasFiltros, { SIN_FILTROS, type Filtros } from '../components/MatriculasFiltros';
@@ -161,10 +162,11 @@ export default function MatriculasPage() {
   // Al cambiar la cabecera, el campus filtrado puede dejar de ser de este ámbito.
   useEffect(() => { setFiltros((f) => (f.campusId ? { ...f, campusId: '' } : f)); }, [activeIssuerId, activeProject?.id]);
 
+  const [fallo, setFallo] = useState(false);
   /** La lista: la primera página (pantalla nueva) o, con `mas`, la siguiente añadida debajo. */
   const load = useCallback(async (mas = false) => {
     const siguiente = mas === true ? pagina + 1 : 1;
-    if (mas === true) setCargandoMas(true); else setLoading(true);
+    if (mas === true) setCargandoMas(true); else { setLoading(true); setFallo(false); }
     try {
       const params = ponerAmbito(new URLSearchParams(), { activeIssuerId, activeProject });
       params.set('page', String(siguiente));
@@ -184,8 +186,10 @@ export default function MatriculasPage() {
         const s = (res.stats || {}) as Partial<typeof stats>;
         setStats({ total: s.total ?? 0, solicitudes: s.solicitudes ?? 0, pendientes: s.pendientes ?? 0, validadas: s.validadas ?? 0, rechazadas: s.rechazadas ?? 0 });
       }
-    } catch (err) {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+    } catch {
+      // Con la lista a la vista, «Cargar más» avisa y no la quita; si falla la primera página, el aviso va en su sitio.
+      if (siguiente > 1) toast({ title: 'No se han podido leer más solicitudes', description: 'Comprueba la conexión y vuelve a intentarlo.', variant: 'destructive' });
+      else setFallo(true);
     } finally { setLoading(false); setCargandoMas(false); }
   }, [activeIssuerId, activeProject?.id, filtros, search, pagina]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -336,7 +340,7 @@ export default function MatriculasPage() {
 
       {/* `relative`: el «Ver» para lectores de pantalla queda recortado aquí y no ensancha la página. */}
       <div data-recorrido="admision-lista" className="relative overflow-hidden border-b border-border bg-card lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
-        {loading ? <SkeletonTable rows={5} columns={6} /> : data.length === 0 ? (
+        {loading ? <SkeletonTable rows={5} columns={6} /> : fallo ? <NoSeHaPodidoLeer que="las solicitudes" onReintentar={() => load()} /> : data.length === 0 ? (
           // Los textos de Diego (#199): sin filtros, cómo empezar; con filtros,
           // decirlo y dejar quitarlos.
           hayFiltros ? (
