@@ -484,7 +484,9 @@ export default function MetaAdsPage() {
 
         {tab === 'config' && !soloVer && (
           <div className="px-4 py-4 lg:px-6">
-            <ControlCampanasPanel projectId={projectId} plataforma="meta" estado={controlCampanas} />
+            {controlCampanas.puede && (
+              <div className="mb-5 border-b border-border pb-5"><ControlCampanasPanel projectId={projectId} plataforma="meta" estado={controlCampanas} /></div>
+            )}
             <Suspense fallback={<div className="h-40 bg-muted/40 rounded animate-pulse" />}>
               <MetaSettingsPanel
                 projectId={projectId}

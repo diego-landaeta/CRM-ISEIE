@@ -29,7 +29,7 @@ export default function ControlCampanasPanel({ projectId, plataforma, estado }: 
   }
 
   return (
-    <section aria-label="Pausar y activar campañas" className="space-y-3 border-b border-border px-4 py-4 lg:px-6">
+    <section aria-label="Pausar y activar campañas" className="space-y-3">
       <div>
         <h3 className="text-sm font-semibold">Pausar y activar campañas</h3>
         <p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">
@@ -50,7 +50,7 @@ export default function ControlCampanasPanel({ projectId, plataforma, estado }: 
           <summary className="cursor-pointer text-xs text-primary hover:underline">Últimos cambios ({cambios.length})</summary>
           <ul className="mt-1.5 divide-y divide-border/60">
             {cambios.map((c) => (
-              <li key={c.id} className="py-2 text-xs">
+              <li key={c.id} className="py-2 text-xs [overflow-wrap:anywhere]">
                 <span className="tabular-nums text-muted-foreground">{formatDateTime(c.created_at)}</span>
                 {' · '}<strong className="font-semibold">{c.accion === 'pausar' ? 'Pausar' : 'Activar'}</strong> {c.campaign_nombre || c.campaign_id}
                 {' · '}{RESULTADO[c.resultado]}{c.por ? ` · ${c.por}` : ''}

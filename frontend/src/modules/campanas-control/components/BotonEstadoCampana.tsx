@@ -55,7 +55,7 @@ export default function BotonEstadoCampana({ projectId, plataforma, campana, onC
         title={pausar ? '¿Pausar esta campaña?' : '¿Activar esta campaña?'}
         message={(
           <div className="space-y-3">
-            <p><strong className="font-semibold text-foreground">{campana.nombre}</strong></p>
+            <p className="[overflow-wrap:anywhere]"><strong className="font-semibold text-foreground">{campana.nombre}</strong></p>
             <p>{pausar
               ? `Se pausa de verdad en ${NOMBRE[plataforma]}: deja de gastar y de traer prospectos hasta que alguien la active.`
               : `Se activa de verdad en ${NOMBRE[plataforma]}: empieza a gastar el presupuesto que tenga puesto.`}</p>
