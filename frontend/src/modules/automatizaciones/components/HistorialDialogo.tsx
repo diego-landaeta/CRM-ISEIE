@@ -48,7 +48,7 @@ export default function HistorialDialogo({ projectId, regla, puedeEditar, onCerr
           <tbody>
             {filas.map((f) => (
               <Fila key={f.id}>
-                <Td><Link className="text-primary hover:underline" to={`/prospectos/${f.lead_id}`}>{f.prospecto || `#${f.lead_id}`}</Link></Td>
+                <Td><Link className="text-primary hover:underline" to={`/leads/${f.lead_id}`}>{f.prospecto || `#${f.lead_id}`}</Link></Td>
                 <Td>{cuando(f.created_at)}</Td>
                 <Td className={f.estado === 'fallido' ? 'text-destructive' : undefined}>
                   {ESTADOS[f.estado]}

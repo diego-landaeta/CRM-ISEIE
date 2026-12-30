@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 
+// Sin la espera de después del alta, para no hacer lenta la prueba.
+process.env.AUTOMATIZACIONES_ESPERA_MS = '0';
 // Brevo simulado: se ve qué correo saldría, sin mandar nada.
 const sendEmail = vi.fn(async () => ({ sent: true, messageId: '<prueba>' }));
 vi.mock('../src/shared/services/brevo.service.js', async (importOriginal) => ({ ...(await importOriginal()), sendEmail }));
@@ -49,7 +51,8 @@ const filasDe = (leadId) => q('SELECT * FROM automatizaciones_ejecuciones WHERE 
 
 beforeAll(async () => {
   for (const k of ['project', 'otro']) {
-    ids[k] = (await one(`INSERT INTO projects (nombre, slug) VALUES ($1, $2) RETURNING id`, [`${MARCA} ${k}`, `${MARCA}-${k}`.toLowerCase()])).id;
+    ids[k] = (await one(`INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $2, $3) RETURNING id`,
+      [`${MARCA} ${k}`, `${MARCA}-${k}`.toLowerCase(), `${MARCA}-${k}`])).id;
   }
   await persona('admin', 'admin', ids.project);
   await persona('gestora', 'gestor', ids.project);
@@ -58,6 +61,7 @@ beforeAll(async () => {
     [ids.project])).id;
 });
 afterAll(async () => {
+  await q('DELETE FROM form_templates WHERE project_id = $1', [ids.project]);
   await q('DELETE FROM leads WHERE project_id = ANY($1::int[])', [[ids.project, ids.otro]]);
   await q('DELETE FROM automatizaciones WHERE project_id = ANY($1::int[])', [[ids.project, ids.otro]]);
   await q('DELETE FROM email_sequences WHERE project_id = $1', [ids.project]);
@@ -164,6 +168,33 @@ describe('la respuesta automática', () => {
     const l = await lead({ email: null });
     await service.ejecutarReglas(l.id);
     expect(await filasDe(l.id)).toMatchObject([{ estado: 'omitido', motivo: 'El prospecto no dejó correo' }]);
+  });
+});
+
+describe('las altas automáticas la llaman', () => {
+  const esperar = async (email) => {
+    for (let i = 0; i < 40; i++) {
+      const f = await one(`SELECT e.estado FROM automatizaciones_ejecuciones e JOIN leads l ON l.id = e.lead_id WHERE l.email = $1`, [email]);
+      if (f) return f.estado;
+      await new Promise((s) => setTimeout(s, 100));
+    }
+    return null;
+  };
+  it('el formulario de la web', async () => {
+    await regla('ensayo');
+    const embed = `${MARCA}-web`.toLowerCase();
+    await q(`INSERT INTO form_templates (project_id, embed_id, nombre, kind) VALUES ($1, $2, 'Web', 'webhook')`, [ids.project, embed]);
+    const email = `web_${MARCA}@cliente.test`.toLowerCase();
+    const r = await request.post(`/api/forms/webhook/${embed}`).send({ nombre: 'Eva', email });
+    expect(r.body.data.lead_id).toBeTruthy();
+    expect(await esperar(email)).toBe('ensayo');
+  });
+  it('el webhook del campus, que es por donde escribe Make', async () => {
+    await regla('ensayo');
+    const email = `make_${MARCA}@cliente.test`.toLowerCase();
+    const r = await request.post(`/api/leads/webhooks/${MARCA}-project`.toLowerCase()).set('X-API-Key', `${MARCA}-project`).send({ nombre: 'Leo', email });
+    expect(r.status).toBeLessThan(300);
+    expect(await esperar(email)).toBe('ensayo');
   });
 });
 
