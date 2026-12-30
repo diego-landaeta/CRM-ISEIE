@@ -1,8 +1,8 @@
 # Temporal (28/12): 10 rondas del menú con «Fijar arriba». No despliega nada ni usa claves.
-name: Rondas del menú
+name: Fotos del menú
 on:
   push:
-    branches: [qa/menu-fijar]
+    branches: [qa/menu-fotos]
 permissions:
   contents: read
 jobs:

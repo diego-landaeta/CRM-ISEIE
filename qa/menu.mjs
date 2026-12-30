@@ -25,35 +25,17 @@ const fijar = async (p, n) => { const x = lado(p).getByRole('button', { name: `F
 const fijadas = async (p) => { const f = lado(p).getByTestId('menu-fijado'); return (await f.count()) ? (await f.locator('a').allInnerTexts()).map((x) => x.trim()) : []; };
 const cabe = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-const d = await sesion('superadmin', { h: 1000 });
-await ronda(1, 'Dirección: Links de pago a la vista y todo desplegable', async (ok) => {
-  await ir(d, '/'); await foto(d, '1a-direccion'); ok((await enlaces(d)).some((x) => x.n === 'Links de pago'), 'Links de pago no está a la vista'); await bloques(d); await flechas(d); const l = await enlaces(d); ok(l.length > 40, `solo ${l.length} enlaces`); arbol.superadmin = l; await foto(d, '1b-direccion-todo'); ok(await cabe(d) <= 1, 'se sale por la derecha');
-});
-await ronda(2, 'Fijar y que siga tras recargar y en otro ordenador', async (ok) => {
-  ok(await fijar(d, 'Links de pago') === 200, 'no se guardó'); ok((await fijadas(d))[0] === 'Links de pago', 'no sale arriba'); await ir(d, '/'); ok((await fijadas(d))[0] === 'Links de pago', 'se perdió al recargar'); const o = await sesion('superadmin'); await ir(o, '/'); ok((await fijadas(o))[0] === 'Links de pago', 'no sale en otro ordenador'); await o.context().close();
-});
-await ronda(3, 'Varias: lo último arriba, y quitar', async (ok) => {
-  await bloques(d); await flechas(d); const con = await lado(d).locator('button[aria-label^="Fijar «"]').evaluateAll((l) => l.map((x) => x.getAttribute('aria-label').match(/«(.+)»/)[1])); const dos = con.filter((x) => /Facturación|Impagos|Comisiones/.test(x)).slice(0, 2); for (const x of dos) await fijar(d, x);
-  let f = await fijadas(d); ok(f[0]?.startsWith(dos[dos.length - 1].slice(0, 7)) && f.length === dos.length + 1, 'orden: ' + f.join(',')); await d.evaluate(() => document.querySelector('[data-testid=menu-fijado]').scrollIntoView()); await foto(d, '3-fijado-direccion');
-  const g = guardado(d); await lado(d).getByTestId('menu-fijado').locator('button').first().click({ force: true }); await g; await d.waitForTimeout(700); f = await fijadas(d); ok(f.length === dos.length, 'no se quitó');
-});
-await ronda(4, 'Lo fijado abre su pantalla y se marca', async (ok) => { await lado(d).getByTestId('menu-fijado').getByRole('link', { name: 'Links de pago' }).click(); await d.waitForTimeout(1200); ok(d.url().endsWith('/links-pago'), 'no abre'); ok(await lado(d).getByTestId('menu-fijado').locator('a[aria-current=page]').count() === 1, 'no se marca'); await foto(d, '4-links'); });
-const g = await sesion('gestor');
-await ronda(5, 'Gestora', async (ok) => { await ir(g, '/'); await foto(g, '5a-gestora'); const l = await enlaces(g); ok(l.some((x) => x.n === 'Links de pago'), 'sin Links de pago'); await fijar(g, 'Links de pago'); await foto(g, '5b-gestora-fijado'); await bloques(g); await flechas(g); arbol.gestor = await enlaces(g); await foto(g, '5c-gestora-todo'); });
-const r = await sesion('tutor_redactor');
-await ronda(6, 'Tutor redactor: todo a la vista de serie y ningún apartado sin acceso', async (ok) => {
-  await ir(r, '/'); await foto(r, '6a-redactor'); const l = await enlaces(r); arbol.tutor_redactor = l; for (const q of ['tareas', 'consultas', 'mis-cursos/campus', 'mi-factura', 'moodle/subir']) ok(l.some((x) => x.h.includes(q)), `falta ${q}`); ok(await lado(r).locator('button[aria-label^="Pantallas de"][aria-expanded=false]').count() === 0, 'hay entradas recogidas');
-  ok(l.some((x) => x.n === 'Mi factura'), 'no dice Mi factura');
-  for (const x of l) { const ruta = x.h.replace(BASE, '') || '/'; await ir(r, ruta); const t = await r.evaluate(() => (document.querySelector('main') || document.body).innerText); ok(!/no tienes (acceso|permiso)|página no encontrada|algo ha fallado/i.test(t) && t.trim().length > 15, `${x.n} (${ruta}) no se abre`); await foto(r, `6-red-${ruta.replace(/\W+/g, '-')}`); }
-  ok(!r.err.length, r.err.join(' / '));
-});
-await ronda(7, 'Modo oscuro', async (ok) => { const o = await sesion('gestor', { tema: 'dark' }); await ir(o, '/'); ok((await fijadas(o)).includes('Links de pago'), 'sin lo fijado'); await flechas(o); await foto(o, '7-oscuro'); await o.context().close(); });
-await ronda(8, 'Menú plegado a iconos', async (ok) => { await d.keyboard.press('Control+b'); await d.waitForTimeout(500); ok(await lado(d).getByTestId('menu-fijado').locator('a').count() >= 1, 'sin lo fijado'); ok(await lado(d).locator('button[aria-label^="Pantallas de"]').count() === 0, 'salen flechas'); await foto(d, '8-plegado'); await d.keyboard.press('Control+b'); });
-await ronda(9, 'Móvil: lo fijado, lo primero de «Más»', async (ok) => { const m = await sesion('gestor', { w: 390, h: 844 }); await ir(m, '/'); await m.getByRole('button', { name: /^Más/ }).last().click(); await m.waitForTimeout(700); ok(await m.getByTestId('menu-fijado').locator('visible=true').getByText('Links de pago').count() > 0, 'no sale en el Más'); ok(await cabe(m) <= 1, 'se sale'); await foto(m, '9-movil'); await m.context().close(); });
-await ronda(10, 'Si no se puede guardar, avisa y vuelve atrás; y con el teclado', async (ok) => {
-  await g.route(/\/users\/\d+\/views/, (x) => x.fulfill({ status: 500, contentType: 'application/json', body: '{"success":false,"error":"x"}' })); const antes = await fijadas(g); await g.getByTestId('menu-fijado').locator('button').first().click({ force: true }); await g.waitForTimeout(1500); ok((await fijadas(g)).join() === antes.join(), 'no volvió atrás'); ok(await g.getByText('No se pudo guardar').count() > 0, 'no avisa');
-  const f = lado(g).locator('button[aria-label^="Fijar «"]').first(); await f.focus(); await g.keyboard.press('Shift+Tab'); await g.keyboard.press('Tab'); await g.waitForTimeout(300); ok(await f.evaluate((x) => getComputedStyle(x).opacity) === '1', 'la chincheta no se ve con el teclado');
-});
-// Una captura de cada pantalla de dirección, para la presentación.
-await d.setViewportSize({ width: 1280, height: 800 }); for (const x of arbol.superadmin || []) { const ruta = x.h.replace(BASE, '') || '/'; await ir(d, ruta).catch(() => {}); await foto(d, `p-${ruta.replace(/\W+/g, '-')}`).catch(() => {}); }
-fs.writeFileSync(`${OUT}/arbol.json`, JSON.stringify(arbol, null, 1)); await b.close(); console.log(malas ? `FALLOS ${malas}` : 'LAS DIEZ, LIMPIAS'); process.exit(malas ? 1 : 0);
+// Fotos para la presentación: Links de pago con datos inventados y el menú de cada perfil con algo fijado.
+const L = (id, lead_nombre, product_nombre, importe, estado, quien, o = {}) => ({ id, project_id: 1, project_nombre: 'Campus de ejemplo', lead_id: id, lead_nombre, conversion_id: id, venta_producto_nombre: product_nombre, product_id: 5, product_nombre, created_by: 2, creado_por_nombre: quien, precio_catalogo: String(importe), importe: String(importe), descuento_pct: '0', moneda: 'EUR', modalidad: 'unico', estado, url: 'https://ejemplo.test/' + id, caduca_el: '2027-01-08T10:00:00Z', pagado_el: estado === 'pagado' ? '2026-12-29T10:00:00Z' : null, anulado_por_nombre: null, anulado_el: null, motivo_anulacion: null, created_at: '2026-12-28T10:00:00Z', ...o });
+const LISTA = [L(1, 'Lucía Torres Gil', 'Máster en Psicología Clínica', 1800, 'abierto', 'Laura Méndez', { modalidad: 'cuotas', num_cuotas: 10, importe_cuota: '180.00' }), L(2, 'Raúl Medina Paz', 'Curso de Atención Temprana', 320, 'creado', 'Laura Méndez'), L(3, 'Elena Vázquez Mora', 'Experto en Terapia Familiar', 640, 'pagado', 'Clara Montes'), L(4, 'Sergio Molina Cano', 'Curso de Psicología Infantil', 290, 'pagado', 'Laura Méndez')];
+const F = (nombre, creados, abiertos, pagados, cobrado) => ({ nombre, creados, abiertos, pagados, pct_abiertos: Math.round(abiertos / creados * 100), pct_pagados: Math.round(pagados / creados * 100), cobrado, cuotas_cobradas: pagados, cuotas_fallidas: 0, cuotas_pendientes: 3 });
+const EMB = { desde: '2026-12-01', hasta: '2026-12-31', total: F('Total', 20, 16, 12, 6840), por_gestora: [{ ...F('Laura Méndez', 12, 10, 8, 4520), user_id: 2 }, { ...F('Clara Montes', 8, 6, 4, 2320), user_id: 3 }], por_campus: [{ ...F('Campus de ejemplo', 20, 16, 12, 6840), project_id: 1 }] };
+const pon = (rt, data, mas = {}) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data, ...mas }) });
+for (const [rol, tema] of [['superadmin', 'light'], ['gestor', 'light'], ['gestor', 'dark']]) {
+  const p = await sesion(rol, { tema });
+  await p.route((u) => /\/api\/links-pago(\/|$)/.test(u.pathname), (rt) => { const r = new URL(rt.request().url()).pathname.replace(/^.*\/api\/links-pago/, ''); if (r === '') return pon(rt, LISTA, { pagination: { total: 4, page: 1, limit: 25, totalPages: 1 } }); if (r === '/embudo') return pon(rt, EMB); if (r === '/conectar-stripe') return pon(rt, null); return pon(rt, []); });
+  await ir(p, '/links-pago'); if (!(await fijadas(p)).includes('Links de pago')) await fijar(p, 'Links de pago'); await p.mouse.move(900, 780); await p.waitForTimeout(400); await foto(p, `links-${rol}-${tema}`); console.log(rol, tema, (await fijadas(p)).join(','), p.err.join('/'));
+  if (tema === 'light') { await ir(p, '/'); await flechas(p); await p.mouse.move(900, 780); await p.evaluate(() => document.querySelector('[data-testid=menu-fijado]').scrollIntoView()); await foto(p, `menu-${rol}`); }
+}
+const t = await sesion('tutor_redactor'); await ir(t, '/tareas'); await fijar(t, 'Mi campus').catch(() => {}); await t.mouse.move(900, 780); await t.waitForTimeout(300); await foto(t, 'menu-tutor_redactor'); for (const r of ['mis-cursos/campus', 'consultas', 'moodle/subir', 'mi-factura']) { await ir(t, '/' + r); await foto(t, 'red-' + r.replace(/\W/g, '-')); }
+await b.close(); console.log('FOTOS HECHAS');
