@@ -7,6 +7,7 @@ const uno = async (s, v) => (await query(s, v)).rows[0]; const E360 = process.ar
 const hash = await bcrypt.hash(process.env.QA_PASS, 10); const cif = (t) => { const e = encrypt(t); return [e.encrypted, e.iv, e.authTag]; };
 await query('UPDATE projects SET active = false');
 const pid = (await uno("INSERT INTO projects (nombre, slug, webhook_api_key, active) VALUES ('Campus Ejemplo', 'campus-ejemplo', 'inventada', true) RETURNING id")).id;
+const soc = (await uno("INSERT INTO invoice_issuers (razon_social, nif) VALUES ('Sociedad de Ejemplo SL', 'B00000000') RETURNING id")).id; await query('UPDATE projects SET sociedad_emisora_id = $1 WHERE id = $2', [soc, pid]);
 const U = {}; for (const [rol, nombre] of [['superadmin', 'Dirección Ejemplo'], ['admin', 'Administración Ejemplo'], ['gestor', 'Gestora Ejemplo'], ['tutor', 'Tutora Ejemplo'], ['colaborador', 'Colaborador Ejemplo'], ['soporte', 'Soporte Ejemplo']]) {
   U[rol] = (await uno('INSERT INTO users (nombre, email, password_hash, role, active) VALUES ($1,$2,$3,$4,true) RETURNING id', [nombre, `qa-${rol}@ejemplo.test`, hash, rol])).id;
   await query('INSERT INTO user_projects (user_id, project_id) VALUES ($1,$2)', [U[rol], pid]); }
