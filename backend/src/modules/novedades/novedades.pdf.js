@@ -147,12 +147,26 @@ export async function pdfDeVersion(v, { crm, baseUrl }) {
     for (const it of g.items) {
       const f = await embeber(it.captura);
       // Título, texto y foto juntos: si la foto no cabe, la novedad entera pasa a la hoja siguiente.
-      hueco(60 + (f ? f.h + 12 : 0));
+      const pasos = it.pasos || [];
+      hueco(60 + (f ? f.h + 12 : 0) + pasos.length * 30);
       parrafo(it.titulo, { fuente: negrita, tam: 12, despues: 2 });
       parrafo(it.texto, { tam: 10.5, despues: 3 });
       foto(f);
+      // «Cómo se hace» (Diego, 29/12): los pasos, numerados, debajo de la captura.
+      if (pasos.length) {
+        parrafo('Cómo se hace', { fuente: negrita, tam: 10.5, despues: 1 });
+        for (const [n, p] of pasos.entries()) {
+          hueco(15);
+          pagina.drawText(`${n + 1}.`, { x: MARGEN + 4, y: y - 10.5, size: 10.5, font: negrita, color: acento });
+          parrafo(p, { x: MARGEN + 20, ancho: UTIL - 20, tam: 10.5, despues: 2 });
+        }
+        y -= 3;
+      }
       if (it.ruta) {
-        parrafo(`› ${it.boton || 'Abrir'}: ${baseUrl}${it.ruta}`, { tam: 9, tinte: acento, despues: 12 });
+        parrafo(`› ${it.boton || 'Abrir'}: ${baseUrl}${it.ruta}`, { tam: 9, tinte: acento, despues: it.recorrido ? 1 : 12 });
+        if (it.recorrido) {
+          parrafo(`› Verlo paso a paso: ${baseUrl}${it.ruta}${it.ruta.includes('?') ? '&' : '?'}recorrido=${it.recorrido}`, { tam: 9, tinte: acento, despues: 12 });
+        }
       } else {
         y -= 9;
       }
