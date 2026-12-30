@@ -72,7 +72,10 @@ vi.mock('../src/modules/horas/horas.model.js', () => {
 });
 vi.mock('../src/shared/services/r2.service.js', () => ({
   uploadToR2: async (key, buffer, tipo) => { db.r2.push({ key, size: buffer.length, tipo }); return key; },
-  getFromR2: async (key) => ({ body: key }),
+  getFromR2: async (key) => {
+    if (key.includes('perdida')) throw Object.assign(new Error('x'), { name: 'NoSuchKey' });
+    return { body: key };
+  },
   deleteFromR2: async () => {},
 }));
 vi.mock('../src/modules/auth/auth.service.js', async () => {
@@ -249,6 +252,11 @@ describe('#1329 · capturas y lo de otra persona', () => {
     expect((await c.captura(hex(9), q(), Buffer.concat([WEBP, Buffer.alloc(servicio.MAX_IMAGEN)]))).status).toBe(422);
     for (let i = 0; i < 2; i += 1) expect((await c.captura(hex(9), q(), WEBP)).status).toBe(200);
     expect(db.r2).toEqual([{ key: `horas/1/2026-07/${hex(9)}.webp`, size: WEBP.length, tipo: 'image/webp' }]);
+  });
+
+  it('un archivo que ya no está en el almacenamiento es un 404, no un error del servidor', async () => {
+    db.capturas.push({ id: hex(8), user_id: 1, r2_key: 'horas/1/perdida.webp' });
+    await expect(servicio.imagenDeCaptura({ userId: 1, role: 'colaborador' }, hex(8), false)).rejects.toMatchObject({ statusCode: 404 });
   });
 
   it('nada fuera del tramo: con el contador parado no hay capturas', async () => {

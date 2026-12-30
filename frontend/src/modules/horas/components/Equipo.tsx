@@ -53,7 +53,7 @@ export default function Equipo() {
                   <>
                     {p.tareas.map((t) => (
                       <Fila key={`${t.tarea_id}-${t.proyecto}`}>
-                        <Td className="!whitespace-normal !pl-10 text-muted-foreground">
+                        <Td className="!whitespace-normal !pl-10 text-muted-foreground [overflow-wrap:anywhere]">
                           {t.tarea || 'Sin tarea'}{t.proyecto && <span className="ml-2 text-xs text-tenue">{t.proyecto}</span>}
                         </Td>
                         <Td numero>{duracion(t.segundos)}</Td>

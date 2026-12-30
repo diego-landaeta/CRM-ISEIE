@@ -58,7 +58,7 @@ export default function MiTiempo() {
             {datos!.tramos.filter((t) => t.partes.some((p) => p.dia === d.dia)).map((t) => (
               <li key={t.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2 text-sm">
                 <span className="tabular-nums text-muted-foreground">{hora(t.inicio)} – {t.abierto ? 'en marcha' : hora(t.fin)}</span>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   {t.tarea || t.nota || 'Sin tarea'}
                   {t.proyecto && <span className="ml-2 text-xs text-tenue">{t.proyecto}</span>}
                 </span>
