@@ -77,7 +77,7 @@ export function errorHandler(errRecibido, req, res, _next) {
       code: err.code || null,
       motivo: err.message,
       userId: req.user?.userId || null,
-    }, 'Peticion rechazada');
+    }, 'Petición rechazada');
   }
 
   // Guardar errores 5xx en status_errors para el panel de soporte

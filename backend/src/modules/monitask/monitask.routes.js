@@ -9,6 +9,7 @@ import * as ctrl from './monitask.controller.js';
  * Monitask (#236). Todas detrás de MONITASK_ACTIVO: apagado, 404 como si no existiera.
  *
  *   monitask.view        ver «Equipo › Actividad» y el cotejo con las facturas
+ *   monitask.capturas    las capturas de pantalla de un día
  *   monitask.configurar  la conexión, sincronizar y emparejar personas
  *
  * El `verifyToken` va en cada ruta y no en `router.use`: la vuelta del OAuth
@@ -38,6 +39,8 @@ router.patch('/personas/:id', ...configurar, ctrl.emparejar);
 
 router.get('/actividad', verifyToken, puede('monitask.view'), comprobarInterruptor, ctrl.actividad);
 router.get('/actividad/:id/dias', verifyToken, puede('monitask.view'), comprobarInterruptor, ctrl.dias);
+router.get('/actividad/:id/dias/:dia', verifyToken, puede('monitask.view'), comprobarInterruptor, ctrl.detalleDelDia);
+router.get('/actividad/:id/dias/:dia/capturas/:ms', verifyToken, puede('monitask.capturas'), comprobarInterruptor, ctrl.captura);
 router.get('/cotejo', verifyToken, puede('monitask.view'), comprobarInterruptor, ctrl.cotejo);
 
 // La vuelta de Monitask: pública, la llave es el `state` (el interruptor lo mira el controlador).

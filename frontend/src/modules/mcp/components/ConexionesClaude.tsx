@@ -11,6 +11,8 @@ import ParaQuien from '@/modules/connectors/components/ParaQuien';
 import DialogoConexionClaude from './DialogoConexionClaude';
 import UrlParaClaude from './UrlParaClaude';
 import EstadoCodigoUrl from './EstadoCodigoUrl';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Las conexiones de Claude, en Conexión → MCP.
@@ -117,28 +119,27 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
   const enOtroAmbito = cargando ? [] : (todasSusUrls || []).filter((u) => !visibles.has(u.id));
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="p-4 border-b border-border flex flex-wrap items-center gap-2">
-        <PlugsConnected size={18} weight="bold" className="text-primary" />
+    <div data-recorrido="mcp-conexiones">
+      <div className="pb-3 border-b border-border flex flex-wrap items-center gap-2">
         <div className="flex-1 min-w-[200px]">
           <h2 className="font-semibold text-sm">Conexiones de Claude</h2>
           <p className="text-xs text-muted-foreground">
             {ambito} · para quién es cada una, quién la creó y quién tiene su URL
           </p>
         </div>
-        <button type="button" onClick={cargar} disabled={cargando} aria-label="Actualizar"
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-bold hover:bg-muted disabled:opacity-50">
+        <Button type="button" onClick={cargar} disabled={cargando} aria-label="Actualizar"
+          variant="ghost">
           <ArrowClockwise size={14} className={cargando ? 'animate-spin' : ''} />
-        </button>
-        <button type="button" onClick={() => setEditando(null)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
+        </Button>
+        <Button type="button" onClick={() => setEditando(null)}
+          className="hover:opacity-90">
           <Plus size={14} weight="bold" /> Nueva conexión con Claude
-        </button>
+        </Button>
       </div>
 
       {enOtroAmbito.length > 0 && (
-        <p className="flex items-start gap-1.5 border-b border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground" role="status">
-          <Info size={14} weight="bold" className="mt-0.5 shrink-0 text-primary" />
+        <p className="flex items-start gap-1.5 border-b border-border py-2.5 text-xs text-muted-foreground" role="status">
+          <Info size={14} className="mt-0.5 shrink-0" />
           <span>
             Tienes {enOtroAmbito.length} {enOtroAmbito.length === 1 ? 'URL' : 'URLs'} en {enOtroAmbito.length === 1 ? 'una conexión' : 'conexiones'} de otro ámbito
             ({enOtroAmbito.map((u) => (u.ambito ? `${u.nombre} · ${u.ambito}` : u.nombre)).join('; ')}):
@@ -154,73 +155,73 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
           description="Una conexión da a cada persona una URL para Claude acotada a un campus, a una empresa entera o, si eres super admin, a todo el sistema." />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50">
-              <tr className="text-[11px] uppercase text-muted-foreground">
-                <th className="text-left font-bold px-4 py-2.5">Conexión</th>
-                <th className="text-left font-bold px-4 py-2.5">Para quién</th>
-                <th className="text-left font-bold px-4 py-2.5">Creada por</th>
-                <th className="text-left font-bold px-4 py-2.5">Con URL</th>
-                <th className="text-left font-bold px-4 py-2.5">Último uso</th>
-                <th className="text-left font-bold px-4 py-2.5">Tu URL</th>
-                <th className="px-4 py-2.5"></th>
+          <Tabla envolver={false} className="[&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:last-child]:pr-0">
+            <thead>
+              <tr>
+                <Th>Conexión</Th>
+                <Th>Para quién</Th>
+                <Th>Creada por</Th>
+                <Th>Con URL</Th>
+                <Th>Último uso</Th>
+                <Th>Tu URL</Th>
+                <Th></Th>
               </tr>
             </thead>
             <tbody>
               {conexiones.map((c) => (
-                <tr key={c.id} className={`border-b border-border last:border-0 ${c.active ? '' : 'opacity-60'}`}>
-                  <td className="px-4 py-3">
+                <Fila key={c.id} className={`${c.active ? '' : 'opacity-60'}`}>
+                  <Td className="py-1.5">
                     <p className="font-semibold">{c.label}</p>
-                    {!c.active && <p className="text-[11px] text-muted-foreground">Apagada: sus URLs no traen nada</p>}
-                  </td>
-                  <td className="px-4 py-3"><ParaQuien c={c} /></td>
-                  <td className="px-4 py-3">
+                    {!c.active && <p className="text-xs text-muted-foreground">Apagada: sus URLs no traen nada</p>}
+                  </Td>
+                  <Td><ParaQuien c={c} /></Td>
+                  <Td className="py-1.5">
                     <p>{c.creado_por || '—'}</p>
-                    <p className="text-[11px] text-muted-foreground">{fecha(c.created_at)}</p>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground" title={(c.con_url || []).join(', ') || undefined}>
+                    <p className="text-xs text-muted-foreground">{fecha(c.created_at)}</p>
+                  </Td>
+                  <Td className="text-muted-foreground" title={(c.con_url || []).join(', ') || undefined}>
                     {c.personas_con_url
                       ? <>{c.personas_con_url} · <span className="text-xs">{(c.con_url || []).slice(0, 3).join(', ')}{(c.con_url || []).length > 3 ? '…' : ''}</span></>
                       : 'Nadie'}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{fecha(c.ultimo_uso_claude)}</td>
-                  <td className="px-4 py-3">
+                  </Td>
+                  <Td className="text-muted-foreground">{fecha(c.ultimo_uso_claude)}</Td>
+                  <Td className="py-1.5">
                     <div className="flex items-center gap-2">
-                      {c.mcp_mio && <code className="text-[12px] text-muted-foreground">{c.mcp_mio.prefijo}…</code>}
-                      <button type="button" onClick={() => urlNueva(c)} disabled={!c.active}
-                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-primary px-2 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                      {c.mcp_mio && <code className="text-xs text-muted-foreground">{c.mcp_mio.prefijo}…</code>}
+                      <Button type="button" onClick={() => urlNueva(c)} disabled={!c.active}
+                        variant="ghost" size="sm" className="shrink-0 text-primary">
                         <Robot size={12} /> {c.mcp_mio ? 'URL nueva' : 'Sacar mi URL'}
-                      </button>
+                      </Button>
                     </div>
                     {/* Los dos tiempos de la URL (#192 y #194, Diego 05/10). */}
                     {c.mcp_mio && (
                       <div className="mt-1 space-y-0.5">
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {!c.mcp_mio.vivo ? 'Caducada: saca una URL nueva'
                             : c.mcp_mio.expires_at ? `La URL caduca el ${fecha(c.mcp_mio.expires_at)}` : 'La URL no caduca'}
                         </p>
                         {c.mcp_mio.vivo && c.active && <EstadoCodigoUrl codigo={c.mcp_mio.codigo} tokenId={c.mcp_mio.id} onCambio={recargarTodo} />}
                       </div>
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                  </Td>
+                  <Td numero>
                     {c.puede_tocar && (
                       <>
-                        <button type="button" title="Editar" aria-label={`Editar ${c.label}`} onClick={() => setEditando(c)}
-                          className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted">
+                        <Button type="button" title="Editar" aria-label={`Editar ${c.label}`} onClick={() => setEditando(c)}
+                          variant="ghost" size="icon" className="h-7 w-7">
                           <PencilSimple size={15} />
-                        </button>
-                        <button type="button" title="Borrar" aria-label={`Borrar ${c.label}`} onClick={() => borrar(c)}
-                        className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-muted">
+                        </Button>
+                        <Button type="button" title="Borrar" aria-label={`Borrar ${c.label}`} onClick={() => borrar(c)}
+                        variant="ghost" size="icon" className="h-7 w-7 hover:text-destructive">
                           <Trash size={15} />
-                        </button>
+                        </Button>
                       </>
                     )}
-                  </td>
-                </tr>
+                  </Td>
+                </Fila>
               ))}
             </tbody>
-          </table>
+          </Tabla>
         </div>
       )}
 

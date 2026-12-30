@@ -23,7 +23,7 @@ const sesion = vi.hoisted(() => ({
 }));
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 const facturas = vi.hoisted(() => ({
-  list: vi.fn(), stats: vi.fn(), listIssuers: vi.fn(), ventasSinFactura: vi.fn(),
+  list: vi.fn(), stats: vi.fn(), listIssuers: vi.fn(), ventasSinFactura: vi.fn(), pendientesDeAnular: vi.fn(),
 }));
 
 vi.mock('@/shared/api/client', () => ({ default: api, API_BASE_URL: '/api' }));
@@ -79,6 +79,7 @@ beforeEach(() => {
   facturas.stats.mockResolvedValue({ success: true, data: null });
   facturas.listIssuers.mockResolvedValue({ success: true, data: [] });
   facturas.ventasSinFactura.mockResolvedValue({ success: true, data: [] });
+  facturas.pendientesDeAnular.mockResolvedValue({ success: true, data: [] });
   api.get.mockResolvedValue({ success: true, data: [] });
 });
 afterEach(cleanup);
@@ -106,7 +107,7 @@ describe('Facturas: los botones que el servidor le niega a quien lleva equipo', 
     expect(screen.getByTitle('Editar IVA, datos del cliente, concepto o fechas')).toBeInTheDocument();
     expect(screen.getByTitle('Crear factura rectificativa (de abono)')).toBeInTheDocument();
     expect(screen.getByTitle('Asociar esta factura a una venta del cliente')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Anular/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /^Anular/ })).toBeInTheDocument();
     expect(screen.getByTitle('Eliminar: solo si se emitió por error (si no, «Anular»)')).toBeEnabled();
   });
 
@@ -121,7 +122,7 @@ describe('Facturas: los botones que el servidor le niega a quien lleva equipo', 
       expect(screen.queryByTitle('Editar IVA, datos del cliente, concepto o fechas')).not.toBeInTheDocument();
       expect(screen.queryByTitle('Crear factura rectificativa (de abono)')).not.toBeInTheDocument();
       expect(screen.queryByTitle('Asociar esta factura a una venta del cliente')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^Anular/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: /^Anular/ })).not.toBeInTheDocument();
       expect(screen.queryByTitle('Eliminar: solo si se emitió por error (si no, «Anular»)')).not.toBeInTheDocument();
     } finally {
       sesion.permissions = { '*': true };

@@ -61,7 +61,7 @@ function Dato({ etiqueta, valor, nota }: { etiqueta: string; valor: number | nul
     <div className="rounded-lg border border-border p-3">
       <div className="text-2xl font-semibold tabular-nums">{cifra(valor)}</div>
       <div className="text-xs text-muted-foreground">{etiqueta}</div>
-      {nota && <div className="mt-1 text-[11px] text-muted-foreground">{nota}</div>}
+      {nota && <div className="mt-1 text-xs text-muted-foreground">{nota}</div>}
     </div>
   );
 }

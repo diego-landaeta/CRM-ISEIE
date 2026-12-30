@@ -83,6 +83,8 @@ describe('nadie forma a mano una dirección con window.location.origin', () => {
   const PERMITIDOS = [
     /shared[\\/]lib[\\/]direccionesPublicas\.ts$/,
     /modules[\\/]whatsapp[\\/]components[\\/]AvisoAlSalir\.tsx$/,
+    // El teléfono solo habla con su propio marco: manda y acepta mensajes de este origen, no forma direcciones.
+    /modules[\\/]zadarma[\\/]components[\\/]TelefonoZadarma\.tsx$/,
   ];
 
   function codigo(dir: string, salida: string[] = []): string[] {

@@ -29,8 +29,8 @@
   no se lo da a ningún rol. Nunca se habla de uno mismo. Si no hay nada atrasado, no se
   manda.
 
-  FRENOS. El correo solo sale con el interruptor encendido: Configuración › Módulos y
-  tareas programadas («Resumen semanal de tutores») y, si la pantalla no dice nada,
+  FRENOS. El correo solo sale con el interruptor encendido: Configuración › Avisos del
+  sistema («Resumen semanal de tutores (supervisión)») y, si la pantalla no dice nada,
   SUPERVISION_RESUMEN_CORREOS_ACTIVOS=true en el `.env` (supervisionResumen.interruptor.js).
   Apagado de serie: se arma y se anota en el registro, sin llamar a Brevo. Un supervisor
   que es tutor tampoco lo recibe mientras esté puesto el freno de correos a tutores. La
@@ -75,7 +75,7 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 /** La hora de los lunes (Madrid): la de la pantalla de tareas programadas, SUPERVISION_RESUMEN_HORA o las 8. */
 export const horaDelResumen = (env = process.env) => horaDe('supervision_resumen', 'SUPERVISION_RESUMEN_HORA', 8, env);
 
-/** El interruptor del correo: la pantalla de módulos y, si no dice nada, el `.env`. Apagado de serie. */
+/** El interruptor del correo: Avisos del sistema y, si no dice nada, el `.env`. Apagado de serie. */
 export { correosActivos, CLAVE_CORREOS_RESUMEN };
 
 /**
@@ -400,7 +400,7 @@ export async function vistaPrevia(req, { ahora = new Date(), env = process.env }
   } else if (apagadoPorMi) motivo = 'Lo tienes apagado en «Mis preferencias».';
   else if (!c) motivo = 'Esta semana no hay nada atrasado: no saldría.';
   else if (frenoTutores) motivo = 'Está puesto el freno de correos a tutores.';
-  else if (!activos) motivo = 'El envío está apagado en este CRM: se enciende en Configuración › Módulos y tareas programadas («Resumen semanal de tutores»).';
+  else if (!activos) motivo = 'El envío está apagado en este CRM: se enciende en Configuración › Avisos del sistema («Resumen semanal de tutores (supervisión)»).';
   return {
     asunto: c?.asunto || null,
     html: c?.htmlContent || null,

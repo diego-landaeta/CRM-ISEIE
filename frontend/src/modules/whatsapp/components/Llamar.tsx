@@ -120,8 +120,8 @@ export default function Llamar({
             {zadarma ? (
               <div className="space-y-1.5">
                 <p className="text-sm text-muted-foreground text-center leading-relaxed">
-                  Por <strong className="text-foreground">Zadarma</strong>, la centralita: suena tu extensión
-                  y, al cogerla, se llama al prospecto{deLaFicha ? <> al <strong className="text-foreground tabular-nums">{deLaFicha}</strong>, el de su ficha</> : ' al teléfono de su ficha'}.
+                  Por <strong className="text-foreground">Zadarma</strong>, desde aquí mismo, con el micrófono
+                  del ordenador. Se llama al prospecto{deLaFicha ? <> al <strong className="text-foreground tabular-nums">{deLaFicha}</strong>, el de su ficha</> : ' al teléfono de su ficha'}.
                 </p>
                 {otroNumero && (
                   <p role="status" className="text-xs text-warning-soft-foreground text-center leading-relaxed">
@@ -138,7 +138,7 @@ export default function Llamar({
 
             <div className="flex flex-col gap-2 pt-1">
               {zadarma && (
-                <LlamarConZadarma leadId={zadarma.leadId} projectId={zadarma.projectId} variante="ancho" onHecho={onCerrar} />
+                <LlamarConZadarma leadId={zadarma.leadId} projectId={zadarma.projectId} nombre={nombre} variante="ancho" onHecho={onCerrar} />
               )}
               {/* Un enlace de verdad, no un `window.location`: asi el navegador
                   decide, y en un movil abre el telefono. En el ordenador puede

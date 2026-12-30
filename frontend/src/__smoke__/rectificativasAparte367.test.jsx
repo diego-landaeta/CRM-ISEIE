@@ -57,8 +57,8 @@ describe('Productos vendidos (lo facturado)', () => {
     const { container } = render(<CursosVendidosCard medida="facturado" />);
     await waitFor(() => expect(screen.getByText('Rectificativas (abonos)')).toBeTruthy());
     const t = textoDe(container);
-    expect(t).toMatch(/facturado 108,33 €/);
-    expect(t).not.toMatch(/facturado [-−]541/);
+    expect(t).toMatch(/Facturado 108,33 €/);
+    expect(t).not.toMatch(/Facturado [-−]541/);
     expect(t).toMatch(/958,33 €/);
   });
 

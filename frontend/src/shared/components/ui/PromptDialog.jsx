@@ -88,7 +88,7 @@ export default function PromptDialog({
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={() => !loading && onCancel?.()} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={() => !loading && onCancel?.()} />
         <form
           ref={ref}
           onSubmit={handleSubmit}
@@ -161,14 +161,14 @@ export default function PromptDialog({
               type="button"
               onClick={onCancel}
               disabled={loading}
-              className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50"
+              className="inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50"
             >
               {cancelLabel}
             </button>
             <button
               type="submit"
               disabled={!canConfirm}
-              className="inline-flex items-center h-9 px-4 rounded-md text-primary-foreground text-sm font-semibold bg-primary hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex items-center h-8 px-4 rounded-md text-primary-foreground text-sm font-semibold bg-primary hover:bg-primary/90 disabled:opacity-50"
             >
               {loading ? 'Procesando…' : confirmLabel}
             </button>
