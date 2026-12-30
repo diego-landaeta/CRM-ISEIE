@@ -23,7 +23,7 @@ export default function ConversationList({ conversations, activeId, onSelect, on
   return (
     <div className="flex flex-col h-full">
       <div className="px-4 py-3.5 flex items-center justify-between">
-        <h2 className="text-base font-bold">Chats</h2>
+        <h2 className="text-base font-semibold">Chats</h2>
         <button
           onClick={onNewChat}
           title="Nueva conversación"
