@@ -257,7 +257,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('novedades-version'),
         titulo: 'Versión y PDF',
-        texto: 'Elige otra versión para ver lo que trajo. «PDF» la baja para leerla o enviarla.',
+        texto: 'Elige otra versión para ver lo que trajo. «PDF», arriba, la baja para leerla o enviarla.',
       },
       {
         donde: anclaje('novedades-resumen'),

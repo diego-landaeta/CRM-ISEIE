@@ -67,10 +67,10 @@ export default function LeadEmailsCard({ leadId, hasEmail, onCompose, onEnrollSe
               type="button"
               onClick={onEnrollSequence}
               disabled={!hasEmail}
-              title={hasEmail ? 'Enrolar en secuencia automática' : 'Lead sin email — añade uno primero'}
+              title={hasEmail ? 'Añadir a una secuencia de correos' : 'No tiene correo: añádelo primero'}
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
-              <Lightning size={12} weight="bold" /> Enrolar
+              <Lightning size={12} weight="bold" /> Secuencia
             </button>
           )}
           <button

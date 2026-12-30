@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle, Clock, Copy, LockKey, LockKeyOpen, Prohibit, XCircle } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { mcpApi, type McpCodigo, type McpConexionClaude, type McpEstadoCodigo } from '../api/mcp.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * El estado de una URL con el código para Claude, y cada Claude conectado con
@@ -82,43 +83,43 @@ export default function EstadoCodigoUrl({ codigo, tokenId, onCambio }: {
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className={`inline-flex items-start gap-1 text-[11px] ${color}`}>
+        <span className={`inline-flex items-start gap-1 text-xs ${color}`}>
           <Icono size={12} weight="bold" className="mt-0.5 shrink-0" /> {codigo.texto}
         </span>
         {codigo.estado !== 'bloqueada' && hayAutorizadaCerrada && (
-          <button
+          <Button
             type="button"
             onClick={desbloquear}
             disabled={desbloqueando}
-            className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-bold hover:bg-muted disabled:opacity-50"
-          ><LockKeyOpen size={12} weight="bold" /> Desbloquear desde aquí</button>
+            variant="outline" size="sm" className="shrink-0"
+          ><LockKeyOpen size={12} weight="bold" /> Desbloquear desde aquí</Button>
         )}
         {codigo.estado !== 'bloqueada' && (
-          <button
+          <Button
             type="button"
             onClick={sacarCodigo}
             disabled={pidiendo}
             title="El código solo vale para esta URL"
-            className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-bold hover:bg-muted disabled:opacity-50"
-          ><LockKey size={12} weight="bold" /> {elCodigo ? 'Sacar otro' : 'Sacar código'}</button>
+            variant="outline" size="sm" className="shrink-0"
+          ><LockKey size={12} weight="bold" /> {elCodigo ? 'Sacar otro' : 'Sacar código'}</Button>
         )}
       </div>
       {elCodigo && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted px-3 py-2">
-          <code className="text-lg font-bold tracking-[0.2em]">{elCodigo.codigo}</code>
+          <code className="text-base font-semibold tracking-[0.2em]">{elCodigo.codigo}</code>
           <button
             type="button"
             onClick={() => { navigator.clipboard?.writeText(elCodigo.codigo); toast({ title: 'Código copiado' }); }}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
           ><Copy size={12} weight="bold" /> Copiar</button>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Caduca en {Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, '0')} y vale una sola vez, solo para esta URL.
             Díselo a Claude: «mi código es {elCodigo.codigo}».
           </span>
         </div>
       )}
       {!elCodigo && codigo.estado !== 'bloqueada' && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Claude te pide el código la primera vez que se conecta con esta URL; después no lo vuelve a pedir.
         </p>
       )}
@@ -166,7 +167,7 @@ export function FilaConexion({ conexion: c, onCambio, deOtraPersona = false }: {
 
   const pendiente = c.estado === 'pendiente';
   return (
-    <li className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2 py-1 text-[11px] ${
+    <li className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2 py-1 text-xs ${
       pendiente ? 'border-warning bg-warning-soft' : 'border-border bg-card'}`}
     >
       <span className="inline-flex items-center gap-1 font-semibold">
@@ -176,25 +177,25 @@ export function FilaConexion({ conexion: c, onCambio, deOtraPersona = false }: {
         {deOtraPersona ? `${c.persona} · ${c.url} · ` : ''}{nombreCliente(c)}
       </span>
       <span className="text-muted-foreground">
-        conectado el {fecha(c.created_at)}
+        Conectado el {fecha(c.created_at)}
         {pendiente ? ' · pendiente de autorizar' : c.desbloqueada ? ' · autorizado y desbloqueado' : ' · autorizado, pedirá el código'}
         {c.last_used_at ? ` · último uso ${fecha(c.last_used_at)}` : ''}
       </span>
       <span className="ml-auto inline-flex gap-1">
         {pendiente && !deOtraPersona && (
-          <button
+          <Button
             type="button"
             onClick={() => decidir('autorizar')}
             disabled={ocupado}
-            className="inline-flex h-6 items-center gap-1 rounded-md bg-primary px-2 font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          ><CheckCircle size={12} weight="bold" /> Autorizar</button>
+            size="sm" className="hover:opacity-90"
+          ><CheckCircle size={12} weight="bold" /> Autorizar</Button>
         )}
-        <button
+        <Button
           type="button"
           onClick={() => decidir('rechazar')}
           disabled={ocupado}
-          className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-card px-2 font-bold text-destructive hover:bg-muted disabled:opacity-50"
-        ><XCircle size={12} weight="bold" /> {pendiente ? 'Rechazar' : 'Quitar'}</button>
+          variant="outline" size="sm" className="text-destructive"
+        ><XCircle size={12} weight="bold" /> {pendiente ? 'Rechazar' : 'Quitar'}</Button>
       </span>
     </li>
   );
