@@ -28,7 +28,8 @@ const DATOS = {
   '/payroll/plans': { success: true, data: [{ id: 5, user_id: 7, user_nombre: 'Irene Vidal', user_email: 'irene@prueba.test', modo_horas: 15 }] },
   '/users': { success: true, data: [{ id: 7, nombre: 'Irene Vidal' }, { id: 8, nombre: 'Pablo Serra' }] },
 };
-const TODOS = ['create', 'edit', 'delete'].flatMap((a) => ['expenses', 'accounts_payable', 'payroll'].map((r) => `${r}.${a}`));
+// «Añadir plan» elige entre las personas: sin poder verlas, Nóminas no las pide.
+const TODOS = ['users.view', ...['create', 'edit', 'delete'].flatMap((a) => ['expenses', 'accounts_payable', 'payroll'].map((r) => `${r}.${a}`))];
 // «Añadir plan» es un desplegable; lo demás, botones.
 const accion = (name) => [name instanceof RegExp ? 'combobox' : 'button', { name }];
 const pinta = (Pagina) => render(<MemoryRouter><Pagina /></MemoryRouter>);
