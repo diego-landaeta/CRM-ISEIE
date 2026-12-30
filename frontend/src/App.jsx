@@ -10,6 +10,7 @@ import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import ConPermiso from '@/shared/components/layout/ConPermiso';
 import RedirigeA from '@/shared/components/RedirigeA';
 import { MARCA } from '@/shared/config/marca';
+import { EsqueletoDeLaApp } from '@/shared/components/ui/EsqueletoDePantalla';
 
 // Layout y guardas
 const AppLayout = lazy(() => import('./shared/components/layout/AppLayout'));
@@ -23,6 +24,8 @@ const SetPasswordPage = lazy(() => import('./shared/pages/SetPasswordPage'));
 const DashboardPage = lazy(() => import('./shared/pages/DashboardPage'));
 const NotFoundPage = lazy(() => import('./shared/pages/NotFoundPage'));
 const LeadsPage = lazy(() => import('./modules/leads/pages/LeadsPage'));
+// Una sola fila de pestañas en la lista: Lista · Equipo · Proceso comercial… (CRM-ISEIE#1141).
+const ProspectosLayout = lazy(() => import('./modules/leads/pages/ProspectosLayout'));
 const LeadsPipelinePage = lazy(() => import('./modules/leads/pages/LeadsPipelinePage'));
 const LeadDetailPage = lazy(() => import('./modules/leads/pages/LeadDetailPage'));
 const LeadsArchivedPage = lazy(() => import('./modules/leads/pages/LeadsArchivedPage'));
@@ -62,7 +65,7 @@ const ConexionWhatsappPage = lazy(() => import('./modules/whatsapp/pages/Conexio
 const PlantillasWhatsappPage = lazy(() => import('./modules/whatsapp/pages/PlantillasPage'));
 const BancoWhatsappPage = lazy(() => import('./modules/whatsapp/pages/BancoPage'));
 const ActividadWhatsappPage = lazy(() => import('./modules/whatsapp/pages/ActividadWhatsappPage'));
-// La app de escritorio que manda los chats cada noche (gemela de CRM#1572).
+// La app de escritorio con la que cada comercial conecta su WhatsApp (CRM#1572).
 const AppEscritorioWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AppEscritorioPage'));
 // La guia para quien usa el chat, dentro del CRM: docs/10-whatsapp.md esta
 // bien para nosotros, pero a una gestora no se le manda a un repositorio.
@@ -151,6 +154,7 @@ const FieldDefinitionsPage = lazy(() => import('./modules/field-definitions/page
 const CategoriesTreePage = lazy(() => import('./modules/product-categories/pages/CategoriesTreePage'));
 const MatriculasPage = lazy(() => import('./modules/matriculas/pages/MatriculasPage'));
 const TareasProgramadasPage = lazy(() => import('./modules/tareas-programadas/pages/TareasProgramadasPage'));
+const LecturaMensajesPage = lazy(() => import('./modules/lectura-mensajes/pages/LecturaMensajesPage'));
 const McpPage = lazy(() => import('./modules/mcp/pages/McpPage'));
 // Conexión → Moodle (#335): cursos, alumnos y recursos de cada campus, como en MultiCRM.
 const MoodlePage = lazy(() => import('./modules/moodle/pages/MoodlePage'));
@@ -226,15 +230,9 @@ function RootRedirect() {
   return <Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />;
 }
 
-const Spinner = () => (
-  <div className="flex h-screen items-center justify-center text-muted-foreground">
-    Cargando…
-  </div>
-);
-
 function App() {
   return (
-    <Suspense fallback={<Spinner />}>
+    <Suspense fallback={<EsqueletoDeLaApp />}>
       <ScrollToTop />
       <DocumentTitle />
       <Routes>
@@ -257,7 +255,7 @@ function App() {
         {/* Privadas (con layout) */}
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/leads" element={<LeadsPage />} />
+          <Route path="/leads" element={<ProspectosLayout><LeadsPage /></ProspectosLayout>} />
           <Route path="/leads/pipeline" element={<LeadsPipelinePage />} />
           <Route path="/leads/archived" element={<LeadsArchivedPage />} />
           {/* Antes que `:id`, para que «cola» y «proceso» no se lean como ids. */}
@@ -343,6 +341,8 @@ function App() {
           <Route path="/matriculas" element={<MatriculasPage />} />
           {/* Conexión → MCP y Conectores, como en MultiCRM. Quién puede usar el MCP lo decide el servidor. */}
           <Route path="/conexion/mcp" element={<McpPage />} />
+          {/* Conexión → Lectura de mensajes con IA: el Claude que lee los chats de una empresa cada mañana. */}
+          <Route path="/conexion/lectura-mensajes" element={<LecturaMensajesPage />} />
           {/* Conexión → Moodle (#335). Solo super admin y admin: lo corta el servidor. */}
           <Route path="/conexion/moodle" element={<MoodlePage />} />
           <Route path="/conexion/moodle/:campusId" element={<MoodleCampusPage />} />

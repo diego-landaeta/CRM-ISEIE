@@ -135,6 +135,9 @@ import { startWooCommerceSyncScheduler } from './jobs/wooCommerceSyncScheduler.j
 import { startStripePaymentsSyncScheduler } from './jobs/stripePaymentsSyncScheduler.js';
 import { startPaypalCobrosSyncScheduler } from './jobs/paypalCobrosSyncScheduler.js';
 import { startMonitaskSyncScheduler } from './jobs/monitaskSyncScheduler.js';
+import { startZadarmaSaldoScheduler } from './jobs/zadarmaSaldoScheduler.js';
+import { startZadarmaAsignarScheduler } from './jobs/zadarmaAsignarScheduler.js';
+import { startStripeSinAsociarCorreo } from './jobs/stripeSinAsociarCorreo.js';
 import { startStripeDisputasScheduler } from './jobs/stripeDisputasScheduler.js';
 import { startImpagoScheduler } from './jobs/impagoScheduler.js';
 import { startTutorCommissionsScheduler } from './jobs/tutorCommissionsScheduler.js';
@@ -158,6 +161,7 @@ import { startLinksPagoSeguimientoScheduler } from './jobs/linksPagoSeguimientoS
 import { startCursosPendientesScheduler } from './jobs/cursosPendientesScheduler.js';
 import { startEntregasSinCorregirScheduler } from './jobs/entregasSinCorregirScheduler.js';
 import { startResumenDiarioScheduler } from './jobs/resumenDiarioScheduler.js';
+import { startPrioridadesCorreoScheduler } from './jobs/prioridadesCorreoScheduler.js';
 import { startReporteSemanalScheduler } from './jobs/reporteSemanalScheduler.js';
 import { startMcpRotacionScheduler } from './jobs/mcpRotacionScheduler.js';
 import { startMoodleAvisosScheduler } from './jobs/moodleAvisosScheduler.js';
@@ -670,6 +674,7 @@ if (process.env.NODE_ENV !== 'test') {
         startMatriculaMoodleScheduler();
         startNovedadesScheduler();
         startResumenDiarioScheduler();
+        startPrioridadesCorreoScheduler();
         startReporteSemanalScheduler();
       } catch (err) {
         logger.error({ err }, 'Stripe sync scheduler fallo al arrancar');
@@ -685,6 +690,10 @@ if (process.env.NODE_ENV !== 'test') {
     // Monitask (#236): cada noche, solo con MONITASK_ACTIVO=1.
     try {
       startMonitaskSyncScheduler();
+    // Zadarma: un correo al día a quien diga la tarjeta cuando queda poco saldo.
+    startZadarmaSaldoScheduler();
+    startZadarmaAsignarScheduler();
+    startStripeSinAsociarCorreo();
     } catch (err) {
       logger.error({ err }, 'Monitask: la sincronización nocturna falló al arrancar');
     }

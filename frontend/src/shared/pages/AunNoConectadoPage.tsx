@@ -24,7 +24,7 @@ export default function AunNoConectadoPage({ titulo }: { titulo: string }) {
         action={(
           <Link
             to="/meta-ads"
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors"
+            className="inline-flex items-center gap-2 h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors"
           >
             <ChartLineUp size={14} weight="bold" /> Ir a Captación y publicidad › Meta Ads
           </Link>

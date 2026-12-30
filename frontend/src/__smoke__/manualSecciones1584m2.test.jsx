@@ -49,7 +49,7 @@ describe('las secciones del Manual-2 (#1584)', () => {
 
   it('el índice tiene Tareas en Operación y un grupo «Campus y tutores» con las otras tres', () => {
     const { container } = pintar();
-    const indice = container.querySelector('[data-recorrido="manual-indice"]');
+    const indice = container.querySelector('aside[data-recorrido="manual-indice"]');
     const grupo = within(indice).getByText('Campus y tutores').parentElement;
     expect(within(grupo).getAllByRole('button').map((b) => b.textContent.replace(/^\d+/, ''))).toEqual(['Tutores', 'Consultas de alumnos', 'Mi campus']);
     const operacion = within(indice).getByText('Operación').parentElement;

@@ -62,7 +62,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await q('DELETE FROM tasks WHERE created_by = ANY($1::int[]) OR assigned_to = ANY($1::int[])', [ids()]);
-  await q('DELETE FROM admin_notifications WHERE target_user_ids && $1::int[]', [ids()]);
+  await q('DELETE FROM admin_notifications WHERE cardinality(target_user_ids) > 0 AND target_user_ids <@ $1::int[]', [ids()]);
   await q('DELETE FROM email_envios WHERE destinatarios LIKE $1', [`%${MARCA.toLowerCase()}%`]);
   await q('DELETE FROM user_projects WHERE user_id = ANY($1::int[])', [ids()]);
   await q('DELETE FROM users WHERE id = ANY($1::int[])', [ids()]);

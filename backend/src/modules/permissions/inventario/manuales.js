@@ -173,6 +173,11 @@ export const PUERTAS = [
     donde: 'mcp.server.js · atenderPeticion (puedeEscribirProspectos)', controladores: ['atenderPeticion'],
     condicion: 'las herramientas que cambian prospectos desde Claude (CRM#1622)',
   },
+  {
+    id: 'mcp.asociar_cobros', modulo: 'mcp', regla: 'soloSuperadmin',
+    donde: 'mcp.server.js · atenderPeticion (puedeAsociarCobros)', controladores: ['atenderPeticion'],
+    condicion: 'asociar cobros de Stripe desde Claude (tarea 2059)',
+  },
 
   // ── WhatsApp ──
   {
