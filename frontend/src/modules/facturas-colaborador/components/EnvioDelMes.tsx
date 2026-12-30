@@ -69,9 +69,7 @@ export default function EnvioDelMes({ empresa }: { empresa: number | null }) {
 
   if (fallo || !datos) {
     return (
-      <div className="bg-card border border-border rounded-lg">
-        <EmptyState icon={PaperPlaneTilt} title={fallo ? 'No se pudo cargar el envío' : 'Cargando…'} description={fallo ?? undefined} />
-      </div>
+      <EmptyState icon={PaperPlaneTilt} title={fallo ? 'No se pudo cargar el envío' : 'Cargando…'} description={fallo ?? undefined} />
     );
   }
 
@@ -81,17 +79,17 @@ export default function EnvioDelMes({ empresa }: { empresa: number | null }) {
     ? (confirmar.persona ? [confirmar.persona] : confirmar.empresa.personas.filter((p) => p.estado === 'pendiente')) : [];
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">
+    <>
+      <p className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
         Enlaces de <strong className="text-foreground">{mes}</strong>. Salen solos en la fecha de cada empresa, en hora de Madrid.
       </p>
       {!datos.correos && (
-        <p className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
+        <p className="border-b border-border bg-warning-soft px-4 py-2.5 text-sm lg:px-6 text-warning-soft-foreground">
           Los correos de facturas están apagados en este entorno: aquí no sale ninguno.
         </p>
       )}
       {empresas.length === 0 && (
-        <div className="bg-card border border-border rounded-lg">
+        <div className="border-b border-border bg-card">
           <EmptyState icon={PaperPlaneTilt} title={empresa ? 'Nadie factura a esta empresa este mes' : 'Nadie tiene que facturar este mes'}
             description={empresa && datos.empresas.length ? 'Elige arriba otra empresa, o todas.' : 'Se añaden en la pestaña «Colaboradores».'} />
         </div>
@@ -119,7 +117,7 @@ export default function EnvioDelMes({ empresa }: { empresa: number | null }) {
           </div>
         </Dialogo>
       )}
-    </div>
+    </>
   );
 }
 
@@ -141,10 +139,10 @@ function TarjetaEmpresa({ e, datos, ocupado, alCambiarFecha, alDejarFuera, alEnv
   const guardar = async (v: string | null) => { if (await alCambiarFecha(v)) setCambiando(false); };
 
   return (
-    <section aria-label={e.razon_social} data-recorrido="envio-empresa" className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-3">
+    <section aria-label={e.razon_social} data-recorrido="envio-empresa" className="border-b border-border bg-card">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-3 lg:px-6">
         <div className="min-w-0">
-          <h2 className="font-semibold">{e.razon_social}</h2>
+          <h2 className="text-sm font-semibold">{e.razon_social}</h2>
           <p className="text-sm text-muted-foreground">
             {faltan === 0 ? 'No falta nadie por recibirlo' : pasada ? 'Salen en la próxima vuelta de la tarea' : <>Salen el <strong className="text-foreground">{fechaEscrita(e.campo)}</strong></>}
             {e.cambiada && e.cambiado_por && !pasada ? ` (lo puso ${e.cambiado_por})` : ''}
@@ -164,7 +162,7 @@ function TarjetaEmpresa({ e, datos, ocupado, alCambiarFecha, alDejarFuera, alEnv
       </div>
 
       {cambiando && (
-        <div className="flex flex-wrap items-end gap-2 border-b border-border bg-muted/30 px-4 py-3">
+        <div className="flex flex-wrap items-end gap-2 border-b border-border bg-muted/30 px-4 py-3 lg:px-6">
           <label className="block w-60">
             <span className="text-xs font-semibold text-muted-foreground">Día y hora (Madrid)</span>
             <input type="datetime-local" value={cuando} min={datos.ahora} max={datos.hasta} onChange={(x) => setCuando(x.target.value)} className={`mt-1 ${inputClass}`} />
@@ -178,7 +176,7 @@ function TarjetaEmpresa({ e, datos, ocupado, alCambiarFecha, alDejarFuera, alEnv
 
       <ul data-recorrido="envio-personas" className="divide-y divide-border text-sm">
         {e.personas.map((p) => (
-          <li key={p.colaborador_id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 ${p.estado === 'fuera' ? 'text-muted-foreground' : ''}`}>
+          <li key={p.colaborador_id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 lg:px-6 ${p.estado === 'fuera' ? 'text-muted-foreground' : ''}`}>
             <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
               <span className="font-medium">{p.nombre}</span>
               <span className="block truncate text-xs text-muted-foreground" title={p.email}>{p.email}</span>

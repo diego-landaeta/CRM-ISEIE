@@ -46,6 +46,12 @@ describe('Enviar factura automáticamente', () => {
     expect(JSON.parse(screen.getByTestId('valor').textContent || '{}')).toEqual({ auto: true, email: 'ana@example.com' });
   });
 
+  it('un correo largo se corta: el bloque puede encoger y no ensancha la página del móvil', () => {
+    render(<Montado emailFicha="una.persona.con.un.correo.muy.largo@un-dominio-largo.example.com" />);
+    expect(screen.getByRole('group', { name: 'Envío de la factura' }).className).toContain('min-w-0');
+    expect(screen.getByRole('status').className).toContain('truncate');
+  });
+
   it('Editar deja escribir otro; un correo mal escrito no se confirma', () => {
     render(<Montado emailFicha="ana@example.com" />);
     fireEvent.click(screen.getByRole('button', { name: /Editar/ }));

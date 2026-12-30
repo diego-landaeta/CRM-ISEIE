@@ -49,12 +49,12 @@ export default function AvisoTutoresInactivos({ ambito, alCambiar }: { ambito: A
 
   if (error && !ajustes) {
     return (
-      <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft px-4 py-3 text-secundario text-foreground dark:bg-destructive/15">
+      <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-3 text-sm text-foreground dark:bg-destructive/15 lg:px-6">
         No se ha podido leer el aviso de tutores inactivos: {error}
       </p>
     );
   }
-  if (!ajustes || !form) return <div className="h-24 animate-pulse rounded-lg bg-muted" aria-busy="true" aria-label="Leyendo el aviso de tutores inactivos" />;
+  if (!ajustes || !form) return <div className="h-24 animate-pulse border-b border-border bg-muted" aria-busy="true" aria-label="Leyendo el aviso de tutores inactivos" />;
 
   const cambiado = JSON.stringify(form) !== JSON.stringify(aForm(ajustes));
   const fallo = !diasValidos(form.dias_sin_entrar) ? 'Días sin entrar: un número entre 1 y 60.'
@@ -77,16 +77,16 @@ export default function AvisoTutoresInactivos({ ambito, alCambiar }: { ambito: A
   };
 
   return (
-    <section aria-labelledby="aviso-inactivos-titulo" data-recorrido="consultas-tutores-aviso-inactivos" className="space-y-3 rounded-lg border border-border bg-card p-4">
+    <section aria-labelledby="aviso-inactivos-titulo" data-recorrido="consultas-tutores-aviso-inactivos" className="space-y-3 border-b border-border bg-card px-4 py-4 lg:px-6">
       <div className="flex flex-wrap items-center gap-2">
         <BellRinging size={16} className="text-muted-foreground" aria-hidden />
-        <h2 id="aviso-inactivos-titulo" className="text-normal font-semibold text-foreground">Aviso de tutores inactivos</h2>
+        <h2 id="aviso-inactivos-titulo" className="text-sm font-semibold text-foreground">Aviso de tutores inactivos</h2>
         <span className={cn('inline-flex rounded px-1.5 py-0.5 text-xs font-semibold',
           ajustes.activo && !ajustes.sinMigracion ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground')}>
           {ajustes.activo && !ajustes.sinMigracion ? 'Encendido' : 'Apagado'}
         </span>
       </div>
-      <p className="text-secundario text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Avisa en la campana a administración y a quien supervisa tutores cuando un tutor lleva{' '}
         <strong className="font-semibold text-foreground">{plural(ajustes.dias_sin_entrar, 'día', 'días')}</strong> sin entrar en Moodle o tiene
         consultas fuera de plazo. Como mucho un aviso por tutor cada {plural(ajustes.dias_entre_avisos, 'día', 'días')}; se retira solo
@@ -99,7 +99,7 @@ export default function AvisoTutoresInactivos({ ambito, alCambiar }: { ambito: A
           Falta aplicar en la base la migración 385: hasta entonces no sale ningún aviso.
         </p>
       ) : (
-        <p className="text-secundario text-foreground" data-testid="tutores-inactivos-ahora">
+        <p className="text-sm text-foreground" data-testid="tutores-inactivos-ahora">
           {tutores.length === 0
             ? 'Ahora mismo ningún tutor de aquí lo cumple.'
             : `Ahora mismo: ${tutores.map((t) => `${t.nombre} (${porQue(t)})`).join(' · ')}.`}

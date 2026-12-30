@@ -19,12 +19,13 @@
 
 :root {
   --wa-fondo:        hsl(var(--background));        /* el area del hilo */
-  --wa-panel:        hsl(var(--card));              /* lista de chats */
-  --wa-cabecera:     hsl(var(--muted));             /* cabeceras y barra de escritura */
-  --wa-mia:          hsl(var(--success-soft));      /* burbuja propia */
+  --wa-panel:        hsl(var(--lienzo));            /* lista de chats */
+  --wa-cabecera:     hsl(var(--lienzo));            /* cabeceras y barra de escritura */
+  --wa-mia:          hsl(var(--info-soft));         /* burbuja propia */
   --wa-suya:         hsl(var(--card));              /* burbuja del otro */
   --wa-texto:        hsl(var(--foreground));
-  --wa-apagado:      hsl(var(--muted-foreground));  /* horas, subtitulos */
+  --wa-apagado:      hsl(var(--tenue));             /* horas, subtitulos */
+  --wa-secundario:   hsl(var(--muted-foreground));  /* el adelanto de cada chat */
   --wa-borde:        hsl(var(--border));
   /* No --accent: en claro casi no se distingue de --muted (95 % frente a 96 %
      de luz), y la cabecera y la barra de escribir son --muted. En el 360, donde
@@ -33,9 +34,11 @@
      sobre cualquier superficie y tema. */
   --wa-hover:        hsl(var(--foreground) / 0.08);
   --wa-tic-azul:     hsl(var(--info));
-  --wa-verde:        hsl(var(--success));           /* acentos, badge de no leidos */
+  /* El acento del CRM (rediseño #1441). Se queda el nombre: lo usan esta hoja
+     y el recorrido (tour.css), y renombrarlo no cambia lo que se ve. */
+  --wa-verde:        hsl(var(--primary));           /* acentos, botones, cita */
   /* Lo que va encima del verde (badge, boton) y del rojo. */
-  --wa-sobre-verde:  hsl(var(--success-foreground));
+  --wa-sobre-verde:  hsl(var(--primary-foreground));
   --wa-rojo:         hsl(var(--destructive));
   --wa-sobre-rojo:   hsl(var(--destructive-foreground));
   /* El rojo de LETRA casi siempre va sobre --wa-cabecera (la pildora de la
@@ -49,6 +52,9 @@
   --wa-velo:         hsl(var(--foreground) / 0.08);
   --wa-velo-fuerte:  hsl(var(--foreground) / 0.16);
   --wa-borde-suave:  hsl(var(--foreground) / 0.22);
+  /* La sombra y el velo de los paneles: negros en los dos temas, en un solo
+     sitio para no escribir el color a mano en cada regla. */
+  --wa-sombra:       0 0% 0%;
 }
 
 .wa-marco {
@@ -70,7 +76,7 @@
 }
 
 /* La lista de chats ocupa lo que necesita; el hilo, todo lo demas. */
-.wa-marco .cs-sidebar { flex: 0 0 340px; max-width: 340px; }
+.wa-marco .cs-sidebar { flex: 0 0 320px; max-width: 320px; }
 .wa-marco .cs-chat-container { flex: 1 1 auto; }
 
 /* ── Contenedores ────────────────────────────────────────────────────────── */
@@ -331,7 +337,7 @@
   background: var(--wa-cabecera);
   color: var(--wa-apagado);
   font-size: 12.5px;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, .13);
+  box-shadow: 0 1px 1px hsl(var(--wa-sombra) / .13);
 }
 /* La perdida es la unica que la gestora tiene que ATENDER: si no destaca, se
  * pierde entre los mensajes y el ticket entero no habria servido de nada. */
@@ -415,7 +421,7 @@
   border-radius: 8px;
   border: 1px solid var(--wa-borde);
   background: var(--wa-cabecera);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  box-shadow: 0 8px 24px hsl(var(--wa-sombra) / .45);
   padding: 4px;
 }
 .wa-etiquetas-titulo {
@@ -551,7 +557,7 @@
   position: fixed; inset: 0; z-index: 50;
   display: grid; place-items: center;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.6);
+  background: hsl(var(--wa-sombra) / .6);
 }
 
 .wa-panel {
@@ -559,7 +565,7 @@
   background: var(--wa-panel);
   border: 1px solid var(--wa-borde);
   border-radius: 10px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 48px hsl(var(--wa-sombra) / .55);
   overflow: hidden;
   color: var(--wa-texto);
 }
@@ -644,7 +650,7 @@
   padding: 5px 11px;
   border: 1px solid var(--wa-borde);
   border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--wa-velo);
   color: var(--wa-apagado);
   font-size: 12px;
   cursor: pointer;
@@ -734,7 +740,7 @@
   padding: 3px;
   border-radius: 9999px;
   background: var(--wa-cabecera);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .4);
+  box-shadow: 0 1px 4px hsl(var(--wa-sombra) / .4);
   opacity: 0;
   transition: opacity 0.12s;
 }
@@ -820,7 +826,7 @@
   padding: 5px 8px;
   border-left: 3px solid var(--wa-verde);
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.22);
+  background: var(--wa-velo);
 }
 .wa-cita-quien { display: block; font-size: 11.5px; font-weight: 600; color: var(--wa-verde); }
 
@@ -846,7 +852,7 @@
 .wa-autor-hueco {
   display: flex; align-items: center; justify-content: center;
   width: 28px; height: 28px; border-radius: 50%;
-  font-size: 11px; font-weight: 700; color: #fff;
+  font-size: 11px; font-weight: 700; color: hsl(var(--primary-foreground));
   overflow: hidden;
 }
 /* Los mensajes siguientes de la misma persona no repiten el avatar, pero
@@ -958,7 +964,7 @@
   border-radius: 8px;
   border: 1px solid var(--wa-borde);
   background: var(--wa-cabecera);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  box-shadow: 0 8px 24px hsl(var(--wa-sombra) / .45);
 }
 .wa-mas-fila {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -1039,7 +1045,7 @@
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
   background: hsl(var(--background));
-  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  box-shadow: 0 8px 24px hsl(var(--wa-sombra) / .18);
   overflow: hidden;
 }
 /* Colgando de la barra de arriba: hacia abajo y pegado a su botón. Arriba no
@@ -1439,37 +1445,11 @@
   .wa-barra-superior a span { display: none; }
 }
 
-/* El chat, de borde a borde en el telefono (#128).
- *
- * Era una tarjeta dentro de la pagina: el relleno del <main> (16 px por cada
- * lado, p-4), la barra de estado como otra tarjeta y 8 px de hueco entre las
- * dos. En 375 px eso son 32 px de ancho y 40 de alto que no eran del hilo.
- * Es lo mismo que hace Mensajes (MessagesPage, `-m-4`): se anula el relleno
- * del contenedor y la pantalla se queda entera para el chat.
- *
- * El alto lo sigue midiendo ChatPage, y no hay que tocarlo: `rellenoDeAbajo`
- * suma este margen negativo con el relleno del <main> y da 0, asi que el marco
- * llega justo al borde de abajo.
- *
- * Con pantalla completa no: `.wa-completa` va `fixed` contra la pantalla y un
- * margen la descolocaria.
- *
- * VA JUNTO CON el `p-4` del <main> de AppLayout.jsx (16 px en el movil). Si
- * ese relleno cambia, este margen tiene que cambiar con el: si no, sale una
- * franja o scroll horizontal. */
-@media (max-width: 640px) {
-  .wa-pagina:not(.wa-completa) { margin: -16px; }
-  .wa-pagina:not(.wa-completa) > .wa-barra-superior {
-    border-radius: 0;
-    border-width: 0 0 1px;
-  }
-  /* Mas especifico que el `space-y-2` de Tailwind (0,3,0), que si no depende
-     del orden de las hojas para ganar o perder. */
-  .wa-pagina:not(.wa-completa) > .wa-barra-superior + .wa-marco {
-    margin-top: 0;
-    border-radius: 0;
-  }
-}
+/* El chat va de borde a borde en todos los anchos: el margen negativo lo pone
+ * ChatPage (-m-4 lg:-m-6, el relleno del <main> de AppLayout). Si ese relleno
+ * cambia, ese margen tambien. El alto lo sigue midiendo ChatPage: `rellenoDeAbajo`
+ * suma el margen con el relleno y da 0. Con pantalla completa no hay margen:
+ * `.wa-completa` va `fixed` contra la pantalla. */
 
 
 /* ── La nota de voz, antes de mandarla ───────────────────────────────────────
@@ -1740,7 +1720,7 @@
 .wa-editando textarea {
   width: 100%;
   min-width: 220px;
-  background: rgb(0 0 0 / 0.25);
+  background: var(--wa-velo);
   border: 1px solid var(--wa-borde-suave);
   border-radius: 8px;
   color: var(--wa-texto);
@@ -1873,3 +1853,360 @@
      preferencia del sistema, y el CRM cambia de tema con la clase .dark. */
   color: hsl(var(--warning-soft-foreground));
 }
+
+/* ══ Rediseño #1441 ═══════════════════════════════════════════════════════════
+ *
+ * Las medidas de la propuesta aprobada: lista de 320, hilo y panel de la
+ * persona de 300; cabeceras de 52; filas de 62; burbujas de 13,5 con radio 10;
+ * barra de escribir de 60. Va al final a proposito: con la misma
+ * especificidad gana lo ultimo, y asi no hay que tocar las reglas de arriba,
+ * que cuentan por que esta cada cosa.
+ */
+
+/* El kit trae su propia letra (Helvetica): todo con la del CRM. */
+.wa-marco [class*="cs-"] { font-family: inherit; }
+
+.wa-marco { border-radius: 0; background: hsl(var(--lienzo)); }
+.wa-completa { padding: 0; background: hsl(var(--lienzo)); }
+.wa-completa .wa-marco { border-radius: 0; }
+
+/* La barra de arriba, solo con pantalla completa (la normal es la cabecera
+   del CRM). Las mismas medidas que esa: 52 px y 24 de lado. */
+.wa-barra-superior,
+.wa-completa > div.wa-barra-superior:first-child {
+  display: flex; align-items: center; gap: 10px;
+  height: 52px; padding: 0 24px;
+  border: 0; border-bottom: 1px solid hsl(var(--border));
+  border-radius: 0;
+  background: hsl(var(--lienzo)) !important;
+  color: hsl(var(--foreground));
+  font-size: 14px;
+}
+.wa-barra-titulo { font-size: 15px; font-weight: 600; }
+.wa-hueco { flex: 1 1 auto; }
+
+/* Pildoras: 12 px, peso 500, 1×8 y radio 10, como en todo el CRM. */
+.wa-pildora {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 500; line-height: 1.45;
+  padding: 1px 8px; border-radius: 10px;
+  white-space: nowrap;
+}
+.wa-pildora-ok     { background: hsl(var(--success-soft)); color: hsl(var(--success-soft-foreground)); }
+.wa-pildora-aviso  { background: hsl(var(--warning-soft)); color: hsl(var(--warning-soft-foreground)); }
+.wa-pildora-neutra { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+
+/* Los botones fantasma de la cabecera: 32 px, radio 7, letra de 13. */
+.wa-btn-cabecera {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 32px; padding: 0 12px;
+  border: 1px solid transparent; border-radius: 7px;
+  background: transparent; color: hsl(var(--muted-foreground));
+  font-size: 13px; font-weight: 500; white-space: nowrap;
+  cursor: pointer;
+}
+.wa-btn-cabecera:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.wa-btn-cabecera:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.wa-btn-cabecera-icono { width: 32px; padding: 0; }
+/* «Tutorial» y «Salir» en la barra de pantalla completa: el texto se ve. */
+.wa-barra-superior .wa-btn-cabecera span { display: inline; }
+
+/* ── La lista ─────────────────────────────────────────────────────────────── */
+
+.wa-marco .cs-conversation-list { border-right: 0; }
+
+.wa-barra-sesion { padding: 10px 16px; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--lienzo)); }
+
+.wa-barra-lista {
+  gap: 8px; padding: 10px 16px;
+  background-color: hsl(var(--lienzo));
+  border-bottom: 1px solid hsl(var(--border));
+}
+.wa-marco .wa-barra-lista .cs-search {
+  height: 32px; padding: 0 9px;
+  border: 1px solid hsl(var(--border)); border-radius: 7px;
+  background-color: hsl(var(--lienzo));
+  font-size: 13px;
+}
+.wa-marco .wa-barra-lista .cs-search__input { font-size: 13px; }
+
+/* Los filtros, dentro de la barra de la lista: una sola fila de chips que se
+   desplaza de lado (sin barra de desplazamiento a la vista), 8 entre chip y chip.
+   Las del movil van detras de una raya de 1 × 20. */
+.wa-barra-lista .wa-etiquetas {
+  flex: 1 1 auto; min-width: 0;
+  flex-wrap: nowrap; align-items: center; gap: 8px;
+  padding: 0; border: 0;
+  overflow-x: auto; scrollbar-width: none;
+}
+.wa-barra-lista .wa-etiquetas::-webkit-scrollbar { display: none; }
+/* Lo que no cabe se funde por la derecha: se ve que la fila sigue, sin un chip cortado en seco. */
+.wa-barra-lista .wa-etiquetas { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 20px; }
+.wa-etiquetas-raya { flex: none; width: 1px; height: 20px; margin: 0 4px; background: hsl(var(--border)); }
+/* Buscar y escribir a alguien nuevo: 28 × 28, como un chip sin texto. */
+.wa-barra-lista .wa-btn-buscar,
+.wa-barra-lista .wa-btn-nuevo {
+  flex: none; display: grid; place-items: center;
+  width: 28px; height: 28px; border: 0; border-radius: 7px;
+  background: transparent; color: hsl(var(--muted-foreground)); cursor: pointer;
+}
+.wa-barra-lista .wa-btn-buscar:hover,
+.wa-barra-lista .wa-btn-nuevo:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.wa-barra-lista .wa-btn-buscar:focus-visible,
+.wa-barra-lista .wa-btn-nuevo:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.wa-marco .wa-barra-lista .cs-search { height: 28px; }
+/* La barra de la sesion solo tiene algo para quien ve el WhatsApp de otras. */
+.wa-barra-sesion:empty { display: none; }
+
+/* La fila: avatar de 36, 11 × 16 de relleno, nombre de 14 y adelanto de 13. */
+.wa-marco .cs-conversation {
+  padding: 11px 16px;
+  line-height: 1.45;
+  align-items: center;
+  border-bottom: 1px solid hsl(var(--border) / .6);
+}
+.wa-marco .cs-conversation:hover { background-color: hsl(var(--muted) / .4); }
+.wa-marco .cs-conversation.cs-conversation--active { background-color: hsl(var(--info-soft) / .5); }
+.wa-marco .cs-conversation > .cs-avatar.cs-avatar--md {
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+  margin-right: 10px;
+}
+.wa-marco .cs-conversation__content { margin-right: 0; min-width: 0; }
+
+/* Las iniciales, en gris como en las tablas: el color distrae en una lista. */
+.wa-inicial {
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  font-size: 11px; font-weight: 600;
+}
+
+.wa-fila-cuerpo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wa-fila-texto { flex: 1 1 auto; min-width: 0; }
+.wa-fila-lado {
+  flex: 0 0 auto;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+}
+.wa-fila-nombre { gap: 6px; }
+.wa-fila-quien { font-size: 14px; font-weight: 500; }
+.wa-fila-adelanto { color: var(--wa-secundario); }
+/* Sin leer: nombre en seminegrita y el adelanto en negro, como se lee en la
+   propuesta; y el numero en una pildora azul debajo de la hora. */
+.wa-sin-leer .wa-fila-quien { font-weight: 600; }
+.wa-sin-leer .wa-fila-adelanto,
+.wa-sin-leer .wa-fila-autor { color: hsl(var(--foreground)); }
+.wa-fila-cuando {
+  margin-left: 0; padding-left: 0;
+  font-size: 12px; color: hsl(var(--tenue));
+}
+.wa-fila-no-leidos {
+  font-size: 12px; font-weight: 500; line-height: 1.45;
+  padding: 1px 8px; border-radius: 10px;
+  background: hsl(var(--info-soft)); color: hsl(var(--primary-text));
+  font-variant-numeric: tabular-nums;
+}
+/* El estado y las del movil junto al nombre, en pildora como las demas. */
+.wa-fila-etiqueta {
+  font-size: 12px; font-weight: 500; line-height: 1.45;
+  padding: 1px 8px; border-radius: 10px;
+}
+
+/* ── La cabecera del hilo ─────────────────────────────────────────────────── */
+
+.wa-marco .cs-conversation-header {
+  height: 52px; padding: 0 24px;
+  align-items: center;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.wa-marco .cs-conversation-header__avatar {
+  width: 28px; height: 28px; margin-right: 10px;
+}
+.wa-marco .cs-conversation-header__avatar .cs-avatar {
+  width: 28px; height: 28px; min-width: 28px; min-height: 28px;
+}
+.wa-marco .cs-conversation-header__content .cs-conversation-header__user-name {
+  font-size: 14px; font-weight: 600; line-height: 1.45;
+}
+.wa-marco .cs-conversation-header__content .cs-conversation-header__info {
+  font-size: 12px; line-height: 1.45;
+  color: hsl(var(--tenue)) !important;
+}
+
+/* Los botones de la cabecera del hilo, del tamaño de los del CRM en el PC. En
+   el telefono se quedan en 34, que es el minimo tactil. */
+@media (min-width: 641px) {
+  .wa-btn-nuevo, .wa-btn-prohibir, .wa-btn-llamar, .wa-btn-etiquetas, .wa-btn-mas {
+    width: 32px; height: 32px; border-radius: 7px;
+  }
+}
+
+/* ── El hilo ──────────────────────────────────────────────────────────────── */
+
+.wa-marco .cs-message-list {
+  background-color: hsl(var(--background));
+  background-image: none;
+}
+/* 20 × 28 de relleno, y los mensajes pegados abajo cuando son pocos: el
+   ultimo queda junto a la caja de escribir, que es donde se mira. */
+.wa-marco .cs-message-list__scroll-wrapper {
+  padding: 20px 28px;
+  display: flex; flex-direction: column;
+}
+.wa-marco .cs-message-list__scroll-wrapper > :first-child { margin-top: auto; }
+.wa-marco .cs-message-list__scroll-wrapper > .cs-message + .cs-message,
+.wa-marco .cs-message-list__scroll-wrapper > .cs-message-separator + .cs-message,
+.wa-marco .cs-message-list__scroll-wrapper > .cs-message + .cs-message-separator { margin-top: 10px; }
+
+/* La burbuja: 8 × 12, radio 10 en las cuatro esquinas, letra de 13,5. La de
+   quien escribe, en blanco con borde; la tuya, en el azul suave del CRM. */
+.wa-marco .cs-message.cs-message--incoming .cs-message__content,
+.wa-marco .cs-message.cs-message--incoming.cs-message--first .cs-message__content,
+.wa-marco .cs-message.cs-message--incoming.cs-message--normal .cs-message__content,
+.wa-marco .cs-message.cs-message--incoming.cs-message--last .cs-message__content,
+.wa-marco .cs-message.cs-message--incoming.cs-message--single .cs-message__content,
+.wa-marco .cs-message.cs-message--outgoing .cs-message__content,
+.wa-marco .cs-message.cs-message--outgoing.cs-message--first .cs-message__content,
+.wa-marco .cs-message.cs-message--outgoing.cs-message--normal .cs-message__content,
+.wa-marco .cs-message.cs-message--outgoing.cs-message--last .cs-message__content,
+.wa-marco .cs-message.cs-message--outgoing.cs-message--single .cs-message__content {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  max-width: 420px;
+}
+.wa-marco .cs-message.cs-message--incoming:not(.wa-msg-sticker):not(.wa-msg-llamada) .cs-message__content {
+  border: 1px solid hsl(var(--border));
+}
+.wa-texto { font-size: 13.5px; }
+.wa-meta,
+.cs-message--outgoing .wa-meta { font-size: 11px; line-height: 1.45; color: hsl(var(--tenue)); margin-top: 2px; }
+.cs-message--outgoing .wa-meta.wa-leido { color: var(--wa-tic-azul); }
+
+/* El dia y los avisos del hilo: una linea gris centrada, sin pastilla. */
+.wa-marco .cs-message-separator {
+  background-color: transparent;
+  color: hsl(var(--tenue));
+  font-size: 12px;
+  padding: 0;
+  margin: 10px auto 0;
+  border-radius: 0;
+}
+.wa-marco .cs-message-separator.wa-ver-mas {
+  background: transparent; border: 0;
+  color: hsl(var(--primary-text));
+}
+.wa-marco .cs-message-separator.wa-ver-mas:hover { color: hsl(var(--primary-text)); text-decoration: underline; }
+
+/* ── La barra de escribir ─────────────────────────────────────────────────────
+ *
+ * 12 × 16 de relleno, botones de 32 y el campo de 36 con radio 8: 60 px en
+ * total. El microfono y las plantillas flotan en la misma fila (el kit no deja
+ * meter botones propios); por eso el campo les deja sitio con un margen. */
+.wa-marco .cs-chat-container .cs-message-input {
+  padding: 12px 16px;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid hsl(var(--border));
+  background-color: hsl(var(--lienzo));
+}
+.wa-marco .cs-message-input__tools { align-items: center; }
+.wa-marco .cs-message-input__tools .cs-button {
+  display: grid; place-items: center;
+  width: 32px; height: 32px; padding: 0; margin: 0;
+  border-radius: 7px;
+  font-size: 16px;
+  align-self: center;
+}
+.wa-marco .cs-message-input__tools .cs-button--attachment { color: hsl(var(--muted-foreground)); }
+.wa-marco .cs-message-input__tools .cs-button--attachment:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.wa-marco .cs-message-input__tools .cs-button--send,
+.wa-marco .cs-message-input__tools .cs-button--send:hover {
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+}
+.wa-marco .cs-message-input__tools .cs-button--send:hover { background: hsl(var(--primary) / .9); }
+.wa-marco .cs-message-input__tools .cs-button--send:disabled { opacity: .5; }
+.wa-marco .cs-chat-container .cs-message-input .cs-message-input__content-editor-wrapper {
+  margin: 0;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background-color: hsl(var(--lienzo));
+}
+.wa-marco .cs-message-input__content-editor-container,
+.wa-marco .cs-message-input__content-editor {
+  background-color: hsl(var(--lienzo));
+  font-size: 14px; line-height: 20px;
+}
+.wa-marco .cs-message-input__content-editor:empty::before { color: hsl(var(--tenue)); }
+.wa-marco.wa-con-plantillas .cs-chat-container .cs-message-input .cs-message-input__content-editor-wrapper { margin-left: 40px; }
+.wa-marco:has(.wa-btn-micro) .cs-chat-container .cs-message-input .cs-message-input__content-editor-wrapper { margin-right: 40px; }
+
+.wa-btn-micro {
+  right: 56px; bottom: 14px;
+  width: 32px; height: 32px; border-radius: 7px;
+}
+.wa-btn-plantillas-caja {
+  position: absolute; left: 56px; bottom: 14px; z-index: 5;
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  border: 0; border-radius: 7px;
+  background: transparent; color: hsl(var(--muted-foreground));
+  cursor: pointer;
+}
+.wa-btn-plantillas-caja:hover,
+.wa-btn-plantillas-caja[aria-expanded="true"] { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.wa-btn-plantillas-caja:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+
+/* ── El panel de la persona ───────────────────────────────────────────────── */
+
+.wa-marco .cs-sidebar.wa-persona {
+  flex: 0 0 300px; max-width: 300px;
+  border-right: 0; border-left: 1px solid hsl(var(--border));
+  background-color: hsl(var(--lienzo));
+  overflow-y: auto;
+}
+.wa-persona-bloque { padding: 16px 22px; border-bottom: 1px solid hsl(var(--border) / .6); }
+.wa-persona-titulo { margin: 0 0 10px; font-size: 12px; font-weight: 600; color: hsl(var(--tenue)); }
+.wa-persona-datos {
+  display: grid; grid-template-columns: 104px 1fr; row-gap: 8px;
+  margin: 0; font-size: 13px; line-height: 1.45;
+}
+.wa-persona-datos dt { color: hsl(var(--tenue)); }
+.wa-persona-datos dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.wa-persona-acciones { display: grid; gap: 6px; }
+.wa-persona-boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  width: 100%; height: 32px; padding: 0 12px;
+  border: 1px solid hsl(var(--border)); border-radius: 7px;
+  background: hsl(var(--lienzo)); color: hsl(var(--foreground));
+  font-size: 13px; font-weight: 500; white-space: nowrap;
+  cursor: pointer;
+}
+.wa-persona-boton:hover { background: hsl(var(--muted)); }
+.wa-persona-boton:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.wa-persona-etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* Aqui las puestas ya se ven en pildoras: el contador del icono sobra. */
+.wa-persona .wa-etiquetas-cuantas { display: none; }
+.wa-persona .wa-btn-etiquetas { width: 24px; height: 24px; border-radius: 6px; }
+/* El estado, en el panel, con la forma de la pildora de la propuesta. */
+.wa-persona .wa-estado-elegir {
+  font-size: 12px; font-weight: 500; line-height: 1.45;
+  padding: 1px 8px; border-radius: 10px;
+  max-width: 100%;
+  /* Del ancho del estado elegido, no del más largo de la lista. */
+  field-sizing: content;
+}
+
+/* Las plantillas y el microfono flotan sobre la barra de escribir, que con la
+   lista a la izquierda empieza a 320 px y con el panel de la persona acaba a
+   300 del borde derecho: se cuentan desde ahi y no desde el marco. */
+.wa-marco.wa-con-lista .wa-btn-plantillas-caja { left: calc(320px + 56px); }
+.wa-marco.wa-con-persona .wa-btn-micro { right: calc(300px + 56px); }
+/* El estado, del ancho de su texto: en la rejilla se estiraba a toda la fila. */
+.wa-persona .wa-persona-datos dd > * { justify-self: start; }
+.wa-persona .wa-persona-datos dd { display: grid; justify-items: start; }
+/* La librería deja 2,65em debajo del último mensaje para su «escribiendo…», que
+   aquí no se usa: el último mensaje queda pegado al relleno de la lista. */
+.wa-marco .cs-message-list__scroll-wrapper > .cs-message:nth-last-child(4),
+.wa-marco .cs-message-list__scroll-wrapper > .cs-message-group:nth-last-child(4) { margin-bottom: 0; }

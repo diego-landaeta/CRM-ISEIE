@@ -387,6 +387,8 @@ const AVISOS = [
     detalle: 'Cuando te asignan uno y pasa media hora sin que lo toques.' },
   { aviso: 'resumen_del_dia', titulo: 'Resumen del día (dirección)',
     detalle: 'Cada tarde, por empresa: prospectos, ventas, cobrado y cada gestora. Solo administración.' },
+  { aviso: 'prioridades_de_hoy', titulo: 'Prioridades de hoy',
+    detalle: 'Cada mañana, a quién atender primero según la IA. A administración, el resumen por gestora.' },
   { aviso: 'plan_de_manana', titulo: 'Tu día y lo de mañana',
     detalle: 'Cada noche: lo que hiciste hoy, tu cola de mañana, tus recordatorios y cómo va tu mes.' },
   { aviso: 'semana_gestora', titulo: 'Tu semana',

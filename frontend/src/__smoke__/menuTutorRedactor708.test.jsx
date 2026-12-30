@@ -10,7 +10,7 @@ const can = (lista) => (k) => lista.includes(k);
 function loQueVe(roles, permisos) {
   const c = can(permisos);
   const pasa = (item) => canSeeItem(item, roles, false, {}, c);
-  return NAV_SECTIONS.flatMap((s) => s.items).filter(pasa).flatMap((it) => (it.children ? it.children.filter(pasa) : [it]))
+  return NAV_SECTIONS.flatMap((s) => s.items).filter((it) => (it.agrupa ? it.children.some(pasa) : pasa(it))).flatMap((it) => (it.children ? it.children.filter(pasa) : [it]))
     .map((it) => it.to).filter(Boolean);
 }
 // Lo que trae de serie (catalogo.js del servidor).

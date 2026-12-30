@@ -74,9 +74,9 @@ export function motivoParaNoSuspender({ cuota, cobrosSinAsociar = 0, cuenta, con
   if (venta && dia(cuota.fecha_vencimiento) < venta) {
     return 'La cuota tiene fecha anterior a la venta: revisa el calendario antes de suspender';
   }
-  if (conexion === null) return 'El campus no tiene Moodle conectado en Integraciones';
+  if (conexion === null) return 'El campus no tiene Moodle conectado: hay que quitarle el acceso a mano';
   if (conexion?.error) return `No se puede usar el Moodle del campus: ${conexion.error}`;
-  if (cuenta === null) return 'El alumno no tiene cuenta en el Moodle del campus (con su correo)';
+  if (cuenta === null) return 'El alumno no tiene cuenta en el Moodle del campus con el correo de su ficha (puede que allí use otro)';
   if (cuenta?.suspendido) return 'Su cuenta ya estaba suspendida en Moodle (la suspendió una persona): el CRM no la toca';
   return null;
 }

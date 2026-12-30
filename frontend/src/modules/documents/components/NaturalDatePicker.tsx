@@ -6,6 +6,7 @@
 //     formato natural es-ES.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { Button } from '@/shared/components/ui/button';
 
 interface NaturalDatePickerProps {
   value: string;
@@ -83,7 +84,7 @@ export default function NaturalDatePicker({
   const todayKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
   const selKey = parsed ? `${parsed.getFullYear()}-${parsed.getMonth()}-${parsed.getDate()}` : '';
 
-  const inputBorder = invalid ? 'border-red-400 ring-2 ring-red-400/20' : 'border-border focus:border-primary focus:ring-2 focus:ring-primary/10';
+  const inputBorder = invalid ? 'border-destructive/50 ring-2 ring-destructive/20' : 'border-border focus:border-primary focus:ring-2 focus:ring-primary/10';
 
   return (
     <div ref={wrapRef} className={`relative ${className}`}>
@@ -109,28 +110,28 @@ export default function NaturalDatePicker({
       </div>
 
       {open && (
-        <div role="dialog" className="absolute z-50 mt-1 right-0 w-72 max-w-[calc(100vw-1.5rem)] bg-card border border-border rounded-lg shadow-xl p-3">
+        <div role="dialog" className="absolute z-50 mt-1 right-0 w-72 max-w-[calc(100vw-1.5rem)] bg-card border border-border rounded-lg shadow-popover p-3">
           <div className="flex items-center justify-between mb-2">
-            <button
+            <Button
               type="button"
               onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-              className="p-1.5 rounded hover:bg-muted transition-colors"
+              variant="ghost" size="icon" className="h-7 w-7"
               aria-label="Mes anterior"
-            ><CaretLeft size={14} /></button>
+            ><CaretLeft size={14} /></Button>
             <div className="text-sm font-semibold tabular-nums">
               {MONTHS_TITLE[cursor.getMonth()]} {cursor.getFullYear()}
             </div>
-            <button
+            <Button
               type="button"
               onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
-              className="p-1.5 rounded hover:bg-muted transition-colors"
+              variant="ghost" size="icon" className="h-7 w-7"
               aria-label="Mes siguiente"
-            ><CaretRight size={14} /></button>
+            ><CaretRight size={14} /></Button>
           </div>
 
           <div className="grid grid-cols-7 gap-0.5 mb-1">
             {DAYS.map(d => (
-              <div key={d} className="text-[10px] text-muted-foreground text-center font-medium py-1">{d}</div>
+              <div key={d} className="text-xs text-muted-foreground text-center font-medium py-1">{d}</div>
             ))}
           </div>
 
@@ -160,12 +161,12 @@ export default function NaturalDatePicker({
             <button
               type="button"
               onClick={() => { onChange(fmtNaturalEs(today)); setCursor(today); setOpen(false); }}
-              className="text-[11px] text-primary hover:underline"
+              className="text-xs text-primary hover:underline"
             >Hoy</button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="text-[11px] text-muted-foreground hover:text-foreground"
+              className="text-xs text-muted-foreground hover:text-foreground"
             >Cerrar</button>
           </div>
         </div>
