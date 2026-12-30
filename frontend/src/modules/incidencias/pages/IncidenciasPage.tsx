@@ -15,6 +15,7 @@ import {
 import { TIPOS, ORDEN_TIPOS, ESTADOS, GRAVEDADES, ENTIDADES, enlaceDe, fechaHora } from '../lib/incidencias';
 import IncidenciaDialog, { type Persona, type Campus } from '../components/IncidenciaDialog';
 import CifrasIncidencias from '../components/CifrasIncidencias';
+import NoHaCargado from '@/modules/consultas/components/NoHaCargado';
 // El recorrido guiado de la pantalla (#611): solo con el botón (#681).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla } from '@/shared/components/ui/Seccion';
@@ -214,13 +215,16 @@ export default function IncidenciasPage() {
         </div>
       )}
 
-      {error && (
+      {/* Con filas ya en pantalla, la franja; sin ninguna, el aviso va en el hueco de la lista. */}
+      {error && filas.length > 0 && (
         <div role="alert" className="flex items-center gap-2 bg-destructive-soft text-destructive-soft-foreground border-b border-border px-4 py-2.5 text-sm lg:px-6">
           <XCircle size={16} weight="fill" className="shrink-0" /> {error}
         </div>
       )}
 
-      {vista === 'cifras' ? (
+      {error && !filas.length && !cargando ? (
+        <NoHaCargado titulo="No se han podido cargar las incidencias" motivo={error} onReintentar={cargar} />
+      ) : vista === 'cifras' ? (
         cifras ? <CifrasIncidencias m={cifras} onPersona={(id) => { setPersona(id); setVista('lista'); }} />
           : !cargando && <p className="p-8 text-center text-sm text-muted-foreground">No se pudieron leer las cifras.</p>
       ) : (
