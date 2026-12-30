@@ -36,29 +36,29 @@ export default function PrioridadesEnHoy({ projectId, onAbrir }: {
   const variasGestoras = new Set(filas.map((f) => f.gestora)).size > 1;
 
   return (
-    <section aria-label="Prioridades según la IA" className="overflow-hidden rounded-lg border border-border bg-card">
-      <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-4">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Sparkle size={18} weight="duotone" className="text-primary" aria-hidden="true" /> Prioridades según la IA
+    <section aria-label="Prioridades según la IA" className="border-b border-border/60 bg-card">
+      <div className="flex items-center justify-between gap-3 px-4 pb-1.5 pt-4 lg:px-6">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <Sparkle size={16} className="text-muted-foreground" aria-hidden="true" /> Prioridades según la IA
         </h2>
-        <Link to="/leads/cola" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-secundario font-medium text-primary hover:underline sm:min-h-0">
+        <Link to="/leads/cola" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline sm:min-h-0">
           {filas.length > CUANTAS ? `Ver las ${filas.length}` : 'Abrir la cola'} <ArrowRight size={14} aria-hidden="true" />
         </Link>
       </div>
-      <ul className="divide-y divide-border">
+      <ul className="divide-y divide-border/60">
         {filas.slice(0, CUANTAS).map((f) => (
           <li key={f.lead_id}>
             <button
               type="button"
               onClick={() => onAbrir(f.lead_id)}
-              className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
+              className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors lg:px-6 hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
             >
               <span className={`mt-2 h-2 w-2 shrink-0 rounded-full ${PUNTO[f.ia_nivel || 'media']}`} title={NIVEL[f.ia_nivel || 'media']} />
               <span className="min-w-0 flex-1">
-                <span className="block font-medium">{f.lead_nombre || 'Sin nombre'}<span className="sr-only">, {NIVEL[f.ia_nivel || 'media']}</span></span>
-                <span className="block truncate text-secundario text-muted-foreground">{f.ia_que_hacer || f.ia_motivo}</span>
+                <span className="block text-sm font-medium">{f.lead_nombre || 'Sin nombre'}<span className="sr-only">, {NIVEL[f.ia_nivel || 'media']}</span></span>
+                <span className="block truncate text-sm text-muted-foreground">{f.ia_que_hacer || f.ia_motivo}</span>
               </span>
-              {variasGestoras && <span className="shrink-0 text-secundario text-muted-foreground">{f.gestora}</span>}
+              {variasGestoras && <span className="shrink-0 text-sm text-muted-foreground">{f.gestora}</span>}
             </button>
           </li>
         ))}
