@@ -23,7 +23,7 @@ function formatDate(dateStr) {
   });
 }
 
-export default function DossierPanel({ productId, projectId }) {
+export default function DossierPanel({ productId, projectId, dossierWebUrl = null }: { productId: number; projectId: number; dossierWebUrl?: string | null }) {
   const {
     history, activeDossier, loading, uploading, uploadProgress, error,
     upload, download,
@@ -120,7 +120,20 @@ export default function DossierPanel({ productId, projectId }) {
         </div>
       )}
 
-      {!puedeSubir && !activeDossier && !loading && (
+      {dossierWebUrl && !activeDossier && !loading && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border p-4">
+          <FileText className="h-8 w-8 text-primary shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="font-medium">Dossier de la web</p>
+            <p className="text-sm text-muted-foreground">Lo genera la web con el temario de hoy. Si subes un PDF, se usará el tuyo.</p>
+          </div>
+          <Button variant="outline" size="sm" asChild>
+            <a href={dossierWebUrl} target="_blank" rel="noopener noreferrer"><Eye className="mr-1 h-4 w-4" /> Abrir PDF</a>
+          </Button>
+        </div>
+      )}
+
+      {!puedeSubir && !activeDossier && !dossierWebUrl && !loading && (
         <p className="text-sm text-muted-foreground">Este producto todavía no tiene dossier.</p>
       )}
 

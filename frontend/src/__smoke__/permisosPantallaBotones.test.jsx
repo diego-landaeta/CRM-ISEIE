@@ -161,6 +161,13 @@ describe('Dossier PDF: la zona de subida, con `dossiers.upload`', () => {
     expect(screen.queryByText(/Arrastra un archivo PDF/)).toBeNull();
     expect(screen.getByText('Este producto todavía no tiene dossier.')).toBeTruthy();
   });
+
+  it('sin PDF subido, se ofrece el que genera la web (#709)', () => {
+    como('gestor');
+    pintar(<DossierPanel productId={1} projectId={1} dossierWebUrl="https://iseie.com/x/?folleto=pdf" />);
+    expect(screen.getByRole('link', { name: /Abrir PDF/ }).getAttribute('href')).toBe('https://iseie.com/x/?folleto=pdf');
+    expect(screen.queryByText('Este producto todavía no tiene dossier.')).toBeNull();
+  });
 });
 
 describe('Pipeline: arrastrar a «Convertido» pide registrar la venta, como la ficha y el cambio rápido', () => {
