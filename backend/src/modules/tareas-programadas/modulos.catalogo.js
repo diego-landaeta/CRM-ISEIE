@@ -17,6 +17,7 @@ import { asociacionV2Activa } from '../stripe-payments/asociacion.config.js';
 import { compraDirectaActiva } from '../stripe-payments/compra-directa.service.js';
 import { correoSinAsociarActivo } from '../../jobs/stripeSinAsociarCorreo.js';
 import { asociarClarosActivo } from '../stripe-payments/asociar-claros.js';
+import { revisionActiva as revisionFormulariosActiva } from '../revision-formularios/revision-formularios.config.js';
 import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { nombreDelPermiso } from '../../shared/utils/faltaPermiso.js';
 
@@ -200,6 +201,11 @@ export const MODULOS = [
     clave: 'BREVO_BLOQUEADOS_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Correos del equipo bloqueados en Brevo',
     frase: 'Cada 6 horas pregunta a Brevo qué direcciones del equipo tiene bloqueadas y avisa.',
     encendido: () => bloqueadosActivo(),
+  },
+  {
+    clave: 'REVISION_FORMULARIOS_ACTIVA', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Revisión diaria de los formularios',
+    frase: 'Cada mañana mira si algún envío de las webs se ha quedado sin entrar como prospecto y manda un correo solo si hay algo nuevo. Las exclusiones y el cruce con la web, en Conexión › Webhooks › Prospectos.',
+    encendido: () => revisionFormulariosActiva(),
   },
   {
     clave: 'DIPLOMA_CONFIRMACION_ACTIVA', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Confirmación de datos del diploma',
