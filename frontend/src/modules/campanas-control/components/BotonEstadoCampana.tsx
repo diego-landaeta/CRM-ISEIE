@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Pause, Play } from '@phosphor-icons/react';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
+import { cn } from '@/shared/lib/utils';
+import { inputClass } from '@/shared/lib/ui';
 import { campanasControlApi, type Plataforma } from '../api/campanasControl.api';
 
 const NOMBRE: Record<Plataforma, string> = { meta: 'Meta Ads', google: 'Google Ads' };
@@ -46,10 +49,9 @@ export default function BotonEstadoCampana({ projectId, plataforma, campana, onC
 
   return (
     <>
-      <button type="button" onClick={() => setAbierto(true)} aria-label={`${pausar ? 'Pausar' : 'Activar'} la campaña ${campana.nombre}`}
-        className="inline-flex items-center gap-1 rounded border border-border bg-card px-1.5 py-px text-xs font-medium text-foreground hover:bg-muted">
-        {pausar ? <Pause size={11} aria-hidden /> : <Play size={11} aria-hidden />} {pausar ? 'Pausar' : 'Activar'}
-      </button>
+      <Button type="button" variant="outline" size="sm" onClick={() => setAbierto(true)} aria-label={`${pausar ? 'Pausar' : 'Activar'} la campaña ${campana.nombre}`}>
+        {pausar ? <Pause aria-hidden /> : <Play aria-hidden />} {pausar ? 'Pausar' : 'Activar'}
+      </Button>
       <ConfirmDialog
         open={abierto}
         title={pausar ? '¿Pausar esta campaña?' : '¿Activar esta campaña?'}
@@ -62,7 +64,7 @@ export default function BotonEstadoCampana({ projectId, plataforma, campana, onC
             <label className="block text-xs text-muted-foreground">
               Motivo (opcional)
               <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300}
-                className="mt-1 h-9 w-full rounded-md border border-border bg-card px-2 text-sm text-foreground" />
+                className={cn(inputClass, 'mt-1 text-foreground')} />
             </label>
           </div>
         )}
