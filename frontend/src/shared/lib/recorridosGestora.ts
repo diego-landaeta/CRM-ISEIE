@@ -147,7 +147,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
     rutas: ['/leads/cola'],
     titulo: 'La cola del día',
     permiso: 'proceso.view',
-    pantalla: ['modules/proceso/pages/ColaDelDiaPage.tsx'],
+    pantalla: ['modules/proceso/pages/ColaDelDiaPage.tsx', 'modules/proceso/components/FiltrosDeCola.tsx'],
     pasos: [
       {
         titulo: 'A quién le toca hoy',
@@ -161,7 +161,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('cola-salud'),
         titulo: 'Cómo va el día',
-        texto: 'La frase dice si el día está bajo control, y la barra, el reparto: rojo lo atrasado, ámbar lo de hoy, azul lo de mañana.',
+        texto: 'Junto al título, cuántos llegan tarde. La barra enseña el reparto: rojo lo atrasado, ámbar lo de hoy, azul lo de mañana.',
       },
       {
         donde: anclaje('cola-tramos'),
@@ -171,12 +171,12 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('cola-filtros'),
         titulo: 'Buscar y filtrar',
-        texto: 'Por nombre, correo o teléfono, por formación, por estado o por las fechas del paso. Busca en toda la cola, no solo en la página que ves.',
+        texto: 'Busca por nombre, correo o teléfono en toda la cola. En «Filtros» están la formación, el estado y las fechas del paso; los que pongas quedan a la vista.',
       },
       {
         donde: anclaje('cola-por-paso'),
         titulo: 'Por paso',
-        texto: 'Cuántos hay de cada paso y cuántos llegan tarde. Pulsa uno para hacer seguidos los del mismo paso, que llevan el mismo mensaje.',
+        texto: 'Cuántos hay de cada paso y cuántos llegan tarde. Elige uno para hacer seguidos los del mismo paso, que llevan el mismo mensaje.',
       },
       {
         donde: anclaje('cola-lista'),
