@@ -4,6 +4,9 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import { mcpApi, type McpActividad, type McpFiltrosActividad } from '../api/mcp.api';
 import { nombreDelCliente } from '../lib/cliente';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Conexión → MCP → Actividad (#195): quién consultó qué con Claude, cuándo, con
@@ -24,7 +27,7 @@ function queConsulto(p: Record<string, unknown> | null): string {
   return Object.entries(p).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ');
 }
 
-const campo = 'h-9 px-2.5 rounded-md border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
+const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
 export default function ActividadMcp() {
   const [filtros, setFiltros] = useState<McpFiltrosActividad>({ pagina: 1 });
@@ -48,19 +51,20 @@ export default function ActividadMcp() {
   const paginas = datos ? Math.max(1, Math.ceil(datos.total / datos.limite)) : 1;
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden" id="actividad">
-      <div className="p-4 border-b border-border space-y-3">
-        <div className="flex items-center gap-2">
-          <ClockCounterClockwise size={18} weight="bold" className="text-primary" />
-          <div className="flex-1">
-            <h2 className="font-semibold text-sm">Actividad</h2>
-            <p className="text-xs text-muted-foreground">Cada consulta que se ha hecho al CRM desde Claude: quién, qué, cuándo, desde dónde y con qué resultado.</p>
-          </div>
-          <button onClick={cargar} aria-label="Recargar" className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-border hover:bg-muted">
-            <ArrowClockwise size={14} weight="bold" />
-          </button>
+    // Rediseño CRM#1441: un bloque de borde a borde; los filtros en su barra y la tabla al borde.
+    <div id="actividad" className="border-b border-border bg-card" data-recorrido="mcp-actividad">
+      <div className="flex items-start gap-2 px-4 pb-1.5 pt-4 lg:px-6">
+        <ClockCounterClockwise size={16} weight="bold" className="mt-0.5 text-primary" />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-semibold">Actividad</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">Cada consulta que se ha hecho al CRM desde Claude: quién, qué, cuándo, desde dónde y con qué resultado.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <Button onClick={cargar} aria-label="Recargar" variant="ghost" size="icon">
+          <ArrowClockwise size={14} weight="bold" />
+        </Button>
+      </div>
+      <div className="border-b border-border/60 px-4 py-2.5 lg:px-6">
+        <div className="flex flex-wrap items-center gap-2">
           <select className={campo} value={filtros.persona || ''} onChange={(e) => poner('persona', e.target.value)} aria-label="Persona">
             <option value="">Todas las personas</option>
             {datos?.opciones.personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
@@ -79,12 +83,9 @@ export default function ActividadMcp() {
             <option value="ok">Correctas</option>
             <option value="error">Rechazadas o con error</option>
           </select>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Desde
-            <input type="date" className={campo} value={filtros.desde || ''} onChange={(e) => poner('desde', e.target.value)} />
-          </label>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Hasta
-            <input type="date" className={campo} value={filtros.hasta || ''} onChange={(e) => poner('hasta', e.target.value)} />
-          </label>
+          <EntreFechas desde={filtros.desde || ''} hasta={filtros.hasta || ''}
+            onDesde={(d) => poner('desde', d)}
+            onHasta={(d) => poner('hasta', d)} />
         </div>
       </div>
 
@@ -93,55 +94,55 @@ export default function ActividadMcp() {
           description={cargando ? '' : 'No hay consultas con estos filtros.'} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50">
-              <tr className="text-[11px] uppercase text-muted-foreground">
-                <th className="text-left font-bold px-4 py-2.5">Cuándo</th>
-                <th className="text-left font-bold px-4 py-2.5">Quién</th>
-                <th className="text-left font-bold px-4 py-2.5">Conexión</th>
-                <th className="text-left font-bold px-4 py-2.5">Consulta</th>
-                <th className="text-left font-bold px-4 py-2.5">Qué pidió</th>
-                <th className="text-left font-bold px-4 py-2.5">Resultado</th>
-                <th className="text-left font-bold px-4 py-2.5">Desde</th>
+          <Tabla envolver={false}>
+            <thead>
+              <tr>
+                <Th>Cuándo</Th>
+                <Th>Quién</Th>
+                <Th>Conexión</Th>
+                <Th>Consulta</Th>
+                <Th>Qué pidió</Th>
+                <Th>Resultado</Th>
+                <Th>Desde</Th>
               </tr>
             </thead>
             <tbody>
               {datos.filas.map((f) => (
-                <tr key={f.id} className="border-b border-border last:border-0 align-top">
-                  <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">{fechaHora(f.created_at)}</td>
-                  <td className="px-4 py-2.5">{f.persona || <span className="text-muted-foreground">usuario borrado</span>}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
+                <Fila key={f.id}>
+                  <Td className="text-muted-foreground">{fechaHora(f.created_at)}</Td>
+                  <Td>{f.persona || <span className="text-muted-foreground">Usuario borrado</span>}</Td>
+                  <Td className="text-muted-foreground">
                     {f.conexion ? `Conexión: ${f.conexion}` : f.url_nombre ? `${f.url_nombre} (${f.prefijo}…)` : '—'}
-                  </td>
-                  <td className="px-4 py-2.5"><code className="text-[12px]">{f.herramienta}</code></td>
-                  <td className="px-4 py-2.5 text-xs text-muted-foreground max-w-[280px] break-words">{queConsulto(f.parametros)}</td>
-                  <td className="px-4 py-2.5 text-xs">
+                  </Td>
+                  <Td><code className="text-xs">{f.herramienta}</code></Td>
+                  <Td className="text-xs text-muted-foreground max-w-[18rem] truncate" title={queConsulto(f.parametros)}>{queConsulto(f.parametros)}</Td>
+                  <Td className="py-1.5 text-xs">
                     {f.ok
-                      ? <span className="text-success font-semibold">Correcta</span>
+                      ? <span className="font-medium text-success">Correcta</span>
                       : <span className="text-destructive" title={f.error || ''}>{(f.error || 'Error').slice(0, 70)}</span>}
                     {f.duracion_ms != null && <span className="block text-muted-foreground">{f.duracion_ms} ms</span>}
-                  </td>
-                  <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
+                  </Td>
+                  <Td className="py-1.5 text-xs text-muted-foreground">
                     {nombreDelCliente(f.cliente)}{f.ip && <span className="block">{f.ip}</span>}
-                  </td>
-                </tr>
+                  </Td>
+                </Fila>
               ))}
             </tbody>
-          </table>
+          </Tabla>
         </div>
       )}
 
       {datos && datos.total > 0 && (
-        <div className="flex items-center justify-between p-3 border-t border-border text-xs text-muted-foreground">
+        <div className="flex items-center justify-between px-4 py-2.5 text-xs text-muted-foreground lg:px-6">
           <span>{datos.total} consultas</span>
           <div className="flex items-center gap-2">
-            <button disabled={datos.pagina <= 1} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina || 1) - 1 }))}
-              className="h-7 w-7 inline-flex items-center justify-center rounded border border-border disabled:opacity-40" aria-label="Página anterior">
-              <CaretLeft size={12} weight="bold" /></button>
+            <Button disabled={datos.pagina <= 1} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina || 1) - 1 }))}
+              variant="outline" size="icon" className="h-7 w-7" aria-label="Página anterior">
+              <CaretLeft size={12} weight="bold" /></Button>
             <span>Página {datos.pagina} de {paginas}</span>
-            <button disabled={datos.pagina >= paginas} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina || 1) + 1 }))}
-              className="h-7 w-7 inline-flex items-center justify-center rounded border border-border disabled:opacity-40" aria-label="Página siguiente">
-              <CaretRight size={12} weight="bold" /></button>
+            <Button disabled={datos.pagina >= paginas} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina || 1) + 1 }))}
+              variant="outline" size="icon" className="h-7 w-7" aria-label="Página siguiente">
+              <CaretRight size={12} weight="bold" /></Button>
           </div>
         </div>
       )}

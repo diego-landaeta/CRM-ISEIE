@@ -6,14 +6,14 @@ import { nombreDelPais } from '@/shared/lib/paises';
 import { soloFecha, diasHasta } from '@/shared/lib/fechas';
 
 const AVATAR_COLORS: ReadonlyArray<string> = [
-  'bg-rose-100 text-rose-700',
-  'bg-sky-100 text-sky-700',
-  'bg-emerald-100 text-emerald-700',
-  'bg-amber-100 text-amber-700',
-  'bg-violet-100 text-violet-700',
-  'bg-teal-100 text-teal-700',
+  'bg-destructive-soft text-destructive-soft-foreground',
+  'bg-info-soft text-info-soft-foreground',
+  'bg-success-soft text-success-soft-foreground',
+  'bg-warning-soft text-warning-soft-foreground',
+  'bg-indigo-soft text-indigo-soft-foreground',
+  'bg-success-soft text-success-soft-foreground',
   'bg-pink-100 text-pink-700',
-  'bg-indigo-100 text-indigo-700',
+  'bg-indigo-soft text-indigo-soft-foreground',
 ];
 
 // Una sola forma de sacar las iniciales en todo el CRM: la de shared/lib/ui (QA, 07/12).

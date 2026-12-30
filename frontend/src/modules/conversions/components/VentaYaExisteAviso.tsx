@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Warning, X } from '@phosphor-icons/react';
-import Portal from '@/shared/components/ui/portal';
+import Dialogo, { PieDialogo } from '@/shared/components/ui/Dialogo';
+import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
-import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
 import { formatCurrency } from '@/shared/lib/format';
 import { conversionsApi, type Conversion } from '../api/conversions.api';
 import PaymentDialog from './PaymentDialog';
@@ -69,7 +68,6 @@ export default function VentaYaExisteAviso({ venta, onCancelar, onCrearIgualment
   const [conversion, setConversion] = useState<Conversion | null>(null);
   const [cargando, setCargando] = useState(false);
   const [creando, setCreando] = useState(false);
-  useEscapeKey(onCancelar, !!venta && !conversion);
 
   if (!venta) return null;
 
@@ -107,61 +105,47 @@ export default function VentaYaExisteAviso({ venta, onCancelar, onCrearIgualment
     );
   }
 
+  const dato = (que: string, valor: ReactNode) => (
+    <div className="flex justify-between gap-4 py-2">
+      <dt className="flex-none text-muted-foreground">{que}</dt>
+      <dd className="min-w-0 text-right">{valor}</dd>
+    </div>
+  );
+
   return (
-    <Portal>
-      <div role="alertdialog" aria-modal="true" aria-labelledby="venta-ya-existe-titulo"
-        className="fixed inset-0 !m-0 z-[90] flex items-center justify-center p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onCancelar} />
-        <div className="relative bg-card rounded-lg border border-amber-300 dark:border-amber-800 w-full max-w-md p-5 space-y-4">
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-md bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
-              <Warning size={18} weight="bold" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 id="venta-ya-existe-titulo" className="font-semibold text-base">
-                Este alumno ya tiene una venta de este programa
-              </h3>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                (total {formatCurrency(venta.total)}, pendiente {formatCurrency(venta.pendiente)})
-              </p>
-            </div>
-            <button type="button" onClick={onCancelar} aria-label="Cerrar" className="p-1 rounded hover:bg-muted text-muted-foreground">
-              <X size={18} />
-            </button>
-          </div>
-
-          <div className="bg-muted/50 rounded-md p-3 text-sm space-y-1">
-            {venta.alumno && <div><span className="text-muted-foreground">Alumno:</span> {venta.alumno}</div>}
-            {venta.programa && <div><span className="text-muted-foreground">Programa:</span> {venta.programa}</div>}
-            {venta.fecha && <div><span className="text-muted-foreground">Venta del</span> {venta.fecha}</div>}
-            <div className="tabular-nums">
-              <span className="text-muted-foreground">Cobrado:</span> {formatCurrency(venta.cobrado)} de {formatCurrency(venta.total)}
-            </div>
-            {venta.motivo && POR_QUE[venta.motivo] && <div className="text-xs text-muted-foreground">{POR_QUE[venta.motivo]}</div>}
-            {!!venta.otras && venta.otras > 0 && (
-              <div className="text-xs text-amber-700 dark:text-amber-400">Y {venta.otras} venta{venta.otras === 1 ? '' : 's'} más del mismo programa.</div>
-            )}
-            <Link to={`/ventas/${venta.id}`} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">
-              Ver esa venta
-            </Link>
-          </div>
-
-          <p className="text-sm">
-            Si es una cuota o un pago más de la misma compra, apúntalo en esa venta. Crea otra solo si el alumno ha comprado el programa otra vez.
-          </p>
-
-          <div className="flex flex-col gap-2">
-            <button type="button" onClick={apuntarCobro} disabled={cargando || creando}
-              className="h-9 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-              {cargando ? 'Abriendo…' : 'Apuntar el cobro en esa venta'}
-            </button>
-            <button type="button" onClick={crearIgualmente} disabled={cargando || creando}
-              className="h-9 rounded-md border border-border text-sm hover:bg-muted disabled:opacity-50">
-              {creando ? 'Creando…' : 'Crear otra venta igualmente'}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Portal>
+    <Dialogo
+      open
+      onClose={onCancelar}
+      bloqueado={cargando || creando}
+      capa="z-[90]"
+      ancho="lg"
+      titulo="Este alumno ya tiene una venta de este programa"
+      ayuda="Si es una cuota o un pago más de la misma compra, apúntalo en esa venta. Crea otra solo si ha comprado el programa otra vez."
+      pie={(
+        <PieDialogo className="flex-row-reverse justify-start max-sm:flex-col max-sm:[&>button]:flex-none">
+          <Button type="button" onClick={apuntarCobro} disabled={cargando || creando} data-autofocus>
+            {cargando ? 'Abriendo…' : 'Apuntar el cobro en esa venta'}
+          </Button>
+          <Button type="button" variant="outline" onClick={crearIgualmente} disabled={cargando || creando}>
+            {creando ? 'Creando…' : 'Crear otra venta igualmente'}
+          </Button>
+        </PieDialogo>
+      )}
+    >
+      <dl className="divide-y divide-border border-y border-border text-sm">
+        {venta.alumno && dato('Alumno', <>{venta.alumno}{venta.motivo && POR_QUE[venta.motivo] && <span className="block text-xs text-muted-foreground">{POR_QUE[venta.motivo]}</span>}</>)}
+        {venta.programa && dato('Programa', venta.programa)}
+        {venta.fecha && dato('Venta del', venta.fecha)}
+        {dato('Cobrado', <span className="tabular-nums">{formatCurrency(venta.cobrado)} de {formatCurrency(venta.total)}</span>)}
+        {dato('Pendiente', <span className="font-medium tabular-nums">{formatCurrency(venta.pendiente)}</span>)}
+      </dl>
+      {!venta.alumno && venta.motivo && POR_QUE[venta.motivo] && <p className="text-xs text-muted-foreground">{POR_QUE[venta.motivo]}</p>}
+      {!!venta.otras && venta.otras > 0 && (
+        <p className="text-xs text-warning-soft-foreground">Y {venta.otras} venta{venta.otras === 1 ? '' : 's'} más del mismo programa.</p>
+      )}
+      <Link to={`/ventas/${venta.id}`} target="_blank" rel="noreferrer" className="inline-block text-sm text-primary hover:underline">
+        Ver esa venta
+      </Link>
+    </Dialogo>
   );
 }

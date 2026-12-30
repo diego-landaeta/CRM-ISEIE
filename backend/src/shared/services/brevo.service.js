@@ -65,6 +65,16 @@ const merecePenaReintentar = (estado) => estado === null || estado === 429 || es
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Brevo quiere un objeto por dirección. Una cadena con varias separadas por comas
+ * (los avisos a administradores) la rechaza entera: «email is not valid in to».
+ */
+export function listaParaBrevo(to) {
+  if (Array.isArray(to)) return to;
+  if (typeof to !== 'string') return [{ email: to.email, name: to.name }];
+  return to.split(',').map((d) => d.trim()).filter(Boolean).map((email) => ({ email }));
+}
+
+/**
  * Manda un correo por Brevo.
  *
  * Un parametro opcional que no existia antes:
@@ -132,7 +142,7 @@ async function sendEmail({ to, subject, htmlContent, textContent, tags = [], pro
 
   const payload = {
     sender: { email: remitente, name: fromName || FROM_NAME },
-    to: Array.isArray(to) ? to : [{ email: to.email || to, name: to.name }],
+    to: listaParaBrevo(to),
     subject,
     htmlContent,
     textContent,
@@ -584,7 +594,7 @@ export async function sendTicketNuevoEmail({ ticket, autor }) {
       </p>
       ${campo('Que pasa', ticket.description)}
       ${campo('Pasos para reproducirlo', ticket.steps)}
-      ${campo('Que deberia pasar', ticket.expected)}
+      ${campo('Qué debería pasar', ticket.expected)}
       ${campo('Que pasa en su lugar', ticket.actual)}
       ${campo('Por que importa', ticket.whyItMatters)}
       ${ticket.url ? `<p style="margin:10px 0; font-size:13px;"><strong>Donde</strong><br><code style="background:#f3f4f6; padding:3px 6px; border-radius:4px; word-break:break-all;">${e(ticket.url)}</code></p>` : ''}

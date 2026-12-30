@@ -1,12 +1,15 @@
-import { useState } from 'react';
-import { CheckCircle } from '@phosphor-icons/react';
+import { useId, useState } from 'react';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
 import { formatDateNumeric } from '@/shared/lib/format';
 import { toast } from '@/shared/hooks/useToast';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import FilaCampos from '@/shared/components/ui/FilaCampos';
+import { inputClass } from '@/shared/lib/ui';
 
 const fmt = (n: number | string | null | undefined) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
 // Hoy en la hora de quien lo usa, no en UTC: a las 21:00 en Caracas ya es mañana en UTC.
 function hoy() {
@@ -33,6 +36,7 @@ const METODOS: Array<[string, string]> = [
 export default function CobrarProformaDialog({ invoice, onClose, onSaved }: {
   invoice: Invoice; onClose: () => void; onSaved: () => void;
 }) {
+  const id = useId();
   const pendiente = Number(invoice.pendiente_de_la_venta ?? invoice.total ?? 0);
   const [importe, setImporte] = useState(pendiente > 0 ? pendiente.toFixed(2) : '');
   const [fecha, setFecha] = useState(hoy());
@@ -75,60 +79,40 @@ export default function CobrarProformaDialog({ invoice, onClose, onSaved }: {
   }
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={() => !working && onClose()}>
-      <div className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="p-4 border-b border-border">
-          <h3 className="font-semibold text-base">Proforma cobrada — Nº {invoice.codigo || ''}</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">{invoice.cliente_nombre}</p>
-        </div>
-        <div className="p-4 space-y-3 text-sm">
-          <p className="text-xs text-muted-foreground">
-            Se apunta el cobro en la venta y la proforma pasa a ser la <strong>factura Nº {invoice.codigo}</strong>,
-            con su número y su fecha ({invoice.fecha_emision ? formatDateNumeric(invoice.fecha_emision) : '—'}).
-          </p>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-1">
-              <span className="text-xs font-medium">Fecha del cobro</span>
-              <input type="date" value={fecha} max={hoy()} onChange={(e) => setFecha(e.target.value)}
-                className="w-full h-9 px-2 rounded-md border border-border bg-background text-sm" />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs font-medium">Importe (€)</span>
-              <input type="number" inputMode="decimal" step="0.01" min="0" value={importe}
-                onChange={(e) => setImporte(e.target.value)}
-                className="w-full h-9 px-2 rounded-md border border-border bg-background text-sm tabular-nums" />
-            </label>
-          </div>
-          <label className="space-y-1 block">
-            <span className="text-xs font-medium">Cómo pagó</span>
-            <select value={metodo} onChange={(e) => setMetodo(e.target.value)}
-              className="w-full h-9 px-2 rounded-md border border-border bg-background text-sm">
-              {METODOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          </label>
-          {bancario && (
-            <label className="space-y-1 block">
-              <span className="text-xs font-medium">Referencia del banco (opcional)</span>
-              <input value={referencia} maxLength={120} onChange={(e) => setReferencia(e.target.value)}
-                placeholder="Nº de operación o concepto"
-                className="w-full h-9 px-2 rounded-md border border-border bg-background text-sm" />
-            </label>
-          )}
-          <p className="text-xs text-muted-foreground">
-            Falta por cobrar de la venta: <strong className="tabular-nums">{fmt(pendiente)}</strong>.{' '}
-            {valido && (salda
-              ? 'Con este cobro queda saldada y la factura sale pagada.'
-              : 'Es un cobro parcial: la factura sale emitida y pasa a pagada cuando se cobre el resto.')}
-          </p>
-        </div>
-        <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} disabled={working} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
-          <button onClick={guardar} disabled={working || !valido}
-            className="h-9 px-3 rounded-md bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center gap-1.5">
-            <CheckCircle size={14} weight="bold" /> {working ? 'Guardando…' : 'Apuntar cobro y facturar'}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialogo open onClose={onClose} bloqueado={working}
+      titulo={`Proforma cobrada — Nº ${invoice.codigo || ''}`} ayuda={invoice.cliente_nombre}
+      accion={{ texto: working ? 'Guardando…' : 'Apuntar cobro y facturar', onClick: guardar, disabled: working || !valido }}>
+      <p className="text-sm text-muted-foreground">
+        Se apunta el cobro en la venta y la proforma pasa a ser la <strong className="font-medium text-foreground">factura Nº {invoice.codigo}</strong>,
+        con su número y su fecha ({invoice.fecha_emision ? formatDateNumeric(invoice.fecha_emision) : '—'}).
+      </p>
+      <FilaCampos>
+        <Field label="Fecha del cobro" htmlFor={`${id}-fecha`}>
+          <input id={`${id}-fecha`} type="date" data-autofocus value={fecha} max={hoy()} onChange={(e) => setFecha(e.target.value)}
+            className={inputClass} />
+        </Field>
+        <Field label="Importe (€)" htmlFor={`${id}-importe`}>
+          <input id={`${id}-importe`} type="number" inputMode="decimal" step="0.01" min="0" value={importe}
+            onChange={(e) => setImporte(e.target.value)} className={`${inputClass} tabular-nums`} />
+        </Field>
+      </FilaCampos>
+      <Field label="Cómo pagó" htmlFor={`${id}-metodo`}>
+        <select id={`${id}-metodo`} value={metodo} onChange={(e) => setMetodo(e.target.value)} className={inputClass}>
+          {METODOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </Field>
+      {bancario && (
+        <Field label="Referencia del banco (opcional)" htmlFor={`${id}-referencia`}>
+          <input id={`${id}-referencia`} value={referencia} maxLength={120} onChange={(e) => setReferencia(e.target.value)}
+            placeholder="Nº de operación o concepto" className={inputClass} />
+        </Field>
+      )}
+      <p className="text-sm text-muted-foreground">
+        Falta por cobrar de la venta: <strong className="font-medium text-foreground tabular-nums">{fmt(pendiente)}</strong>.{' '}
+        {valido && (salda
+          ? 'Con este cobro queda saldada y la factura sale pagada.'
+          : 'Es un cobro parcial: la factura sale emitida y pasa a pagada cuando se cobre el resto.')}
+      </p>
+    </Dialogo>
   );
 }

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { UsersThree } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import DialogoRepartoVenta, { eur, type Reparto } from './DialogoRepartoVenta';
 import usePermission from '@/shared/hooks/usePermission';
 import NombreGestora from '@/shared/components/ui/NombreGestora';
+import Iniciales from '@/shared/components/ui/Iniciales';
 
 /**
  * «Esta venta la atendimos entre dos», en la ficha de la venta.
@@ -63,10 +63,7 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
     <>
       <div className="bg-card border border-border rounded-lg p-4 text-sm">
         <div className="flex items-start justify-between gap-3 mb-3">
-          <h3 className="font-semibold flex items-center gap-2">
-            <UsersThree size={16} weight="duotone" className="text-violet-600" />
-            Vendedoras
-          </h3>
+          <h3 className="text-sm font-semibold">Vendedoras</h3>
           {puedeRepartir && (
             <button
               type="button"
@@ -80,32 +77,30 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
 
         {!data.compartida ? (
           <>
-            <div className="flex justify-between gap-3">
-              <span className="text-muted-foreground">Vendedora</span>
-              <span className="font-medium">
-                {data.titular ? <NombreGestora id={data.titular.user_id} nombre={data.titular.nombre} /> : '—'}
-              </span>
-            </div>
-            {data.titular && (
-              <p className={`mt-0.5 text-[11px] ${data.titular.activo === false ? 'text-destructive' : 'text-muted-foreground'}`}>
-                {data.titular.de_la_venta ? 'Fijada en esta venta' : 'Heredada del prospecto actual'}
-                {data.titular.activo === false ? ' · inactiva' : ''}
-              </p>
-            )}
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              La venta cuenta entera para {data.titular?.nombre || 'su vendedora'}.
-            </p>
+            {data.titular ? (
+              <div className="flex items-center gap-2.5" title={`La venta cuenta entera para ${data.titular.nombre || 'su vendedora'}.`}>
+                <Iniciales nombre={data.titular.nombre} neutro />
+                <div className="min-w-0 text-sm">
+                  <div className="truncate font-medium"><NombreGestora id={data.titular.user_id} nombre={data.titular.nombre} /></div>
+                  <p className={`text-xs ${data.titular.activo === false ? 'text-destructive' : 'text-tenue'}`}>
+                    {data.titular.de_la_venta ? 'Fijada en esta venta' : 'La del prospecto'}
+                    {data.titular.activo === false ? ' · inactiva' : ''} · cuenta entera
+                  </p>
+                </div>
+              </div>
+            ) : <p className="text-sm text-muted-foreground">Sin vendedora.</p>}
           </>
         ) : (
           <>
             <ul className="space-y-2">
               {data.partes.map((p) => (
-                <li key={p.user_id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate font-medium">
+                <li key={p.user_id} className="flex items-center gap-2.5 text-sm">
+                  <Iniciales nombre={p.nombre} neutro />
+                  <span className="min-w-0 flex-1 truncate font-medium">
                     <NombreGestora id={p.user_id} nombre={p.nombre} />
                   </span>
                   <span className="flex items-center gap-2 tabular-nums whitespace-nowrap">
-                    <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground">
                       {p.porcentaje}%
                     </span>
                     <span className="text-muted-foreground">{eur(p.importe)}</span>
@@ -114,11 +109,11 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
               ))}
             </ul>
             {data.nota && (
-              <p className="mt-2 border-t border-border pt-2 text-[11px] text-muted-foreground whitespace-pre-line">
+              <p className="mt-2 border-t border-border pt-2 text-xs text-muted-foreground whitespace-pre-line">
                 {data.nota}
               </p>
             )}
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-xs text-muted-foreground">
               {data.repartida_por ? `Repartida por ${data.repartida_por}` : 'Venta repartida'}
               {data.repartida_el ? ` · ${new Date(data.repartida_el).toLocaleDateString('es-ES')}` : ''}
               {' · '}cada una suma su parte en Ventas.
@@ -127,7 +122,7 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
               <button
                 type="button"
                 onClick={deshacer}
-                className="mt-2 text-[11px] font-medium text-red-600 hover:underline dark:text-red-400"
+                className="mt-2 text-xs font-medium text-destructive hover:underline"
               >
                 Deshacer el reparto
               </button>

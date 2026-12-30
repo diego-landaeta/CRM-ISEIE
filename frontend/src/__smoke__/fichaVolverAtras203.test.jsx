@@ -23,10 +23,16 @@ import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom';
 
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => false }) }));
 
-const { default: LeadHeaderCard } = await import('@/modules/leads/components/lead-detail/LeadHeaderCard');
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'gestor' }, permissions: {} }) }));
+
+const { default: FichaCabecera } = await import('@/modules/leads/components/lead-detail/FichaCabecera');
 
 const lead = { id: 179, nombre: 'Pedro Sanz', estado: 'nuevo', created_at: null, proyecto_nombre: 'Psiko Aprende' };
-const Ficha = () => <LeadHeaderCard lead={lead} isAdmin={false} onReassign={() => {}} onBack={() => {}} />;
+const nada = () => {};
+const Ficha = () => (
+  <FichaCabecera lead={lead} isAdmin={false} onEstadoCambiado={nada} onConvertir={nada} onNota={nada}
+    onRecordatorio={nada} onCorreo={nada} onReasignar={nada} onFusionar={nada} />
+);
 
 function Reportes() {
   const navigate = useNavigate();

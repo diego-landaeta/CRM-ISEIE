@@ -2559,6 +2559,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/connectors/lectura-mensajes",
+  "tipo": "ruta",
+  "modulo": "connectors",
+  "metodo": "GET",
+  "ruta": "/api/connectors/lectura-mensajes",
+  "relativa": "GET /lectura-mensajes",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "connectors.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/connectors/lectura-mensajes/:empresaId/control",
+  "tipo": "ruta",
+  "modulo": "connectors",
+  "metodo": "GET",
+  "ruta": "/api/connectors/lectura-mensajes/:empresaId/control",
+  "relativa": "GET /lectura-mensajes/:empresaId/control",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "mcp.administrar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/connectors/:id/mcp-url",
   "tipo": "ruta",
   "modulo": "connectors",
@@ -6661,6 +6705,94 @@
   "puertas": []
  },
  {
+  "id": "GET /api/facturas-colaborador/envio",
+  "tipo": "ruta",
+  "modulo": "facturas-colaborador",
+  "metodo": "GET",
+  "ruta": "/api/facturas-colaborador/envio",
+  "relativa": "GET /envio",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas_colaborador.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/facturas-colaborador/envio/fecha",
+  "tipo": "ruta",
+  "modulo": "facturas-colaborador",
+  "metodo": "PUT",
+  "ruta": "/api/facturas-colaborador/envio/fecha",
+  "relativa": "PUT /envio/fecha",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas_colaborador.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/facturas-colaborador/envio/persona",
+  "tipo": "ruta",
+  "modulo": "facturas-colaborador",
+  "metodo": "PUT",
+  "ruta": "/api/facturas-colaborador/envio/persona",
+  "relativa": "PUT /envio/persona",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas_colaborador.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/facturas-colaborador/envio/ahora",
+  "tipo": "ruta",
+  "modulo": "facturas-colaborador",
+  "metodo": "POST",
+  "ruta": "/api/facturas-colaborador/envio/ahora",
+  "relativa": "POST /envio/ahora",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas_colaborador.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/facturas-colaborador/mes",
   "tipo": "ruta",
   "modulo": "facturas-colaborador",
@@ -7797,6 +7929,28 @@
   "puertas": []
  },
  {
+  "id": "POST /api/impagos/cuotas/:id/suspender",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "POST",
+  "ruta": "/api/impagos/cuotas/:id/suspender",
+  "relativa": "POST /cuotas/:id/suspender",
+  "controlador": "suspenderAhora",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/incidencias/",
   "tipo": "ruta",
   "modulo": "incidencias",
@@ -8799,6 +8953,32 @@
   "puertas": []
  },
  {
+  "id": "GET /api/invoices/pendientes-de-anular",
+  "tipo": "ruta",
+  "modulo": "invoices",
+  "metodo": "GET",
+  "ruta": "/api/invoices/pendientes-de-anular",
+  "relativa": "GET /pendientes-de-anular",
+  "controlador": "pendientesDeAnular",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/invoices/regimenes",
   "tipo": "ruta",
   "modulo": "invoices",
@@ -9687,6 +9867,28 @@
     "tipo": "puede",
     "claves": [
      "facturas.devolver_a_cola"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/invoices/:id/marcar-anulada-por-abono",
+  "tipo": "ruta",
+  "modulo": "invoices",
+  "metodo": "POST",
+  "ruta": "/api/invoices/:id/marcar-anulada-por-abono",
+  "relativa": "POST /:id/marcar-anulada-por-abono",
+  "controlador": "marcarAnuladaPorAbono",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.gestionar"
     ]
    }
   ],
@@ -12940,6 +13142,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/monitask/actividad/:id/dias/:dia",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "GET",
+  "ruta": "/api/monitask/actividad/:id/dias/:dia",
+  "relativa": "GET /actividad/:id/dias/:dia",
+  "controlador": "detalleDelDia",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/monitask/actividad/:id/dias/:dia/capturas/:ms",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "GET",
+  "ruta": "/api/monitask/actividad/:id/dias/:dia/capturas/:ms",
+  "relativa": "GET /actividad/:id/dias/:dia/capturas/:ms",
+  "controlador": "captura",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.capturas"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/monitask/cotejo",
   "tipo": "ruta",
   "modulo": "monitask",
@@ -13533,6 +13779,50 @@
   "ruta": "/api/novedades/:version/enviar",
   "relativa": "POST /:version/enviar",
   "controlador": "enviar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "novedades.enviar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/novedades/:version/programada",
+  "tipo": "ruta",
+  "modulo": "novedades",
+  "metodo": "GET",
+  "ruta": "/api/novedades/:version/programada",
+  "relativa": "GET /:version/programada",
+  "controlador": "programada",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "novedades.enviar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/novedades/:version/programada",
+  "tipo": "ruta",
+  "modulo": "novedades",
+  "metodo": "PUT",
+  "ruta": "/api/novedades/:version/programada",
+  "relativa": "PUT /:version/programada",
+  "controlador": "programar",
   "publica": false,
   "guardias": [
    {
@@ -14541,6 +14831,28 @@
   "ruta": "/api/proceso/cola/resumen",
   "relativa": "GET /cola/resumen",
   "controlador": "resumenCola",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "proceso.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/proceso/cola/prioridades",
+  "tipo": "ruta",
+  "modulo": "proceso",
+  "metodo": "GET",
+  "ruta": "/api/proceso/cola/prioridades",
+  "relativa": "GET /cola/prioridades",
+  "controlador": "prioridadesIA",
   "publica": false,
   "guardias": [
    {
@@ -19483,6 +19795,72 @@
   ]
  },
  {
+  "id": "GET /api/tutores/ajustes/remitentes",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/ajustes/remitentes",
+  "relativa": "GET /ajustes/remitentes",
+  "controlador": "remitentesDelAviso",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/tutores/ajustes/remitentes/:issuerId",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "PUT",
+  "ruta": "/api/tutores/ajustes/remitentes/:issuerId",
+  "relativa": "PUT /ajustes/remitentes/:issuerId",
+  "controlador": "guardarRemitenteDelAviso",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.ajustes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/tutores/ajustes/remitentes/:issuerId/probar",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "POST",
+  "ruta": "/api/tutores/ajustes/remitentes/:issuerId/probar",
+  "relativa": "POST /ajustes/remitentes/:issuerId/probar",
+  "controlador": "probarRemitenteDelAviso",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.ajustes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/tutores/simulacion",
   "tipo": "ruta",
   "modulo": "tutores",
@@ -22688,6 +23066,18 @@
   "puertas": []
  },
  {
+  "id": "GET /api/whatsapp-app/instalador",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/instalador",
+  "relativa": "GET /instalador",
+  "controlador": "instalador",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
   "id": "GET /api/whatsapp-app/mia",
   "tipo": "ruta",
   "modulo": "whatsapp-app",
@@ -22761,6 +23151,28 @@
   "ruta": "/api/whatsapp-app/descarga",
   "relativa": "GET /descarga",
   "controlador": "descargar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/descarga-enlace",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/descarga-enlace",
+  "relativa": "GET /descarga-enlace",
+  "controlador": "enlaceDescarga",
   "publica": false,
   "guardias": [
    {
@@ -23520,6 +23932,116 @@
   "puertas": []
  },
  {
+  "id": "POST /api/zadarma/telefono",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/telefono",
+  "relativa": "POST /telefono",
+  "controlador": "telefono",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/marcar",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/marcar",
+  "relativa": "POST /marcar",
+  "controlador": "marcar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/linea/:campus",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/linea/:campus",
+  "relativa": "GET /linea/:campus",
+  "controlador": "linea",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/linea",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/linea",
+  "relativa": "POST /linea",
+  "controlador": "seguirLinea",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/historial",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/historial",
+  "relativa": "GET /historial",
+  "controlador": "historial",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/zadarma/estado",
   "tipo": "ruta",
   "modulo": "zadarma",
@@ -23611,6 +24133,160 @@
    {
     "tipo": "alcance",
     "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/empresas",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/empresas",
+  "relativa": "GET /empresas",
+  "controlador": "empresas",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/zadarma/empresas/:issuerId",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "PUT",
+  "ruta": "/api/zadarma/empresas/:issuerId",
+  "relativa": "PUT /empresas/:issuerId",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/empresas/:issuerId/probar",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/empresas/:issuerId/probar",
+  "relativa": "POST /empresas/:issuerId/probar",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/zadarma/empresas/:issuerId",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "DELETE",
+  "ruta": "/api/zadarma/empresas/:issuerId",
+  "relativa": "DELETE /empresas/:issuerId",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/empresas/:issuerId/centralita",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/empresas/:issuerId/centralita",
+  "relativa": "GET /empresas/:issuerId/centralita",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/empresas/:issuerId/extensiones",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/empresas/:issuerId/extensiones",
+  "relativa": "GET /empresas/:issuerId/extensiones",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/zadarma/empresas/:issuerId/extensiones",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "PUT",
+  "ruta": "/api/zadarma/empresas/:issuerId/extensiones",
+  "relativa": "PUT /empresas/:issuerId/extensiones",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
    }
   ],
   "puertas": []
@@ -23842,6 +24518,30 @@
   "condicion": "las herramientas que cambian prospectos desde Claude (CRM#1622)",
   "regla": "soloSuperadmin",
   "puerta": "mcp.escribir_prospectos"
+ },
+ {
+  "id": "POST /api/mcp/ · mcp.asociar_cobros",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "asociar cobros de Stripe desde Claude (tarea 2059)",
+  "regla": "soloSuperadmin",
+  "puerta": "mcp.asociar_cobros"
+ },
+ {
+  "id": "POST /api/mcp/u/:secreto · mcp.asociar_cobros",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/u/:secreto",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "asociar cobros de Stripe desde Claude (tarea 2059)",
+  "regla": "soloSuperadmin",
+  "puerta": "mcp.asociar_cobros"
  },
  {
   "id": "GET /api/whatsapp/chats · whatsapp.supervisar",

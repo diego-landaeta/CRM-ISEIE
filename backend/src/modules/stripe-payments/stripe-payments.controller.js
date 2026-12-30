@@ -130,7 +130,7 @@ export async function link(req, res, next) {
 export async function deLaVenta(req, res, next) {
   try {
     const conversionId = Number(req.params.conversionId);
-    if (!Number.isInteger(conversionId) || conversionId <= 0) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (!Number.isInteger(conversionId) || conversionId <= 0) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const { cargosStripeSueltos } = await import('../conversions/saldar-cuotas.js');
     const { query } = await import('../../shared/config/db.js');
     const { rows: venta } = await query('SELECT project_id FROM conversions WHERE id = $1', [conversionId]);
@@ -154,8 +154,8 @@ export async function deLaVenta(req, res, next) {
 export async function unlink(req, res, next) {
   try {
     const cargo = await cargoSuyo(req);
-    await model.linkPayment(cargo.id, { leadId: null, conversionId: null, conversionPaymentId: null, userId: req.user?.userId, method: null });
-    res.json({ success: true });
+    const data = await service.deshacerAsociacion(cargo, { userId: req.user?.userId, ip: req.ip });
+    res.json({ success: true, data });
   } catch (e) { next(e); }
 }
 
@@ -199,7 +199,7 @@ export async function webhook(req, res, next) {
     if (!service.verifyStripeSignature(rawBody, sigHeader, secret)) {
       logger.warn({ projectId: pid }, 'Webhook de Stripe con firma invalida');
       anotaWebhook('stripe', 'rechazado', 'firma invalida', pid);
-      return res.status(400).send('Firma invalida');
+      return res.status(400).send('Firma no válida');
     }
     const event = JSON.parse(rawBody);
     const result = await service.handleWebhookEvent(pid, event);

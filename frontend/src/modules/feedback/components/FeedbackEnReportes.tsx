@@ -106,7 +106,7 @@ export default function FeedbackEnReportes({ from, to, issuerId, project, onDato
 
   if (fallo) {
     return (
-      <p role="alert" className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
+      <p role="alert" className="text-sm text-muted-foreground border-b border-border py-4 px-4 lg:px-6">
         No se han podido cargar las cifras de feedback. Se pueden ver en <Link to="/informes/feedback" className="font-semibold text-primary hover:underline">el panel de Feedback</Link>.
       </p>
     );
@@ -159,14 +159,14 @@ export default function FeedbackEnReportes({ from, to, issuerId, project, onDato
   }
 
   return (
-    <section className="rounded-lg border border-border bg-card p-4" aria-labelledby="feedback-en-reportes">
+    <section className="border-b border-border py-4 px-4 lg:px-6" aria-labelledby="feedback-en-reportes">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 id="feedback-en-reportes" className="flex items-center gap-2 text-sm font-semibold">
-          <ChatCircleText size={16} /> Feedback · por qué no compran
+          Feedback · por qué no compran
         </h3>
         <div className="flex items-center gap-2">
           <button type="button" onClick={descargarRespuestas} disabled={bajando || t.respondidos === 0}
-            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
+            className="flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
             <DownloadSimple size={14} weight="bold" /> {bajando ? 'Preparando…' : 'Respuestas (CSV)'}
           </button>
           <Link to="/informes/feedback" className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
