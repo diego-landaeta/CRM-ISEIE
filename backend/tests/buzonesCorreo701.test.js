@@ -204,6 +204,7 @@ describe('conectar buzones desde el panel', () => {
     // Y se descifra a lo que se guardó, con los valores de Hostinger por defecto.
     expect(descifrarConexion(f)).toEqual({
       host: 'imap.hostinger.com', puerto: 993, usuario: FACT, clave: CLAVE_BUENA,
+      smtpHost: null, smtpPuerto: null, smtpSeguridad: null, smtpUsuario: null, smtpClave: null,
     });
   });
 
@@ -598,7 +599,10 @@ describe('la contraseña guardada no sale a otro servidor (revisión de CRM#1058
     const r = await cambiar(buzon, { host: 'imap.hostinger.com', puerto: 993, usuario: RRHH });
     expect(r.status).toBe(200);
     const d = descifrarConexion(await one('SELECT * FROM correo_buzones WHERE id = $1', [buzon]));
-    expect(d).toEqual({ host: 'imap.hostinger.com', puerto: 993, usuario: RRHH, clave: CLAVE_BUENA });
+    expect(d).toEqual({
+      host: 'imap.hostinger.com', puerto: 993, usuario: RRHH, clave: CLAVE_BUENA,
+      smtpHost: null, smtpPuerto: null, smtpSeguridad: null, smtpUsuario: null, smtpClave: null,
+    });
   });
 
   it('cambiar: otro servidor CON contraseña se guarda con la nueva', async () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from 'vitest';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
@@ -173,6 +173,12 @@ describe('CRM-ISEIE#1056 · guardar el servidor de salida de un buzón', () => {
 });
 
 describe('CRM-ISEIE#1056 · «Probar envío»', () => {
+  // molinangel: «Probar envío» pasa por el mismo freno de pruebas que cualquier
+  // otro correo (CRM#1274), así que hay que darle de alta el dominio de prueba.
+  beforeEach(() => {
+    vi.stubEnv('EMAIL_LISTA_BLANCA', `@${dom}`);
+  });
+
   it('con servidor propio en la pantalla, manda por él (origen: pantalla)', async () => {
     const creado = await conectar(SUPER, {
       nombre: 'Propio', direccion: `propio1056@${dom}`, clave: CLAVE_BUENA, project_id: MIO,
@@ -253,5 +259,39 @@ describe('CRM-ISEIE#1056 · quién puede', () => {
     const r = await probarEnvio(GESTORA, {}, creado.body.data.id);
     expect(r.status).toBe(403);
     expect(SMTP_LLAMADAS).toHaveLength(0);
+  });
+});
+
+describe('CRM-ISEIE#1056 · candado por campus (paridad con CRM#1274, molinangel 28/12)', () => {
+  it('un buzón de un campus no sirve para una llamada de otro campus ni sin campus', async () => {
+    const { conexionSalida, mandarPorBuzon } = await import('../src/shared/services/correo-salida.service.js');
+    const OTRO_CAMPUS = 999999;
+    const buzon = {
+      smtpHost: 'smtp.hostinger.com', smtpClave: CLAVE_SMTP_BUENA,
+      usuario: `campus@${dom}`, clave: CLAVE_BUENA, projectId: MIO,
+    };
+    expect(conexionSalida(buzon, MIO)).toBeTruthy();
+    expect(conexionSalida(buzon, OTRO_CAMPUS)).toBeNull();
+    expect(conexionSalida(buzon, null)).toBeNull();
+
+    const r = await mandarPorBuzon(buzon, {
+      to: `destino-general@${dom}`, subject: 'x', htmlContent: '<p>x</p>', projectId: OTRO_CAMPUS,
+    });
+    expect(r.sent).toBe(false);
+    expect(r.reason).toBe('SIN_SALIDA');
+    expect(SMTP_LLAMADAS).toHaveLength(0);
+  });
+
+  it('un buzón sin campus (general) sirve para cualquier llamada', async () => {
+    vi.stubEnv('EMAIL_LISTA_BLANCA', `@${dom}`);
+    const { conexionSalida, mandarPorBuzon } = await import('../src/shared/services/correo-salida.service.js');
+    const buzonGeneral = {
+      smtpHost: 'smtp.hostinger.com', smtpClave: CLAVE_SMTP_BUENA,
+      usuario: `general@${dom}`, clave: CLAVE_BUENA, projectId: null,
+    };
+    expect(conexionSalida(buzonGeneral, MIO)).toBeTruthy();
+    expect(conexionSalida(buzonGeneral, null)).toBeTruthy();
+    const r = await mandarPorBuzon(buzonGeneral, { to: `destino-general@${dom}`, subject: 'x', htmlContent: '<p>x</p>' });
+    expect(r.sent).toBe(true);
   });
 });

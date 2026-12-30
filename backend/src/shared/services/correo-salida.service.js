@@ -37,7 +37,16 @@ function conexionSalidaDelEnv() {
  * si no el del `.env`. Sin `smtpUsuario`/`smtpClave` propios, usa los mismos
  * que la lectura del buzón (es la misma cuenta de correo).
  */
-export function conexionSalida(buzon) {
+export function conexionSalida(buzon, callerProjectId = null) {
+  // Candado por campus (paridad con CRM#1274, molinangel 28/12): un buzón de
+  // un campus concreto no sirve para una llamada que no diga ese mismo campus.
+  // Hoy nadie más llama a esto que «Probar envío» (que siempre pasa el campus
+  // del propio buzón), pero deja la protección lista para cuando algo
+  // automático —como «avisar al tutor»— busque un buzón y mande por él.
+  if (buzon?.projectId != null
+    && (callerProjectId == null || Number(buzon.projectId) !== Number(callerProjectId))) {
+    return null;
+  }
   if (buzon?.smtpHost) {
     return {
       host: buzon.smtpHost,
@@ -50,8 +59,8 @@ export function conexionSalida(buzon) {
   return conexionSalidaDelEnv();
 }
 
-export function haySalidaPropia(buzon) {
-  return Boolean(conexionSalida(buzon));
+export function haySalidaPropia(buzon, callerProjectId = null) {
+  return Boolean(conexionSalida(buzon, callerProjectId));
 }
 
 function transporte(conexion) {
@@ -88,8 +97,8 @@ function comoDestinos(to) {
  * buzón no tiene servidor de salida propio ni hay respaldo en el `.env`),
  * `'DESTINO_NO_PERMITIDO'` (SSRF) o `'SMTP_ERROR'`.
  */
-export async function mandarPorBuzon(buzon, { to, subject, htmlContent, textContent, fromName, replyTo, attachment } = {}) {
-  const conexion = conexionSalida(buzon);
+export async function mandarPorBuzon(buzon, { to, subject, htmlContent, textContent, fromName, replyTo, attachment, projectId } = {}) {
+  const conexion = conexionSalida(buzon, projectId);
   if (!conexion) return { sent: false, reason: 'SIN_SALIDA' };
 
   const destino = await destinoSeguro(conexion, { puertos: PUERTOS_SMTP, motivoPuerto: MOTIVO_PUERTO_SMTP });
@@ -129,8 +138,8 @@ export async function mandarPorBuzon(buzon, { to, subject, htmlContent, textCont
  * Devuelve `{ ok: true, messageId, origen, copiaEnEnviados }` o
  * `{ ok: false, motivo }`.
  */
-export async function probarEnvio(buzon, { copiaEnEnviados = false } = {}) {
-  const conexion = conexionSalida(buzon);
+export async function probarEnvio(buzon, { copiaEnEnviados = false, projectId } = {}) {
+  const conexion = conexionSalida(buzon, projectId);
   if (!conexion) return { ok: false, motivo: 'Este buzón no tiene servidor de salida configurado ni en la pantalla ni en el servidor.' };
 
   const destino = await destinoSeguro(conexion, { puertos: PUERTOS_SMTP, motivoPuerto: MOTIVO_PUERTO_SMTP });

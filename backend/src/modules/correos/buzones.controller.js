@@ -277,6 +277,7 @@ export async function probarEnvio(req, res, next) {
       smtpHost: null, smtpPuerto: null, smtpSeguridad: null, smtpUsuario: null, smtpClave: null,
     };
     let buzonId = null;
+    let buzonProjectId = null;
     let copiaEnEnviados = Boolean(d.copiaEnEnviados);
     if (req.params.id) {
       const b = await buzonVisible(req, req.params.id);
@@ -284,6 +285,7 @@ export async function probarEnvio(req, res, next) {
       base = descifrarConexion(await model.conexionCifrada(b.id));
       exigirClaveSiCambiaServidor(d, base);
       buzonId = b.id;
+      buzonProjectId = b.project_id;
       copiaEnEnviados = d.copiaEnEnviados ?? b.copia_en_enviados;
     }
     const conexion = {
@@ -296,11 +298,15 @@ export async function probarEnvio(req, res, next) {
       smtpSeguridad: d.smtpSeguridad || base.smtpSeguridad,
       smtpUsuario: d.smtpUsuario || base.smtpUsuario,
       smtpClave: d.smtpClave || base.smtpClave,
+      // El propio campus del buzón: «Probar envío» siempre se pregunta a sí
+      // mismo, así que nunca lo bloquea; deja el candado listo para cuando
+      // algo automático pida un buzón ajeno (CRM-ISEIE#1056, paridad CRM#1274).
+      projectId: buzonProjectId,
     };
     if (!conexion.usuario || !conexion.clave) {
       throw new AppError('Faltan el usuario o la contraseña del buzón', 400, 'VALIDATION_ERROR');
     }
-    const salida = conexionSalida(conexion);
+    const salida = conexionSalida(conexion, conexion.projectId);
     if (!salida) {
       throw new AppError(
         'Este buzón no tiene servidor de salida configurado ni en la pantalla ni en el servidor',
@@ -309,7 +315,7 @@ export async function probarEnvio(req, res, next) {
       );
     }
     await exigirDestino({ host: salida.host, puerto: salida.puerto }, { puertos: PUERTOS_SMTP, motivoPuerto: MOTIVO_PUERTO_SMTP });
-    const resultado = await probarEnvioSmtp(conexion, { copiaEnEnviados });
+    const resultado = await probarEnvioSmtp(conexion, { copiaEnEnviados, projectId: buzonProjectId });
     if (buzonId) {
       await model.registrarPruebaEnvio(buzonId, { ok: resultado.ok, error: resultado.motivo });
     }
