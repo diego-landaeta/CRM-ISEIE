@@ -4,6 +4,7 @@ import { Plus, GitMerge, MagnifyingGlass } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { rfcApi, RfcSummary, ESTADO_LABELS, ESTADO_COLORS } from '../api/changeRequests.api';
 import { toast } from '@/shared/hooks/useToast';
+import NoHaCargado from '@/modules/consultas/components/NoHaCargado';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Button } from '@/shared/components/ui/button';
@@ -15,6 +16,8 @@ export default function ChangeRequestsPage() {
   const { activeProject, user, projects } = useAuth() as { activeProject: { id?: number } | null; user: { role: string } | null; projects: Array<{ id: number; nombre: string }> };
   const [items, setItems] = useState<RfcSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  // Por qué no ha cargado la lista: sin esto salía «Sin solicitudes todavía».
+  const [fallo, setFallo] = useState<string | null>(null);
   const [estadoFilter, setEstadoFilter] = useState<string>('');
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
@@ -32,14 +35,18 @@ export default function ChangeRequestsPage() {
 
   function load() {
     setLoading(true);
+    setFallo(null);
     // NO filtro por activeProject: la lista de solicitudes muestra TODAS las
     // accesibles al user (suyas si es gestor; todas si es PM/admin/superadmin).
     // Las RFC "General" siempre aparecen para los con visibilidad total.
     rfcApi.list({
       estado: estadoFilter || undefined,
     })
-      .then((r: any) => setItems(r?.data || []))
-      .catch(() => setItems([]))
+      .then((r: any) => {
+        if (!r?.success) throw new Error(r?.error || 'El servidor no ha respondido.');
+        setItems(r.data || []);
+      })
+      .catch((e: Error) => { setItems([]); setFallo(e?.message || 'El servidor no ha respondido.'); })
       .finally(() => setLoading(false));
   }
 
@@ -145,6 +152,8 @@ export default function ChangeRequestsPage() {
         <div className="space-y-2">
           {[1, 2, 3].map((i) => <div key={i} className="h-20 bg-muted/40 rounded animate-pulse" />)}
         </div>
+      ) : fallo ? (
+        <NoHaCargado titulo="No se han podido cargar las solicitudes" motivo={fallo} onReintentar={load} />
       ) : filtered.length === 0 ? (
         <div className="p-12 text-center">
           <GitMerge size={36} weight="duotone" className="mx-auto text-muted-foreground mb-3" />

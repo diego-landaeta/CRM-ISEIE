@@ -652,6 +652,11 @@ function ChatPageConWhatsapp() {
     setParams(params, { replace: true });
   }, [params, setParams]);
 
+  const [listaFallo, setListaFallo] = useState(false);
+  // Por qué no hay ninguna conversación a la vista: no se han podido leer, o aún no hay.
+  const listaVacia = chats.length > 0 ? ''
+    : listaFallo ? 'No se han podido leer las conversaciones. Se vuelve a intentar solo en unos segundos.'
+      : cargando ? '' : 'Aquí aparecerán tus conversaciones en cuanto enlaces tu número.';
   const cargarLista = useCallback(async () => {
     try {
       // La lista NO se filtra por proyecto, a proposito. Es lo mismo que hizo
@@ -675,6 +680,10 @@ function ChatPageConWhatsapp() {
       // vaiven diria «sincronizando…» sin que este entrando nada.
       if (!buscaChats) cuantasAntes.current = lista.length;
       setChats((antes) => (igualesPor(antes, lista, mismoChat) ? antes : lista));
+      setListaFallo(false);
+    } catch {
+      // Se vuelve a pedir sola en unos segundos: solo se avisa.
+      setListaFallo(true);
     } finally {
       setCargando(false);
     }
@@ -702,7 +711,7 @@ function ChatPageConWhatsapp() {
     cargarLista();
     const t = setInterval(() => {
       cargarLista();
-      if (abierto) cargarHilo(abierto);
+      if (abierto) cargarHilo(abierto).catch(() => {});
     }, CADA_MS);
     return () => clearInterval(t);
   }, [cargarLista, cargarHilo, abierto]);
@@ -1818,6 +1827,8 @@ function ChatPageConWhatsapp() {
                 Descargando {sync?.adjuntosPendientes} archivos…
               </div>
             )}
+            {/* En el teléfono no hay panel derecho: sin esto la lista vacía sale en blanco. */}
+            {estrecho && listaVacia && <p className="wa-lista-vacia">{listaVacia}</p>}
             <ConversationList>
               {visibles.map((c) => (
                 <Conversation key={c.id}
@@ -2467,9 +2478,7 @@ function ChatPageConWhatsapp() {
             <ChatContainer>
               <MessageList>
                 <MessageList.Content className="wa-vacio">
-                  {chats.length === 0 && !cargando
-                    ? 'Aquí aparecerán tus conversaciones en cuanto enlaces tu número.'
-                    : 'Elige una conversación, o escribe a un prospecto con el lápiz de la izquierda.'}
+                  {listaVacia || 'Elige una conversación, o escribe a un prospecto con el lápiz de la izquierda.'}
                 </MessageList.Content>
               </MessageList>
             </ChatContainer>

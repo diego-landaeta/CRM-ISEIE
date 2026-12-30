@@ -3,6 +3,7 @@ import { ArrowClockwise, SealCheck, X } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import Chip from '@/shared/components/ui/Chip';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
@@ -54,8 +55,10 @@ export default function CertifexConsultasPage({ embebida = false }: { embebida?:
   const [cargando, setCargando] = useState(true);
   const [abierta, setAbierta] = useState<ConsultaCertifex | null>(null);
 
+  const [fallo, setFallo] = useState(false);
   const cargar = useCallback(async () => {
     setCargando(true);
+    setFallo(false);
     try {
       const r = await certifexApi.listar(pestana === 'todas' ? {} : { estado: pestana });
       if (r.success) {
@@ -63,6 +66,7 @@ export default function CertifexConsultasPage({ embebida = false }: { embebida?:
         setTotal(r.data.total);
         setNuevas(r.data.nuevas);
       }
+    } catch { setFallo(true);
     } finally { setCargando(false); }
   }, [pestana]);
 
@@ -89,7 +93,7 @@ export default function CertifexConsultasPage({ embebida = false }: { embebida?:
       </FilaFiltros>
 
       <div className="border-b border-border bg-card">
-        {filas.length === 0 ? (
+        {fallo ? <NoSeHaPodidoLeer que="las consultas" onReintentar={cargar} /> : filas.length === 0 ? (
           <EmptyState
             icon={SealCheck}
             title={cargando ? 'Cargando…' : 'Nada por aquí'}
