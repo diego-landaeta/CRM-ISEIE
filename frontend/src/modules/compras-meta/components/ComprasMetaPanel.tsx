@@ -10,6 +10,7 @@ const ESTADO: Record<EstadoEnvio, string> = {
   enviando: 'Pendiente', aceptada: 'Aceptada', error: 'Rechazada', sin_confirmar: 'Sin respuesta de Meta', fuera_de_plazo: 'Fuera de plazo',
 };
 const CAMPO = 'mt-1 h-9 w-full rounded-md border border-border bg-card px-2 text-sm text-foreground';
+const dinero = (n: number, moneda: string) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda}`;
 const deError = (err: unknown) => (err as { data?: { error?: string } })?.data?.error || 'No se ha podido hablar con el CRM.';
 
 /** Meta Ads › Configuración: las compras cobradas del campus, a su píxel. Conexión, interruptor y qué ha salido. */
@@ -66,7 +67,7 @@ export default function ComprasMetaPanel({ projectId }: { projectId: number }) {
   const fallidas = (d?.cuentas.error || 0) + (d?.cuentas.sin_confirmar || 0);
 
   return (
-    <section aria-label="Enviar las compras a Meta" className="space-y-4 border-t border-border pt-5">
+    <section aria-label="Enviar las compras a Meta" className="mt-5 space-y-4 border-t border-border pt-5">
       <div>
         <h3 className="text-sm font-semibold">Enviar las compras a Meta</h3>
         <p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">
@@ -119,10 +120,10 @@ export default function ComprasMetaPanel({ projectId }: { projectId: number }) {
               </div>
               <ul className="mt-2 divide-y divide-border/60">
                 {d.envios.map((e) => (
-                  <li key={e.id} className="py-2 text-xs">
+                  <li key={e.id} className="py-2 text-xs [overflow-wrap:anywhere]">
                     <span className="tabular-nums text-muted-foreground">{formatDate(e.cobrada_el)}</span>
                     {' · '}{e.lead_id ? <Link to={`/clients/${e.lead_id}`} className="text-primary hover:underline">{e.alumno || 'Ver la ficha'}</Link> : 'Venta borrada'}
-                    {' · '}<span className="tabular-nums">{e.importe.toFixed(2)} {e.moneda}</span>
+                    {' · '}<span className="tabular-nums">{dinero(e.importe, e.moneda)}</span>
                     {' · '}<strong className="font-semibold">{ESTADO[e.estado]}</strong>
                     {(e.detalle || e.deshecha) && (
                       <span className="block text-muted-foreground">
