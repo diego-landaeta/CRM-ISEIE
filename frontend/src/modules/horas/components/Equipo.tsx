@@ -53,7 +53,7 @@ export default function Equipo() {
                   <>
                     {p.tareas.map((t) => (
                       <Fila key={`${t.tarea_id}-${t.proyecto}`}>
-                        <Td className="!whitespace-normal !pl-11 text-muted-foreground">
+                        <Td className="!whitespace-normal !pl-10 text-muted-foreground">
                           {t.tarea || 'Sin tarea'}{t.proyecto && <span className="ml-2 text-xs text-tenue">{t.proyecto}</span>}
                         </Td>
                         <Td numero>{duracion(t.segundos)}</Td>
@@ -61,7 +61,7 @@ export default function Equipo() {
                     ))}
                     {can('horas.capturas') && (
                       <Fila>
-                        <Td colSpan={2} className="!pl-11">
+                        <Td colSpan={2} className="!pl-10">
                           <Button type="button" size="sm" variant="outline" onClick={() => setCapturas({ persona: p, dia: rango.to })}>Ver capturas de {p.nombre}</Button>
                         </Td>
                       </Fila>
