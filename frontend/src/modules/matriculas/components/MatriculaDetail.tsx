@@ -6,6 +6,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { CheckCircle, XCircle, Upload, X, Copy, FilePdf, ArrowSquareOut } from '@phosphor-icons/react';
 import { ESTADO_LABEL, ESTADO_COLOR, enHoraDeMadrid } from '../lib/estados';
 import { invoicesApi } from '@/modules/invoices/api/invoices.api';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 
 /**
  * La ficha de una matrícula (#199), «en un panel lateral como la de los
@@ -49,6 +50,7 @@ interface Matricula {
   dni_doc_url?: string;
   titulo_doc_url?: string;
   firma_url?: string;
+  contrato_url?: string;
   documentos_formato?: Record<string, 'pdf' | 'imagen'>;
   datos_admision?: Record<string, unknown> | null;
   [key: string]: unknown;
@@ -112,6 +114,8 @@ const DOCUMENTOS: Array<{ clave: string; nombre: string; tipo: string; campo: st
   { clave: 'foto', nombre: 'Foto', tipo: 'foto', campo: 'foto_url' },
   { clave: 'titulo', nombre: 'Título', tipo: 'titulo', campo: 'titulo_doc_url' },
   { clave: 'firma', nombre: 'Firma', tipo: 'firma', campo: 'firma_url' },
+  // Lo mandan los másteres y diplomados; en los cursos no hay (28/12/2026).
+  { clave: 'contrato', nombre: 'Contrato', tipo: 'contrato', campo: 'contrato_url' },
 ];
 const NOMBRE_DOC: Record<string, string> = Object.fromEntries(DOCUMENTOS.map((d) => [d.tipo, d.nombre]));
 
@@ -454,7 +458,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
                   {/* El nombre, recortado en su línea; el botón, debajo: dentro del recorte quedaba tapado. */}
                   <dd className="min-w-0">
                     <span className="block truncate" title={m.gestora_nombre || undefined}>
-                      {m.gestora_nombre || <span className="text-muted-foreground">Sin gestora</span>}
+                      {m.gestora_id ? <NombreGestora id={m.gestora_id} nombre={m.gestora_nombre || ''} /> : (m.gestora_nombre || <span className="text-muted-foreground">Sin gestora</span>)}
                     </span>
                     {/* Sin ficha no hay a quién asignarla: primero se vincula al prospecto. */}
                     {puedeAsignar && m.lead_id && !eligiendo && (

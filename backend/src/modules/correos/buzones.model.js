@@ -16,6 +16,7 @@ const CAMPOS = `
   (b.cifrado IS NOT NULL AND b.cifrado <> '') AS configurada,
   b.activo, b.ultima_lectura_at, b.ultimo_resultado, b.ultimo_error,
   b.copia_en_enviados, b.ultima_prueba_envio_at, b.ultimo_resultado_envio, b.ultimo_error_envio,
+  b.ultima_lectura_ok_at, b.falla_desde, b.fallos_seguidos, b.tipo_fallo, b.proximo_intento_at,
   b.created_at, b.updated_at,
   (SELECT COUNT(*)::int FROM email_envios e WHERE e.buzon_id = b.id) AS recibidos`;
 
@@ -76,8 +77,10 @@ export async function cambiar(id, { nombre, direccion, projectId, empresaId, cif
     pon('iv', cifrado.iv);
     pon('auth_tag', cifrado.auth_tag);
     // Con credenciales nuevas, el resultado de la última lectura y de la
-    // última prueba de envío ya no valen.
-    sets.push('ultimo_resultado = NULL', 'ultimo_error = NULL');
+    // última prueba de envío ya no valen, y la siguiente lectura programada
+    // no espera (CRM-ISEIE#879): si es la contraseña buena, el aviso se
+    // retira en ese pase.
+    sets.push('ultimo_resultado = NULL', 'ultimo_error = NULL', 'proximo_intento_at = NULL');
     sets.push('ultimo_resultado_envio = NULL', 'ultimo_error_envio = NULL');
   }
   pon('updated_by', userId ?? null);

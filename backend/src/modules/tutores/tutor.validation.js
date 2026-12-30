@@ -16,7 +16,7 @@ export const supervisionMiCampusSchema = supervisionTutorSchema.extend({
 
 export const altaTutorSchema = z.object({
   nombre: z.string().min(2, 'El nombre es obligatorio'),
-  email: z.string().email('Correo no valido'),
+  email: z.string().email('Correo no válido'),
   projectIds: z.array(z.number().int()).min(1, 'Elige al menos un proyecto'),
   // Opcional. Si viene, se le pone esa contraseña y entra ya; si no, se le
   // manda el correo de siempre con el enlace para ponersela el.
@@ -49,7 +49,7 @@ export const perfilSchema = z.object({
   // Y es la CREDENCIAL: al cambiarlo, quien lo tuviera deja de poder entrar con
   // el viejo. Por eso viene acompañado de `reenviarEnlace`, para mandarle el
   // correo con el enlace de contraseña a la direccion nueva.
-  email: z.string().email('Correo no valido').optional().nullable(),
+  email: z.string().email('Correo no válido').optional().nullable(),
   reenviarEnlace: z.boolean().optional(),
 });
 
@@ -199,4 +199,22 @@ export const avisarTutorSchema = avisoTutorQuerySchema.extend({
   // Ya se le mandó el de ese mes: hace falta decirlo a propósito para repetirlo.
   // También en texto («true», «1»…), como llega de un formulario o de un script.
   repetir: siONo.optional().default(false),
+});
+
+// El remitente del aviso al tutor, por empresa (CRM#1251 / CRM-ISEIE#869). Vacío = quitarlo de
+// la pantalla y volver a lo de antes (el `.env` o el correo de la empresa).
+const vacioANull = (v) => (typeof v === 'string' && v.trim() === '' ? null : v);
+export const remitenteAvisoSchema = z.object({
+  email: z.preprocess(vacioANull, z.string().trim().toLowerCase()
+    .max(255, 'El buzón, en 255 caracteres como mucho')
+    .email('Ese buzón no es un correo válido').nullable().optional()),
+  nombre: z.preprocess(vacioANull, z.string().trim()
+    .max(120, 'El nombre del remitente, en 120 caracteres como mucho')
+    // Va en la cabecera «De:»: ni saltos de línea ni < > que la rompan.
+    .regex(/^[^\r\n<>]*$/, 'El nombre del remitente no puede llevar saltos de línea ni < >')
+    .nullable().optional()),
+});
+
+export const empresaRemitenteSchema = z.object({
+  issuerId: z.coerce.number({ invalid_type_error: 'Empresa no válida' }).int('Empresa no válida').positive('Empresa no válida'),
 });

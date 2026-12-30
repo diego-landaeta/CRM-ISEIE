@@ -123,7 +123,7 @@ function apagado() {
 async function campusDe(req) {
   const user = await mcpModel.findUserById(req.user.userId);
   if (!user) throw new AppError('Usuario no encontrado', 404, 'NOT_FOUND');
-  return (await mcpModel.proyectosDeLaPersona(user, { conPruebas: true })).filter((p) => p.tipo !== 'ia');
+  return (await mcpModel.proyectosDeLaPersona(user, { conPruebas: true, pantalla: true })).filter((p) => p.tipo !== 'ia');
 }
 
 /** La conexión del Moodle de un campus de quien pregunta, o un error que se entienda. */

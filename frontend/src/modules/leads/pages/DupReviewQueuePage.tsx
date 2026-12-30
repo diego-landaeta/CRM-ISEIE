@@ -155,7 +155,7 @@ export default function DupReviewQueuePage() {
               <div className="flex items-start gap-4">
                 {/* Lado nuevo */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2">
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
                     <Warning size={16} weight="duotone" className="text-warning" />
                     <h3 className="text-sm font-semibold">Lead nuevo #{it.lead_id}</h3>
                     {it.reincidente && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-destructive-soft text-destructive-soft-foreground font-semibold">REINCIDENTE</span>}

@@ -193,10 +193,16 @@ export async function crearVentaDeCompraDirecta({ projectId, payment, lead, form
   }
 
   const { createSale } = await import('../sales/sales.service.js');
-  const nombre = String(payment.customer_name || formacion.cliente || payment.customer_email || 'Compra en la web').trim().slice(0, 200);
+  const nombre = String(payment.customer_name || lead?.nombre || formacion.cliente || payment.customer_email || 'Compra en la web').trim().slice(0, 200);
+  // SIEMPRE SIN GESTORA (Diego, 14/12/2026: «las ventas que se hagan
+  // automáticamente, sean sin gestoras»). Una venta sin vendedora se atribuye a
+  // la responsable de su ficha: colgarla de una ficha que ya lleva una gestora
+  // se la daba a ella sin haberla vendido. En ese caso va en una ficha nueva sin
+  // gestora, enlazada como duplicada, igual que «Registrar venta» con «sin gestora».
+  const enSuFicha = lead?.id && lead.responsable_id == null;
   const venta = await createSale({
     project_id: Number(projectId),
-    ...(lead?.id ? { lead_id: Number(lead.id) } : { nombre, email: payment.customer_email ? String(payment.customer_email).toLowerCase().trim() : null }),
+    ...(enSuFicha ? { lead_id: Number(lead.id) } : { nombre, email: payment.customer_email ? String(payment.customer_email).toLowerCase().trim() : null }),
     producto_interes_id: Number(formacion.id),
     importe_total: importe,
     importe_pagado: 0,

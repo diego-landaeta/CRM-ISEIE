@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
+import { diaDeMadrid } from '../src/shared/utils/diaDeMadrid.js';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
@@ -139,7 +140,7 @@ afterAll(async () => {
   for (const [sql, lista] of [
     ['DELETE FROM projects WHERE id = ANY($1)', ids.projects],
     ['DELETE FROM user_activity_log WHERE user_id = ANY($1)', ids.users],
-    ['DELETE FROM admin_notifications WHERE target_user_ids && $1::int[]', ids.users],
+    ['DELETE FROM admin_notifications WHERE cardinality(target_user_ids) > 0 AND target_user_ids <@ $1::int[]', ids.users],
     ['DELETE FROM user_projects WHERE user_id = ANY($1)', ids.users],
     ['DELETE FROM users WHERE id = ANY($1)', ids.users],
   ]) {
@@ -328,7 +329,7 @@ describe('al pagarse un link sin prospecto', { timeout: 60_000 }, () => {
     // Otra persona (otro nombre y teléfono): con los de la prueba anterior, el «dedupe rápido»
     // de createManualLead (mismo nombre y teléfono en 10 s) devolvería aquella ficha.
     const cargo = await pagar(link, { email, importe: 300, cus, pm: `pm_${MARCA}_cuotas`, nombre: `${MARCA} Alumna Cuotas`, telefono: '+34611999888' });
-    const fecha = new Date(cargo.created * 1000).toISOString().slice(0, 10);
+    const fecha = diaDeMadrid(cargo.created, { segundos: true });
     const fechas = fechasMensuales(fecha, 3);
 
     const lead = await one('SELECT id FROM leads WHERE project_id = $1 AND LOWER(email) = $2', [A, email]);
@@ -390,7 +391,7 @@ describe('al pagarse un link sin prospecto', { timeout: 60_000 }, () => {
     const email = `fechas${Math.random().toString(36).slice(2, 8)}@${m}.test`;
     llamadas = [];
     const cargo = await pagar(link, { email, importe: 300, nombre: `${MARCA} Alumna Fechas`, telefono: '+34611777666' });
-    const fecha = new Date(cargo.created * 1000).toISOString().slice(0, 10);
+    const fecha = diaDeMadrid(cargo.created, { segundos: true });
 
     const lead = await one('SELECT id FROM leads WHERE project_id = $1 AND LOWER(email) = $2', [B, email]);
     const venta = await one('SELECT id, importe_total FROM conversions WHERE lead_id = $1', [lead.id]);

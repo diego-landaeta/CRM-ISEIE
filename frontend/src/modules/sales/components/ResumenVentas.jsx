@@ -29,11 +29,13 @@ function Cifra({ icon: Icon, etiqueta, valor, pie }) {
 export default function ResumenVentas({ projectId, from, to, responsableId = null, paisEntrada = null, compartidas = null }) {
   const [d, setD] = useState(null);
   const [cargando, setCargando] = useState(true);
+  const [fallo, setFallo] = useState(false);
 
   useEffect(() => {
     if (!projectId) return undefined;
     let vivo = true;
     setCargando(true);
+    setFallo(false);
     const p = new URLSearchParams({ projectId: String(projectId) });
     if (from) p.set('from', from);
     if (to) p.set('to', to);
@@ -41,11 +43,26 @@ export default function ResumenVentas({ projectId, from, to, responsableId = nul
     if (paisEntrada) p.set('paisEntrada', paisEntrada);
     if (compartidas) p.set('compartidas', compartidas);
     client.get(`/ventas/resumen?${p}`)
-      .then((r) => { if (vivo) setD(r.success ? r.data : null); })
-      .catch(() => { if (vivo) setD(null); })
+      .then((r) => {
+        if (!vivo) return;
+        setD(r.success ? r.data : null);
+        setFallo(!r.success || !r.data);
+      })
+      .catch(() => { if (vivo) { setD(null); setFallo(true); } })
       .finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
   }, [projectId, from, to, responsableId, paisEntrada, compartidas]);
+
+  // Tras un error (o sin respuesta) no se queda en «cargando» para siempre: lo
+  // dice. Antes, a la gestora el 403 de /ventas/resumen dejaba las cinco
+  // tarjetas en gris sin fin (gemela de diego-landaeta/CRM#1272).
+  if (!cargando && (fallo || !d)) {
+    return (
+      <div className="bg-card border border-border rounded-lg p-4 text-sm text-muted-foreground">
+        No se ha podido cargar el resumen de ventas de este periodo.
+      </div>
+    );
+  }
 
   if (cargando || !d) {
     return (

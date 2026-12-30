@@ -5,6 +5,7 @@
 // migración completa de los componentes UI compartidos es follow-up.
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import type { Lead, Conversion } from '@/shared/types';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
 import client from '@/shared/api/client';
@@ -25,9 +26,10 @@ import {
 import ChannelBadge from '@/shared/components/ui/ChannelBadge';
 import { useAvanceMoodle } from '../hooks/useAvanceMoodle';
 import AvanceMoodleBloque from '../components/AvanceMoodle';
+// #791: el diploma (datos pedidos, contestados o emitido).
+import DiplomaDelAlumno from '../components/DiplomaDelAlumno';
 // Apostilla de La Haya (gemela de CRM#1130): el bloque sale solo si el cliente tiene alguna.
 import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
-import { esRolDeGestora } from '@/shared/lib/roles';
 import { useSuspensionesMoodle } from '../hooks/useSuspensionesMoodle';
 import SuspensionesMoodleBloque, { EtiquetaSuspendido } from '../components/SuspensionesMoodle';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
@@ -147,14 +149,15 @@ export default function ClientDetailPage() {
   const suspensiones = useSuspensionesMoodle(id);
 
   // El gestor puede gestionar sus propios clientes (registrar pagos, fraccionar,
-  // devoluciones). Admin/superadmin siempre. Otros gestores no ven los botones.
+  // devoluciones). Admin/superadmin siempre. Para el resto, lo decide el
+  // servidor con el alcance real (incluido el equipo de una líder) — no se
+  // recalcula aquí, para no repetir el fallo de CRM#1220 con esta venta.
   const canManage = user?.role === 'admin'
     || user?.role === 'superadmin'
-    || (esRolDeGestora(user?.role) && lead?.responsable_id === user?.id);
-  // Y si no, por qué (gemela de CRM#1341): falta el permiso, o es de otra gestora.
+    || !!lead?.puede_gestionar_venta;
   const porQueNoDe = usePorQueNo();
   const porQueNoGestionar = canManage ? null
-    : (porQueNoDe('conversions.edit', 'editar ventas') || 'Es una venta de otra gestora: la gestiona ella o un admin de su campus. Si hay que cambiar algo, pídeselo.');
+    : (lead?.motivo_no_gestionar_venta || 'Es una venta de otra gestora: la gestiona ella o un admin de su campus. Si hay que cambiar algo, pídeselo.');
 
   // Token de request: evita que la respuesta lenta de un cliente anterior pise
   // los datos del cliente actual al navegar rápido entre fichas.
@@ -265,7 +268,7 @@ export default function ClientDetailPage() {
             {lead.telefono && <span>{lead.telefono}</span>}
             {lead.responsable_nombre && (
               <span className="flex items-center gap-1">
-                <User size={12} /> {lead.responsable_nombre}
+                <User size={12} /> <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} />
               </span>
             )}
           </div>
@@ -472,6 +475,8 @@ export default function ClientDetailPage() {
         <div className="space-y-4">
           {/* Campus sin Moodle: el diploma se genera desde aquí (gemela de CRM#1510, Diego 10/12/2026). */}
           <GenerarDiplomaDelCliente lead={lead as any} ventas={conversions} />
+
+          <DiplomaDelAlumno leadId={lead?.id} />
 
           {/* Datos de contacto */}
           <div className="bg-card border border-border rounded-xl p-4 space-y-3">

@@ -120,8 +120,8 @@ async function enTransaccion(fn) {
  * Devuelve los enlaces EN CLARO solo aquí, en memoria, para quien los vaya a
  * mandar por correo: en la base no quedan.
  */
-export async function prepararMes(periodo) {
-  const pendientes = await model.pendientesDePreparar(periodo);
+export async function prepararMes(periodo, filtros = {}) {
+  const pendientes = await model.pendientesDePreparar(periodo, pool, filtros);
   const preparados = [];
   for (const p of pendientes) {
     const { token, hash, semilla } = tokenNuevo();
@@ -909,8 +909,8 @@ export async function recordar(periodo) {
 }
 
 /** El último día del mes: prepara el mes y manda a cada uno su enlace. */
-export async function prepararYMandar(periodo) {
-  const preparados = await prepararMes(periodo);
+export async function prepararYMandar(periodo, filtros = {}) {
+  const preparados = await prepararMes(periodo, filtros);
   let mandados = 0;
   for (const p of preparados) {
     const r = await mandarEnlace(p.facturaId, p.token, { clave: `facturas-colaborador-mes-${p.facturaId}` });
@@ -923,7 +923,7 @@ export async function prepararYMandar(periodo) {
   let pendientes = 0;
   if (correosActivos()) {
     const nuevos = new Set(preparados.map((p) => p.facturaId));
-    for (const { id, token_semilla: semilla, token_hash: hash } of await model.sinEnviar(periodo)) {
+    for (const { id, token_semilla: semilla, token_hash: hash } of await model.sinEnviar(periodo, filtros)) {
       if (nuevos.has(id) || !semilla) continue;
       const token = enlaceDeLaSemilla(semilla);
       if (huella(token) !== hash) continue;

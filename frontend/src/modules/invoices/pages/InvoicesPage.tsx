@@ -21,6 +21,7 @@ import CobrarProformaDialog from '../components/CobrarProformaDialog';
 import AnularFacturaDialog from '../components/AnularFacturaDialog';
 import EliminarPorErrorDialog from '../components/EliminarPorErrorDialog';
 import DevolverAColaDialog, { devolverAColaEstado, AYUDA_DEVOLVER_A_COLA, NO_ES_LA_ULTIMA } from '../components/DevolverAColaDialog';
+import FacturasPorRevisar from '../components/FacturasPorRevisar';
 import TutorialButton from '../components/TutorialButton';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
@@ -47,6 +48,21 @@ const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', c
 // new Date(s) las fechas puras se leen como UTC y en husos negativos
 // (America/Caracas, Bogota…) se pintaban un dia antes.
 const fmtDate = (s: string | null) => s ? formatDateNumeric(s) : '—';
+
+// 3.1.12 (Diego, 21/12): «factura anulada con la rectificativa tal». Vale tanto si
+// se marcó anulada al abonarla como si solo tiene rectificativas que la cubren
+// (las de antes no se marcaban, y las proformas tampoco). Si el abono no llega al
+// total, «rectificada en parte».
+function anulacionDe(inv: Invoice): null | { entera: boolean; abonos: string | null } {
+  if (inv.tipo === 'rectificativa' || inv.estado === 'cancelada') return null;
+  const abonos = inv.abonos_codigos || inv.anulada_abono_codigo || null;
+  const total = Math.abs(Number(inv.total) || 0);
+  const abonado = Number(inv.abonado_total) || 0;
+  if (inv.anulada_at || (abonos && abonado >= total - 0.005)) return { entera: true, abonos };
+  if (abonos) return { entera: false, abonos };
+  return null;
+}
+const estaAnulada = (inv: Invoice) => anulacionDe(inv)?.entera === true;
 
 const ESTADO_BADGE: Record<string, string> = {
   borrador: 'bg-amber-100 text-amber-800 border border-amber-300',
@@ -179,6 +195,9 @@ export default function InvoicesPage() {
   const nombreSociedad = (i?: { razon_social?: string; alias?: string | null } | null): string =>
     i ? (i.alias ? `${i.razon_social} · ${i.alias}` : (i.razon_social || '')) : '';
   const [ventasSinFactura, setVentasSinFactura] = useState<VentaSinFactura[]>([]);
+    // Facturas con abono por el total pero sin marcar anuladas (CRM-ISEIE#1025): el
+  // hueco histórico de antes de que existiera el auto-marcado al rectificar.
+  const [pendientesAnular, setPendientesAnular] = useState<Array<Pick<Invoice, 'id' | 'codigo' | 'total' | 'fecha_emision' | 'cliente_nombre'> & { abonado: number | string }>>([]);
   // Cobros de Stripe cobrados pero SIN cliente asociado: salen aqui igual que en
   // Pagos Stripe, porque hasta asociarlos no generan factura.
   const [stripeSinAsociar, setStripeSinAsociar] = useState<Array<{ id: number; customer_name: string | null; customer_email: string | null; amount: number; stripe_created_at: string }>>([]);
@@ -237,7 +256,7 @@ export default function InvoicesPage() {
         : todos
           ? { ...filtros, tipo: tipoTab, page, limit: PER_PAGE }
           : { projectId: pid, ...filtros, tipo: tipoTab, page, limit: PER_PAGE };
-      const [r1, r2, r3, r4] = await Promise.all([
+      const [r1, r2, r3, r4, r5] = await Promise.all([
         invoicesApi.list(listParams),
         porSociedad
           ? invoicesApi.stats({ issuerId: Number(filterIssuer), projectId: filterProject ? Number(filterProject) : null, ...periodo })
@@ -247,6 +266,7 @@ export default function InvoicesPage() {
         (todos
           ? Promise.resolve({ success: true, data: [] as VentaSinFactura[] })
           : invoicesApi.ventasSinFactura(pid, periodo)).catch(() => ({ success: false, data: [] as VentaSinFactura[] })),
+        invoicesApi.pendientesDeAnular(pid).catch(() => ({ success: false, data: [] as Array<Pick<Invoice, 'id' | 'codigo' | 'total' | 'fecha_emision' | 'cliente_nombre'> & { abonado: number | string }> })),
       ]);
       if (r1.success) {
         setInvoices(r1.data || []);
@@ -256,6 +276,7 @@ export default function InvoicesPage() {
       if (r2.success) setStats(r2.data || null);
       if (r3.success) setIssuers(r3.data || []);
       if (r4.success) setVentasSinFactura(r4.data || []);
+      if (r5.success) setPendientesAnular(r5.data || []);
       // Cobros Stripe sin asociar del proyecto (no bloqueante).
       // `sinEquivalente=1`: aqui solo los huecos DE VERDAD. Un cargo sin enlazar
       // que ya tiene su cobro apuntado a mano no es dinero que falte, y salia
@@ -354,6 +375,23 @@ export default function InvoicesPage() {
       const res = await invoicesApi.rectificar(inv.id, { motivo: motivo || 'Anulación', issuerId });
       if (res.success && res.data) {
         toast({ title: '✓ Rectificativa creada', description: res.data.codigo });
+        await load();
+      } else {
+        toast({ title: 'Error', description: (res as { error?: string }).error, variant: 'destructive' });
+      }
+    } catch (e: unknown) {
+      const err = e as { data?: { error?: string }; message?: string };
+      toast({ title: 'Error', description: err?.data?.error || err?.message, variant: 'destructive' });
+    }
+  }
+
+  // Marcar a mano una factura histórica con abono por el total (CRM-ISEIE#1025).
+  async function marcarAnuladaPorAbono(id: number, codigo: string | null) {
+    if (!confirm(`¿Marcar ${codigo || 'esta factura'} como Anulada?\n\nYa tiene un abono por el total. Si esta factura no tiene cobro propio enlazado y venía cubriendo cobros de la venta, esos cobros volverán a la cola de facturación.`)) return;
+    try {
+      const res = await invoicesApi.marcarAnuladaPorAbono(id);
+      if (res.success) {
+        toast({ title: '✓ Anulada', description: codigo || undefined });
         await load();
       } else {
         toast({ title: 'Error', description: (res as { error?: string }).error, variant: 'destructive' });
@@ -464,7 +502,7 @@ export default function InvoicesPage() {
         <div className="relative flex-1 min-w-[200px]">
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
-            placeholder="Buscar por nº de factura, cliente o NIF…" className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
+            placeholder="Buscar por nº de factura, cliente, NIF o ID de ficha…" className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
         </div>
         {isAdmin && sociedadesVisibles.length > 1 && (
           <select value={filterIssuer}
@@ -633,6 +671,10 @@ export default function InvoicesPage() {
         </div>
       )}
 
+      {!esProformas && !esAbonos && gestionaFacturas && (
+  <FacturasPorRevisar items={pendientesAnular} onMarcar={marcarAnuladaPorAbono} />
+)}
+
       <div className="bg-card border border-border rounded-lg overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center text-sm text-muted-foreground">Cargando…</div>
@@ -701,21 +743,27 @@ export default function InvoicesPage() {
                     {inv.rectifica_codigo && (
                       <div className="text-[10px] text-muted-foreground font-normal">rectifica {inv.rectifica_codigo}</div>
                     )}
-                    {/* Anulada (CRM#793): el número sigue ahí, con su motivo y su abono. */}
-                    {inv.anulada_at && inv.tipo !== 'proforma' && inv.estado !== 'cancelada' && (
-                      <div className="mt-0.5 font-normal">
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-destructive-soft text-destructive-soft-foreground"
-                          title="Anulada: sigue en la serie, y su abono la deja a cero">
-                          ANULADA
-                        </span>
-                        <div className="text-[10px] text-muted-foreground whitespace-normal break-words max-w-[16rem]">
-                          {inv.motivo_anulacion}
-                          {inv.anulada_por_nombre ? ` · ${inv.anulada_por_nombre}` : ''}
-                          {inv.anulada_at ? ` · ${fmtDate(inv.anulada_at)}` : ''}
-                          {inv.anulada_abono_codigo ? ` · abono ${inv.anulada_abono_codigo}` : ''}
+                    {/* Anulada (CRM#793) o con rectificativa (3.1.12): el número sigue ahí, con su abono. */}
+                    {(() => {
+                      const an = anulacionDe(inv);
+                      if (!an) return null;
+                      return (
+                        <div className="mt-0.5 font-normal">
+                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${an.entera ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}
+                            title={an.entera ? 'Anulada: sigue en la serie, y su rectificativa la deja a cero' : 'Su rectificativa abona solo una parte'}>
+                            {an.entera ? 'ANULADA' : 'RECTIFICADA EN PARTE'}
+                          </span>
+                          <div className="text-[10px] text-muted-foreground whitespace-normal break-words max-w-[16rem]">
+                            {an.abonos
+                              ? `${an.entera ? 'Factura anulada' : 'Rectificada en parte'} con la rectificativa ${an.abonos}`
+                              : 'Factura anulada'}
+                            {inv.motivo_anulacion ? ` · ${inv.motivo_anulacion}` : ''}
+                            {inv.anulada_por_nombre ? ` · ${inv.anulada_por_nombre}` : ''}
+                            {inv.anulada_at ? ` · ${fmtDate(inv.anulada_at)}` : ''}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
                     {/*
                       Venta nueva o cuota.
 
@@ -947,7 +995,7 @@ export default function InvoicesPage() {
                           <CheckCircle size={11} weight="bold" /> Cobrada
                         </button>
                       )}
-                      {inv.estado !== 'borrador' && inv.tipo !== 'rectificativa' && !inv.anulada_at && gestionaFacturas && (
+                      {inv.estado !== 'borrador' && inv.tipo !== 'rectificativa' && !estaAnulada(inv) && gestionaFacturas && (
                         <button onClick={() => rectificar(inv)}
                           title="Crear factura rectificativa (de abono)"
                           className="h-7 px-2 rounded border border-rose-300 text-[11px] text-rose-600 hover:bg-rose-50 inline-flex items-center gap-1">
@@ -963,7 +1011,7 @@ export default function InvoicesPage() {
                         </button>
                       )}
                       {/* Anular una emitida (ISEIE#478, gemela de CRM#793): con su motivo; sale su abono. */}
-                      {gestionaFacturas && esFacturaEmitida(inv) && inv.tipo !== 'rectificativa' && !inv.anulada_at && inv.estado !== 'cancelada' && (
+                      {gestionaFacturas && esFacturaEmitida(inv) && inv.tipo !== 'rectificativa' && !estaAnulada(inv) && inv.estado !== 'cancelada' && (
                         <button onClick={() => setAnularInv(inv)} data-recorrido="factura-anular"
                           title="Anular la factura indicando el motivo: queda apuntado quién y por qué, y sale su abono"
                           className="h-7 px-2 rounded border border-destructive/40 text-[11px] text-destructive hover:bg-destructive-soft inline-flex items-center gap-1">
@@ -991,7 +1039,7 @@ export default function InvoicesPage() {
                           POR ERROR y con su permiso (CRM#1034): sin enviar, sin cobro y la última de
                           su serie. Lo normal con una emitida es anularla (sale su abono). */}
                       {inv.estado !== 'cancelada' && (esFacturaEmitida(inv)
-                        ? puedeEliminarPorError && inv.tipo !== 'rectificativa' && !inv.anulada_at
+                        ? puedeEliminarPorError && inv.tipo !== 'rectificativa' && !estaAnulada(inv)
                         : gestionaFacturas) && (
                         <button onClick={() => (esFacturaEmitida(inv) ? setEliminarErrorInv(inv) : setDeletingInv(inv))} data-recorrido="factura-eliminar"
                           title={esFacturaEmitida(inv) ? 'Eliminar: solo si se emitió por error (si no, «Anular»)' : inv.tipo === 'proforma' ? 'Eliminar la proforma' : 'Eliminar el borrador'}

@@ -56,6 +56,13 @@ export interface AvisoAlTutor {
   marca: { id: number | null; nombre: string | null } | null;
   /** Los que ya se le mandaron de ese mes, el último primero. Vacío = nunca. */
   avisos: AvisoEnviado[];
+  /** Con qué buzón y nombre sale, y de dónde viene cada uno (CRM#1251 / CRM-ISEIE#869). */
+  remitente?: {
+    email: string | null;
+    nombre: string;
+    origenEmail: OrigenDelRemitente;
+    origenNombre: Exclude<OrigenDelRemitente, 'empresa'>;
+  };
   asunto: string;
   html: string;
 }
@@ -119,6 +126,38 @@ export interface AjustesTutores {
   updated_at: string;
   /** Si el CRM escribe a los tutores. Con el freno puesto (15/09), no. */
   correos_a_tutores?: boolean;
+}
+
+/** De dónde sale el buzón del aviso: la pantalla, el `.env`, el correo de la empresa o nada (la marca). */
+export type OrigenDelRemitente = 'pantalla' | 'servidor' | 'empresa' | 'marca';
+
+/** El remitente de «Avisar al tutor» de una empresa (CRM#1251 / CRM-ISEIE#869). */
+export interface RemitenteDelAviso {
+  id: number;
+  nombre: string;
+  razon_social: string;
+  campus: number[];
+  email_empresa: string | null;
+  /** Lo puesto en la pantalla. null = nada: manda lo de antes. */
+  en_pantalla: { email: string | null; nombre: string | null } | null;
+  cambiado_por: string | null;
+  cambiado_at: string | null;
+  /** Con lo que saldría hoy su aviso. */
+  sale_de: {
+    email: string | null;
+    nombre: string;
+    origen_email: OrigenDelRemitente;
+    origen_nombre: Exclude<OrigenDelRemitente, 'empresa'>;
+  };
+}
+
+/** Lo que contesta «Probar». `verificado`: false si Brevo no aceptó el buzón como remitente. */
+export interface PruebaDelRemitente {
+  enviado: boolean;
+  verificado: boolean | null;
+  mensaje: string;
+  desde: string | null;
+  nombre: string;
 }
 
 
@@ -254,6 +293,16 @@ export interface MiCampusAlumno {
   id: number; nombre: string | null; email: string | null; ultimoAcceso: string | null; mensajeUrl: string;
   /** % del curso hecho según Moodle; null = sin seguimiento o sin dato: «—», no 0 %. */
   progreso?: number | null;
+  /** Lo matriculó el CRM solo esta semana (#1020, gemela de CRM#1429): desde cuándo está en el curso. */
+  nuevoDesde?: string | null;
+}
+/**
+ * Alguien que la matrícula automática ha metido en uno de sus cursos estos días (#1020):
+ * quién, en qué curso, cuándo entró y cuándo empieza.
+ */
+export interface MiCampusAlumnoNuevo {
+  matriculaId: number; alumno: string | null; alumnoId: number | null;
+  cursoId: number; curso: string | null; desde: string; inicio: string | null;
 }
 export interface MiCampusDuda { consultaId: number; alumnoId: number | null; alumno: string | null; desde: string | null }
 /**
@@ -299,6 +348,8 @@ export interface MiCampusCampus {
    * todo, pero responde y corrige desde Moodle (el plugin no lo hace como el administrador).
    */
   soloDesdeMoodle?: boolean;
+  /** Los que la matrícula automática ha metido en sus cursos esta semana (CRM#1429). */
+  alumnosNuevos?: MiCampusAlumnoNuevo[];
 }
 export interface MiCampusPendiente {
   id: number; nombre: string; tipo: string; estado: string; campus: string; fechaComprometida: string | null;
@@ -530,6 +581,14 @@ export const tutoresApi = {
   guardarAjustes: (datos: { aplicaDesde?: string; pctPorDefecto?: number }) =>
     client.patch('/tutores/ajustes', datos) as Promise<ApiResponse<AjustesTutores>>,
 
+  // El remitente de «Avisar al tutor», por empresa (CRM#1251 / CRM-ISEIE#869).
+  remitentesDelAviso: () =>
+    client.get('/tutores/ajustes/remitentes') as Promise<ApiResponse<RemitenteDelAviso[]>>,
+  guardarRemitenteDelAviso: (issuerId: number, datos: { email: string | null; nombre: string | null }) =>
+    client.put(`/tutores/ajustes/remitentes/${issuerId}`, datos) as Promise<ApiResponse<RemitenteDelAviso>>,
+  probarRemitenteDelAviso: (issuerId: number, datos: { email?: string | null; nombre?: string | null }) =>
+    client.post(`/tutores/ajustes/remitentes/${issuerId}/probar`, datos) as Promise<ApiResponse<PruebaDelRemitente>>,
+
   /** Lo que se pagaria si el calculo estuviera encendido. No crea nada. */
   simulacion: (desde: string, hasta: string, tutorId?: number | null, projectId?: number | null) =>
     client.get(`/tutores/simulacion?desde=${desde}&hasta=${hasta}`
@@ -657,4 +716,23 @@ export const supervisionApi = {
     client.get(`/tutores/supervision/${tutorId}/mi-campus${refrescar ? '?refrescar=1' : ''}`) as Promise<ApiResponse<MiCampus>>,
   tareas: (tutorId: number) =>
     client.get(`/tutores/supervision/${tutorId}/tareas`) as Promise<ApiResponse<TareaSupervisada[]>>,
+  /** El correo de los lunes (#877) con sus datos de ahora, y si le saldría. Solo lee. */
+  resumenSemanal: () =>
+    client.get('/tutores/supervision/resumen-semanal') as Promise<ApiResponse<ResumenSemanalSupervision>>,
 };
+
+// ─── El resumen de los lunes al supervisor (CRM-ISEIE#877) ──────────────────────────
+
+export interface TutorConAtrasos {
+  id: number; nombre: string; campus: string[]; disponible: boolean;
+  consultasFueraDePlazo: number; entregasAtrasadas: number; alumnosSinMensajes: number; tareasVencidas: number; total: number;
+}
+export interface ResumenSemanalSupervision {
+  /** null: esta semana no hay nada atrasado y no saldría correo. */
+  asunto: string | null; html: string | null;
+  tutores: number; conAtrasos: TutorConAtrasos[];
+  totales: { consultasFueraDePlazo: number; entregasAtrasadas: number; alumnosSinMensajes: number; tareasVencidas: number };
+  umbrales: { horasConsultas: number; diasEntregas: number; conEntregas: boolean };
+  /** `recibe`: le llega de serie (`tutores.supervisar` por su rol o por excepción; al superadmin, no por serlo). */
+  envio: { saldria: boolean; motivo: string | null; recibe: boolean; apagadoPorMi: boolean; frenoTutores: boolean; correosActivos: boolean; hora: number };
+}

@@ -20,6 +20,12 @@
  *   · El dominio raíz (`fonoaprende.com`, `www.fonoaprende.com`) no tiene país.
  *   · Un prefijo que el campus no tiene en su tabla, tampoco: no se adivina.
  *   · Sin dirección, sin país. No se inventa.
+ *   · SI LA DIRECCIÓN NO DA PAÍS, el que la persona puso en el formulario
+ *     (campo «pais»/«país»/«country»: «México», «Perú», «EE.UU», «CL»…), pasado a
+ *     su código (15/12/2026, Diego: «corrige y todo eso»). Antes se ignoraba y
+ *     el 98 % de los prospectos salía «sin país» en las estadísticas. Lo que no
+ *     se reconoce con seguridad («Por indicar», «Estados Unidos / Canadá») se
+ *     queda sin país: tampoco aquí se adivina. El subdominio manda siempre.
  *
  * Lo usan el alta de un prospecto (`createLeadWithRoundRobin`, por donde pasan
  * TODAS las puertas: webhook, Make, formularios, alta manual, admisión) y el
@@ -62,6 +68,75 @@ export function normalizarMapa(mapa) {
     limpio[prefijo] = codigo;
   }
   return limpio;
+}
+
+/*
+  EL PAÍS DEL FORMULARIO. Los nombres salen de `Intl.DisplayNames` en español y en
+  inglés para todos los códigos ISO 3166-1, así que vale cualquier país sin lista
+  a mano; se comparan sin tildes, mayúsculas ni signos («Peru», «PERÚ», «perú»).
+  Los alias son lo que la gente escribe y no es el nombre oficial.
+*/
+// Ni regiones ni códigos retirados (DD = la RDA: «Alemania» daba DD y no DE).
+const NO_SON_PAISES = new Set(['EU', 'EZ', 'UN', 'QO', 'XA', 'XB', 'ZZ', 'AC', 'CP', 'CQ', 'DG', 'EA', 'IC', 'TA',
+  'AN', 'BU', 'CS', 'DD', 'DY', 'FX', 'HV', 'NH', 'NT', 'RH', 'SU', 'TP', 'UK', 'VD', 'YD', 'YU', 'ZR']);
+const ALIAS_PAIS = {
+  'ee uu': 'US', eeuu: 'US', usa: 'US', 'u s a': 'US', 'estados unidos de america': 'US',
+  espanya: 'ES', holanda: 'NL', inglaterra: 'GB', escocia: 'GB', gales: 'GB',
+  'republica dominica': 'DO', 'rep dominicana': 'DO', corea: 'KR',
+  'republica checa': 'CZ', myanmar: 'MM', birmania: 'MM', uk: 'GB', 'costa de marfil': 'CI',
+};
+const clavePais = (v) => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[^a-z]/g, '');
+let nombresDePaises = null;
+function tablaDeNombres() {
+  if (nombresDePaises) return nombresDePaises;
+  const m = new Map();
+  const idiomas = ['es', 'en'].map((l) => new Intl.DisplayNames([l], { type: 'region' }));
+  for (let a = 65; a <= 90; a += 1) {
+    for (let b = 65; b <= 90; b += 1) {
+      const codigo = String.fromCharCode(a, b);
+      if (NO_SON_PAISES.has(codigo)) continue;
+      for (const dn of idiomas) {
+        let nombre;
+        try { nombre = dn.of(codigo); } catch { nombre = null; }
+        if (!nombre || nombre === codigo) continue;   // código sin país
+        const k = clavePais(nombre);
+        if (k && !m.has(k)) m.set(k, codigo);
+      }
+    }
+  }
+  for (const [alias, codigo] of Object.entries(ALIAS_PAIS)) m.set(clavePais(alias), codigo);
+  nombresDePaises = m;
+  return m;
+}
+
+/** El código de un país escrito a mano («México», «peru», «EE.UU», «CL»); null si no se reconoce. */
+export function codigoDePais(valor) {
+  if (typeof valor !== 'string') return null;
+  const v = valor.trim();
+  if (!v || v.length > 60) return null;
+  const tabla = tablaDeNombres();
+  if (/^[A-Za-z]{2}$/.test(v)) {
+    const c = v.toUpperCase();
+    if ([...tabla.values()].includes(c)) return c;   // si no es un código, quizá un alias («UK»)
+  }
+  return tabla.get(clavePais(v)) || null;
+}
+
+/** El país que la persona puso en el formulario (`custom_fields`), o null. */
+export function paisDelFormulario(customFields) {
+  let cf = customFields;
+  if (typeof cf === 'string') {
+    try { cf = JSON.parse(cf); } catch { return null; }
+  }
+  if (!cf || typeof cf !== 'object' || Array.isArray(cf)) return null;
+  for (const [k, v] of Object.entries(cf)) {
+    if (['pais', 'country'].includes(clavePais(k))) {
+      const c = codigoDePais(typeof v === 'string' ? v : '');
+      if (c) return c;
+    }
+  }
+  return null;
 }
 
 /** El código de país de una dirección según la tabla de su campus; null si no hay. */
@@ -120,10 +195,12 @@ export const sqlPaisDeLaVenta = (alias = 'c') =>
  *   · Prueba las direcciones de cada prospecto por orden (la de la ficha, la de
  *     su origen, la que mandó Make en el envío…) y se queda con la primera que
  *     da país.
- *   · No inventa: sin dirección, o sin tabla en su campus, o con un prefijo que
- *     la tabla no tiene, se queda como está y se cuenta aparte.
+ *   · Si ninguna dirección da país, el del formulario (`custom_fields`).
+ *   · No inventa: sin dirección ni país en el formulario, o sin tabla en su
+ *     campus, o con un prefijo que la tabla no tiene, se queda como está y se
+ *     cuenta aparte.
  *
- * `filas`: { lead_id, project_id, pais_origen, urls: [{ url, fuente }] }.
+ * `filas`: { lead_id, project_id, pais_origen, custom_fields, urls: [{ url, fuente }] }.
  * `mapas`: { [project_id]: tabla del campus }.
  * Devuelve { cambios: [{ lead_id, pais, fuente, url }], yaTenian, sinUrl, sinTabla, sinPais }.
  */
@@ -136,12 +213,16 @@ export function planearPaises(filas, mapas) {
   for (const f of filas) {
     if (f.pais_origen) { yaTenian += 1; continue; }
     const urls = (f.urls || []).filter((u) => u && typeof u.url === 'string' && u.url.trim());
-    if (!urls.length) { sinUrl += 1; continue; }
     const mapa = normalizarMapa(mapas?.[f.project_id]);
-    if (!Object.keys(mapa).length) { sinTabla += 1; continue; }
-    const hit = urls.map((u) => ({ ...u, pais: deducirPais(u.url, mapa) })).find((u) => u.pais);
-    if (!hit) { sinPais += 1; continue; }
-    cambios.push({ lead_id: f.lead_id, pais: hit.pais, fuente: hit.fuente, url: hit.url });
+    const hayTabla = Object.keys(mapa).length > 0;
+    const hit = hayTabla ? urls.map((u) => ({ ...u, pais: deducirPais(u.url, mapa) })).find((u) => u.pais) : null;
+    if (hit) { cambios.push({ lead_id: f.lead_id, pais: hit.pais, fuente: hit.fuente, url: hit.url }); continue; }
+    // Sin país por la dirección: el que puso en el formulario (15/12/2026).
+    const delFormulario = paisDelFormulario(f.custom_fields);
+    if (delFormulario) { cambios.push({ lead_id: f.lead_id, pais: delFormulario, fuente: 'formulario', url: null }); continue; }
+    if (!urls.length) sinUrl += 1;
+    else if (!hayTabla) sinTabla += 1;
+    else sinPais += 1;
   }
   return { cambios, yaTenian, sinUrl, sinTabla, sinPais };
 }

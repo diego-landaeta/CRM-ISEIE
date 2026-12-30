@@ -23,6 +23,8 @@ vi.mock('@/modules/conversions/hooks/useProductosConCurso', async (original) => 
   useProductosConCurso: () => conCurso.ids,
 }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
+// CRM-ISEIE#951 (gemela de CRM#1337): RegisterSaleDialog ahora usa useAuth() para saber quién registra.
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, nombre: 'Quien prueba' } }) }));
 vi.mock('@/shared/api/client', () => ({
   default: {
     get: vi.fn().mockResolvedValue({ success: true, data: [] }),

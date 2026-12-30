@@ -24,6 +24,8 @@ export function fechaCorta(d: string | null | undefined) {
 
 export function tarjetaTexto(t: CobroAutomatico['tarjeta']) {
   if (!t) return null;
+  // Pagado con Stripe Link (la cartera de Stripe): sin marca ni últimos 4.
+  if (t.marca === 'link') return 'Stripe Link';
   return `${t.marca ? `${t.marca.toUpperCase()} ` : ''}****${t.ultimos4 || '····'}${t.caduca ? ` (caduca ${t.caduca})` : ''}`;
 }
 

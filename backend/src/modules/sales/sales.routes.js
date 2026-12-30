@@ -9,11 +9,15 @@ router.use(verifyToken);
 // POST /api/sales — registrar venta (cualquier rol autenticado: gestor, admin, superadmin).
 router.post('/', puede('ventas.registrar'), salesController.create);
 
-// GET /api/sales/top-products — ranking de programas más vendidos para dashboards.
-// Estos tres exponen las cifras del proyecto entero y el desglose por asesora:
-// solo admin. Antes bastaba con estar autenticado, asi que una gestora podia
-// pedirlos por API aunque la pantalla se los escondiera.
-router.get('/resumen', puede('ventas.view_equipo'), salesController.resumenVentas);
+// El resumen de Ventas (las cinco tarjetas de arriba) lo pinta la pantalla de
+// todos los roles: lo pide quien tiene `ventas.view` y el controlador recorta
+// a la gestora a lo suyo (`filtrosDeQuery`), como la serie o el desglose.
+// Antes pedia `ventas.view_equipo`: a la gestora le daba 403 y las tarjetas se
+// quedaban cargando para siempre (gemela de diego-landaeta/CRM#1272).
+router.get('/resumen', puede('ventas.view'), salesController.resumenVentas);
+// Estos dos exponen el desglose por asesora y lo que no cuadra del proyecto
+// entero: solo admin. Antes bastaba con estar autenticado, asi que una gestora
+// podia pedirlos por API aunque la pantalla se los escondiera.
 router.get('/por-asesora', puede('ventas.view_equipo'), salesController.ventasPorAsesora);
 // Las ventas sin formacion del catalogo (#41). Solo el equipo de administracion:
 // es la lista de lo que no cuadra del proyecto entero, con nombre y correo de

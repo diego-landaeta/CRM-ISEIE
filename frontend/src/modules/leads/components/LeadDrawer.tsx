@@ -22,6 +22,7 @@ import { PROCESO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import FeedbackDeLaFicha from '@/modules/feedback/components/FeedbackDeLaFicha';
 import { getInitials } from '../lib/leadFormat';
 import { CHANNEL_LABELS } from '@/shared/components/ui/ChannelBadge';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 
 const EnrollSequenceModal = lazy(() => import('./EnrollSequenceModal'));
 
@@ -542,7 +543,7 @@ function AgendaDelProceso({ leadId }) {
         ))}
       </ol>
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Un contacto cierra el paso que toca si ya ha llegado su día, y solo uno por día.
+        Registrar un contacto tacha el paso que toca, uno por día como mucho.
         Para mover una fecha, entra en la pestaña «Proceso».
       </p>
     </div>

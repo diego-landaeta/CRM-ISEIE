@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query, getClient } from '../../shared/config/db.js';
 
 /**
@@ -83,7 +84,8 @@ export async function findAll({ projectId, projectIds = null, estado, search, ca
     conditions.push(`(COALESCE(l.nombre, m.nombre, m.datos_admision->>'nombre') ILIKE $${idx}
       OR COALESCE(l.email, m.email, m.datos_admision->>'email') ILIKE $${idx}
       OR m.nombre ILIKE $${idx} OR m.email ILIKE $${idx}
-      OR m.dni ILIKE $${idx} OR m.datos_admision->>'documento' ILIKE $${idx})`);
+      OR m.dni ILIKE $${idx} OR m.datos_admision->>'documento' ILIKE $${idx}
+      ${idDeFicha(termino) ? `OR l.id = ${idDeFicha(termino)}` : ''})`);
     params.push(`%${termino.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`);
     idx++;
   }
@@ -166,8 +168,8 @@ async function crearConHistorial(data, db) {
   const dedupe = data.dedupe_key || data.dni || null;
   const { rows } = await consulta(db,
     `INSERT INTO matriculas (project_id, conversion_id, lead_id, dni, titulo, notas, datos_admision, source, dedupe_key, estado, webhook_received_at,
-                             nombre, email, telefono, documento_tipo, fecha_nacimiento, direccion, pais, estudios, curso_solicitado, envio_huella)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING *`,
+                             nombre, email, telefono, documento_tipo, fecha_nacimiento, direccion, pais, estudios, curso_solicitado, envio_huella, contrato_generado)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) RETURNING *`,
     [data.project_id, data.conversion_id || null, data.lead_id || null,
      data.dni || null, data.titulo || null, data.notas || null,
      data.datos_admision ? JSON.stringify(data.datos_admision) : null,
@@ -177,7 +179,8 @@ async function crearConHistorial(data, db) {
      // Los datos de la persona en campos propios (#198, migración 213).
      data.nombre || null, data.email || null, data.telefono || null, data.documento_tipo || null,
      data.fecha_nacimiento || null, data.direccion || null, data.pais || null, data.estudios || null,
-     data.curso_solicitado || null, data.envio_huella || null]
+     data.curso_solicitado || null, data.envio_huella || null,
+     data.contrato_generado ? JSON.stringify(data.contrato_generado) : null]
   );
   // El historial empieza aquí: llegó por un formulario (el webhook de admisión o
   // los formularios del CRM, que crean la matrícula por esta misma función) o se
@@ -224,7 +227,9 @@ export async function findByDedupe(projectId, dedupeKey) {
 export async function update(id, fields, db = null) {
   const allowed = ['dni', 'titulo', 'notas', 'dni_doc_url', 'dni_doc_key', 'titulo_doc_url', 'titulo_doc_key', 'firma_url', 'firma_key',
     // El DNI por detrás y la foto (#199, migración 212).
-    'dni_dorso_url', 'dni_dorso_key', 'foto_url', 'foto_key'];
+    'dni_dorso_url', 'dni_dorso_key', 'foto_url', 'foto_key',
+    // El contrato (migración 409).
+    'contrato_url', 'contrato_key'];
   const sets = []; const params = []; let idx = 1;
   for (const k of allowed) {
     if (fields[k] !== undefined) { sets.push(`${k} = $${idx++}`); params.push(fields[k]); }

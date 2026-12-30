@@ -15,6 +15,9 @@ const { cabecera, get, roles } = vi.hoisted(() => ({ cabecera: { value: {} }, ge
 vi.mock('@/contexts/ProjectContext', () => ({ useProjectContextOpcional: () => null, useProjectContext: () => cabecera.value }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: (k) => k !== 'matriculas.cambiar_estado' || roles.value.some((x) => ['superadmin', 'admin', 'soporte'].includes(x)), tieneRol: (...r) => r.some((x) => roles.value.includes(x)) }) }));
 vi.mock('@/shared/api/client', () => ({ default: { get, post: vi.fn(), patch: vi.fn() }, API_BASE_URL: '/crm/api' }));
+// #892: ya no es una constante suelta, es un hook que lee /auth/me (useAuth).
+// En producción está apagado hasta aprobarse; aquí, como en pruebas, true.
+vi.mock('@/shared/lib/certifexPanel', () => ({ useCertifexPanel: () => true }));
 
 import MatriculasPage from '@/modules/matriculas/pages/MatriculasPage';
 
@@ -87,7 +90,7 @@ describe('el listado sigue a la cabecera', () => {
         campus_nombre: 'ISEIE Madrid', recibida_at: '2026-10-01T09:12:00Z', conversion_id: null, gestora_nombre: 'Lucía',
         documentos: { dni_frente: true, dni_dorso: false, foto: false, titulo: false, firma: false } },
       { id: 2, estado: 'validada', lead_nombre: 'Hugo Pascual', curso: 'Máster en Logopedia', campus_nombre: 'ISEIE Bogotá',
-        recibida_at: '2026-09-28T10:00:00Z', conversion_id: 44, documentos: { dni_frente: true, titulo: true, firma: true } },
+        recibida_at: '2026-09-28T10:00:00Z', conversion_id: 44, documentos: { dni_frente: true, titulo: true, firma: true, contrato: true } },
     ] });
     abrir();
     await screen.findAllByText('María López');
@@ -102,6 +105,9 @@ describe('el listado sigue a la cabecera', () => {
     // en el que llegó y un hueco en los que faltan.
     const recibido = screen.getAllByLabelText('DNI (delante): recibido')[0];
     expect(recibido.querySelector('[data-marca="recibido"]')).not.toBeNull();
+    // El contrato solo lo mandan másteres y diplomados: sale en la que llegó y no como «falta» en la otra.
+    expect(screen.getAllByLabelText('Contrato: recibido').length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText('Contrato: falta')).toBeNull();
     for (const falta of ['DNI (detrás): falta', 'Foto: falta', 'Título: falta', 'Firma: falta']) {
       const icono = screen.getAllByLabelText(falta)[0];
       expect(icono.querySelector('[data-marca]')).toBeNull();
@@ -133,12 +139,12 @@ describe('el listado sigue a la cabecera', () => {
     cabecera.value = { activeIssuerId: null, activeIssuer: null, activeProject: { id: -1 } };
     abrir();
     await screen.findByText('Aún no ha llegado ninguna solicitud');
-    fireEvent.change(screen.getByLabelText('Buscar por nombre, email o DNI'), { target: { value: 'nadie' } });
+    fireEvent.change(screen.getByLabelText('Buscar por nombre, email, DNI o ID de ficha'), { target: { value: 'nadie' } });
     expect(await screen.findByText('Ninguna solicitud con estos filtros')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     await screen.findByText('Aún no ha llegado ninguna solicitud');
     expect(pedido().get('search')).toBeNull();
-    expect(screen.getByLabelText('Buscar por nombre, email o DNI').value).toBe('');
+    expect(screen.getByLabelText('Buscar por nombre, email, DNI o ID de ficha').value).toBe('');
   });
 
   it('el desplegable «Filtros», como en Prospectos: estado, curso, campus de la empresa y fechas', async () => {

@@ -68,6 +68,15 @@ export interface Buzon {
   ultima_prueba_envio_at: string | null;
   ultimo_resultado_envio: 'ok' | 'error' | null;
   ultimo_error_envio: string | null;
+  /** CRM-ISEIE#879: la última vez que se leyó bien. */
+  ultima_lectura_ok_at?: string | null;
+  /** CRM-ISEIE#879: desde cuándo falla la lectura (null si lee bien). */
+  falla_desde?: string | null;
+  fallos_seguidos?: number;
+  /** CRM-ISEIE#879: 'clave' (rechaza usuario o contraseña) o 'conexion' (servidor caído, no encontrado…). */
+  tipo_fallo?: 'clave' | 'conexion' | null;
+  /** CRM-ISEIE#879: mientras falla, la lectura programada no lo intenta antes de esto. */
+  proximo_intento_at?: string | null;
   recibidos: number;
 }
 

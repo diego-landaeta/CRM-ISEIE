@@ -25,7 +25,9 @@ import { vigilar } from './latido.js';
 const TICK_MS = parseInt(process.env.CORREO_ENTRANTE_TICK_MS || String(30 * 60 * 1000), 10);
 
 async function traer() {
-  const r = await leerBuzon();
+  // Programada (CRM-ISEIE#879, gemela de CRM#1261): el buzón que falla una y otra vez
+  // espera cada vez más entre intentos, y a los dos fallos seguidos se avisa por la campana.
+  const r = await leerBuzon({ programada: true });
   // Solo se anota cuando hay algo: un «0 nuevos» cada media hora es ruido.
   if (r.nuevos > 0) logger.info({ leidos: r.leidos, nuevos: r.nuevos }, 'Correo entrante: guardados');
   // Lo que queda en el diario de la tarea: cifras y qué buzón falló, nada más.

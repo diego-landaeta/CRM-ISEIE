@@ -110,17 +110,24 @@ describe('un solo tablero', () => {
     expect(screen.getByTestId('resumen-periodo').textContent).toBe('Todas las fechas · 4 tareas: 1 terminada');
   });
 
-  // Diego, 27/10/2026: «admin y super admin ven todos por defecto del mes».
-  for (const role of ['superadmin', 'admin']) {
-    it(`${role} entra en «Todo» del mes en curso`, async () => {
-      Object.assign(yo, { role });
-      abrir();
-      await screen.findByText('Maquetar la home');
-      const mes = rangoDePeriodo('mes', hoyEnOficina());
-      expect(api.getTasks.mock.calls[0][0]).toMatchObject({ ver: 'todo', periodo_desde: mes.desde, periodo_hasta: mes.hasta });
-      expect(screen.getByTestId('resumen-periodo').textContent).toMatch(/^[A-ZÁÉÍÓÚ][a-záéíóú]+ de \d{4} · /);
-    });
-  }
+  // Diego, 27/10/2026: «admin y super admin ven todos por defecto del mes». Desde el
+  // 21/12/2026, solo el superadmin: el admin entra en lo suyo y cambia con «Ver».
+  it('superadmin entra en «Todo» del mes en curso', async () => {
+    Object.assign(yo, { role: 'superadmin' });
+    abrir();
+    await screen.findByText('Maquetar la home');
+    const mes = rangoDePeriodo('mes', hoyEnOficina());
+    expect(api.getTasks.mock.calls[0][0]).toMatchObject({ ver: 'todo', periodo_desde: mes.desde, periodo_hasta: mes.hasta });
+    expect(screen.getByTestId('resumen-periodo').textContent).toMatch(/^[A-ZÁÉÍÓÚ][a-záéíóú]+ de \d{4} · /);
+  });
+
+  it('admin entra en «Mis tareas» (Diego, 21/12/2026: «por defecto las de él»)', async () => {
+    Object.assign(yo, { role: 'admin' });
+    abrir();
+    await screen.findByText('Maquetar la home');
+    expect(api.getTasks.mock.calls[0][0]).toMatchObject({ ver: 'mias' });
+    expect(api.getTasks.mock.calls[0][0].periodo_desde).toBeUndefined();
+  });
 
   it('una tarea sin cerrar de un mes anterior sale en el mes y dice de dónde viene', async () => {
     const hoy = hoyEnOficina();

@@ -744,7 +744,8 @@ export async function sendByEmail(invoiceId, customEmail = null) {
 
   // Obtener key Brevo del proyecto
   const brevoRow = await integrationsModel.get(inv.project_id, 'brevo');
-  if (!brevoRow?.encrypted_value) throw new Error('Brevo no configurado para este proyecto');
+  // Falta configurar, no un fallo del servidor: 409 con el texto tal cual, no «Error interno» (16/12/2026).
+  if (!brevoRow?.encrypted_value) throw new AppError('Brevo no configurado para este proyecto', 409, 'BREVO_SIN_CONFIGURAR');
   const brevoKey = decrypt(brevoRow.encrypted_value, brevoRow.iv, brevoRow.auth_tag);
   const cfg = brevoRow.config_public || {};
 

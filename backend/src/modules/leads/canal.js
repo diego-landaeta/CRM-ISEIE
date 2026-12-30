@@ -40,6 +40,13 @@
 export const CANAL_DE_LAS_OTRAS_IA = 'chatgpt_ia';
 
 /**
+ * «Meta · WhatsApp» (Diego, 23/12/2026): escribió por WhatsApp, pero lo trajo un
+ * anuncio de Meta. Cuenta como Pago Meta sin perder que entró por WhatsApp.
+ */
+export const CANAL_META_WHATSAPP = 'meta_whatsapp';
+
+
+/**
  * LAS CATEGORÍAS FIJAS del informe (Diego, 25/11/2026, #48): Pago Google,
  * Pago Meta, Orgánico, IA, Directo, Referido y Otros. El canal guardado es más
  * fino (TikTok, WhatsApp, Instagram…); en el informe se agrupan aquí. Lo que no
@@ -48,7 +55,7 @@ export const CANAL_DE_LAS_OTRAS_IA = 'chatgpt_ia';
  */
 export const CATEGORIAS = [
   { clave: 'pago_google', texto: 'Pago Google', canales: ['google_ads'] },
-  { clave: 'pago_meta', texto: 'Pago Meta', canales: ['meta_ads'] },
+  { clave: 'pago_meta', texto: 'Pago Meta', canales: ['meta_ads', CANAL_META_WHATSAPP] },
   { clave: 'organico', texto: 'Orgánico', canales: ['organico'] },
   { clave: 'ia', texto: 'IA', canales: ['chatgpt_ia'] },
   { clave: 'directo', texto: 'Directo', canales: ['directo'] },
@@ -155,6 +162,28 @@ export function deducirCanal({ utm_source, utm_medium, referrer, landing_url, gc
 
   // 8 · sin pistas
   return 'directo';
+}
+
+const FUENTES_META = /^(fb|ig|an|msg|facebook|instagram|messenger|meta)$/;
+const MEDIOS_DE_PAGO = /^(paid|cpc|ppc|cpm|ads?|paid[_-]?social)$/;
+
+/**
+ * Un «whatsapp» con PRUEBA de anuncio de Meta pasa a «Meta · WhatsApp»; cualquier
+ * otro canal se queda como está. Prueba es una de estas:
+ *   · el clic de un anuncio a WhatsApp (`ctwa_clid`);
+ *   · un anuncio, conjunto, campaña o formulario de Meta reconocido (`origenMeta`);
+ *   · una fuente de Meta CON medio de pago, en las UTM o en la dirección.
+ * El `fbclid` solo NO vale: Meta también lo pone en los enlaces sin pagar.
+ * Solo para quien entra desde ahora: lo ya guardado se queda como estaba (Diego, 24/12).
+ */
+export function afinarWhatsappDeMeta(canal, { utm_source, utm_medium, landing_url, ctwa_clid, origenMeta } = {}) {
+  if (canal !== 'whatsapp') return canal;
+  const url = parametros(landing_url);
+  const limpio = (v) => String(v || '').trim().toLowerCase();
+  const fuente = limpio(utm_source) || limpio(url.get('utm_source'));
+  const medio = limpio(utm_medium) || limpio(url.get('utm_medium'));
+  const dePago = FUENTES_META.test(fuente) && MEDIOS_DE_PAGO.test(medio);
+  return limpio(ctwa_clid) || origenMeta || dePago ? CANAL_META_WHATSAPP : canal;
 }
 
 /**
@@ -296,6 +325,30 @@ export function clicsDelOrigen({ landing_url, gclid, fbclid, ttclid } = {}) {
 }
 
 const FBP_META =/^fb\.\d\.\d+\.[\w-]+$/;
+
+const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const IPV6 = /^[0-9a-f:]+(:\d{1,3}(\.\d{1,3}){3})?$/i;
+
+/** Una IP válida (v4 o v6) que cabe en la columna, o null. */
+export function limpiarIp(ip) {
+  if (typeof ip !== 'string') return null;
+  const v = ip.trim();
+  if (!v || v.length > 45) return null;
+  return IPV4.test(v) || (v.includes(':') && IPV6.test(v)) ? v : null;
+}
+
+/**
+ * La IP y el navegador del alta para la API de conversiones de Meta (CRM#1571).
+ * Primero el campo con su nombre; si no, los que mete Elementor en el envío
+ * («Remote IP», «User Agent»), que Make pasa tal cual en custom_fields. Antes
+ * se quedaban ahí y la columna, vacía: 84 prospectos en 90 días.
+ */
+export function navegadorDelAlta({ client_ip, user_agent, custom_fields } = {}) {
+  const cf = custom_fields && typeof custom_fields === 'object' ? custom_fields : {};
+  const ip = limpiarIp(client_ip) || limpiarIp(cf['Remote IP']) || limpiarIp(cf.remote_ip);
+  const ua = [user_agent, cf['User Agent'], cf.user_agent].find((v) => typeof v === 'string' && v.trim());
+  return { client_ip: ip, user_agent: ua ? ua.trim().slice(0, 500) : null };
+}
 
 /**
  * El `fbp` tal como lo manda el formulario externo, validado contra el

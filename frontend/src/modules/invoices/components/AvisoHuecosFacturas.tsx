@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { WarningCircle, ArrowClockwise } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
+import usePermission from '@/shared/hooks/usePermission';
 
 /*
   FALTAN NÚMEROS EN LA SERIE.
@@ -23,6 +24,9 @@ type Anulada = { numero: number; codigo: string | null; motivo: string | null; f
 type Respuesta = { ano: number; serie: string; siguiente: number; codigo: string; huecos: number[]; anuladas?: Anulada[] };
 
 export default function AvisoHuecosFacturas({ projectId }: { projectId?: number | null }) {
+  const { can } = usePermission();
+  // La ruta pide `facturas.view`: sin él, nada que enseñar y nada que pedir (QA ronda 10).
+  const puede = can('facturas.view');
   const [datos, setDatos] = useState<Respuesta | null>(null);
   // «Refrescar» (CRM#1454): tras emitir la que falta, se vuelve a mirar sin recargar la página.
   const [vuelta, setVuelta] = useState(0);
@@ -31,7 +35,7 @@ export default function AvisoHuecosFacturas({ projectId }: { projectId?: number 
   useEffect(() => {
     // Con una empresa puesta el proyecto es el centinela -1 y no hay serie que
     // mirar: mejor no enseñar nada que enseñar un dato de otro sitio.
-    if (!projectId || projectId === -1) { setDatos(null); return; }
+    if (!puede || !projectId || projectId === -1) { setDatos(null); return; }
     let vivo = true;
     setMirando(true);
     client.get<Respuesta>(`/invoices/siguiente-numero?projectId=${projectId}`)
@@ -39,7 +43,7 @@ export default function AvisoHuecosFacturas({ projectId }: { projectId?: number 
       .catch(() => { /* sin aviso es mejor que un aviso equivocado */ })
       .finally(() => { if (vivo) setMirando(false); });
     return () => { vivo = false; };
-  }, [projectId, vuelta]);
+  }, [puede, projectId, vuelta]);
 
   // Las ANULADAS (CRM#793) no son un hueco: siguen en la serie con su abono.
   // Se dicen con su motivo para que el número quede explicado.

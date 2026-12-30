@@ -128,7 +128,7 @@ export async function publicReceive(req, res, next) {
   try {
     // Ya lo buscó el portero (portero.js) antes de leer el envío; si se llega sin él, se busca aquí.
     const tok = req.webhookToken || await model.findByToken(req.params.token);
-    if (!tok) throw new AppError('Token invalido o inactivo', 404, 'INVALID_TOKEN');
+    if (!tok) throw new AppError('Token no válido o inactivo', 404, 'INVALID_TOKEN');
 
     // Modo escucha: capturar payload sin procesar
     if (tok.awaiting_sample) {
@@ -166,6 +166,7 @@ export async function publicReceive(req, res, next) {
         productoInteresId,
         notas: mapped.notas || null,
         duplicadoDe: dup.duplicadoDe,
+        preferirGestoraDelDuplicado: true, // si ya tiene ficha aquí, su gestora (14/12)
         reincidente: dup.reincidente,
         landingUrl: mapped.landing_url || null,
         utms: { utm_source: mapped.utm_source || 'webhook', utm_medium: mapped.utm_medium || 'token', utm_campaign: mapped.utm_campaign || tok.token.slice(0, 20) },

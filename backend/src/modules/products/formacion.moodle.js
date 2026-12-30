@@ -1,4 +1,5 @@
-import { query } from '../../shared/config/db.js';
+import { query, getClient } from '../../shared/config/db.js';
+import { MAX_DIAS_DESBLOQUEO } from './formacion.validation.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { formacionesMoodleActivas, pluginMoodleActivo } from '../../shared/config/soloEnPruebas.js';
 import { guardarCursoEnMoodle, categoriasDelCampus, desbloqueoDelCurso, urlDelCampus, MoodleError } from '../../shared/services/moodle.client.js';
@@ -275,15 +276,24 @@ export const DESDE_INICIO = 1;
  * falla por Moodle: sin la lectura, todo sigue como antes de CRM#1198.
  */
 export async function diasLeidosDeMoodle(conexion, cursoId, opciones) {
+  return (await lecturaDeMoodle(conexion, cursoId, opciones)).leidas;
+}
+
+/**
+ * Lo mismo, diciendo además si el campus contestó (CRM#873): `{ leidas, contesto, error }`.
+ * Un campus que no contesta no es lo mismo que uno que contesta «no se puede saber»: lo primero
+ * no borra lo que se leyó la última vez.
+ */
+async function lecturaDeMoodle(conexion, cursoId, opciones) {
   let r;
   try {
     r = await desbloqueoDelCurso(conexion, cursoId, opciones);
   } catch (err) {
-    if (err instanceof MoodleError) return null;
+    if (err instanceof MoodleError) return { leidas: null, contesto: false, error: err };
     throw err;
   }
-  if (!r || !r.delcrm || !r.relativedate || r.avisos.length) return null;
-  return r.secciones;
+  if (!r || !r.delcrm || !r.relativedate || r.avisos.length) return { leidas: null, contesto: true, error: null };
+  return { leidas: r.secciones, contesto: true, error: null };
 }
 
 /**
@@ -321,6 +331,118 @@ export function diasEnMoodleAhora(apuntados = [], leidas = null, cuantos = 0) {
   });
 }
 
+// ─── Lo leído, guardado con su hora (CRM#873) ───────────────────────────
+//
+// Para avisar también en cada módulo de la ficha y marcar el listado sin preguntar a Moodle en
+// cada carga, lo leído se guarda en el curso unido (`desbloqueo_leido`, `desbloqueo_leido_at`,
+// migración 371). Se lee de nuevo al abrir la vista previa (como ya hacía CRM#1198), con
+// «Comprobar ahora» y antes de «Traer lo de Moodle». La comparación con los días del CRM se hace
+// al enseñarlo: cambiar los días aquí quita el aviso sin volver a preguntar.
+
+/** Lo leído (Map) como se guarda: [{ numero, dias, desde }] por sección, o null (no se puede saber). */
+export const leidasParaGuardar = (leidas) => (leidas
+  ? [...leidas.entries()].sort((a, b) => a[0] - b[0]).map(([numero, s]) => ({ numero, dias: s.dias, desde: s.desde }))
+  : null);
+
+/** Lo guardado otra vez como Map(número de sección → { dias, desde }), o null. */
+export function leidasGuardadas(guardado) {
+  if (!Array.isArray(guardado)) return null;
+  const leidas = new Map();
+  for (const s of guardado) {
+    const numero = Number(s?.numero);
+    if (!(numero > 0)) continue;
+    const dias = Number(s.dias);
+    leidas.set(numero, { dias: Number.isInteger(dias) && dias > 0 ? dias : 0, desde: Number(s.desde) || 0 });
+  }
+  return leidas;
+}
+
+/**
+ * Lo que se enseña en la ficha: { comprobado_at, se_sabe, distintos }, con `distintos` como
+ * `desbloqueo_distinto` (CRM#1198) más el id del módulo, para encontrarlo aunque se reordene.
+ * `se_sabe` = false: nunca se ha leído o el campus no lo deja saber (plugin anterior a la
+ * 1.16.0…): no se enseña nada.
+ */
+export function desbloqueoParaLaFicha(modulos, guardado, comprobadoAt) {
+  const leidas = comprobadoAt ? leidasGuardadas(guardado) : null;
+  return {
+    comprobado_at: comprobadoAt ? new Date(comprobadoAt).toISOString() : null,
+    se_sabe: Boolean(leidas),
+    distintos: diferenciasDeDesbloqueo(modulos, leidas).map((d) => ({
+      ...d, modulo_id: modulos[d.posicion]?.id != null ? Number(modulos[d.posicion].id) : null,
+    })),
+  };
+}
+
+/** Apunta en el curso unido lo leído y la hora. Devuelve la hora. */
+async function guardarLectura(productId, projectId, cursoId, leidas) {
+  const guardado = leidasParaGuardar(leidas);
+  const { rows: [r] } = await query(
+    `UPDATE moodle_cursos_producto SET desbloqueo_leido = $4::jsonb, desbloqueo_leido_at = NOW()
+      WHERE product_id = $1 AND project_id = $2 AND curso_moodle_id = $3
+      RETURNING desbloqueo_leido_at`,
+    [productId, projectId, cursoId, guardado ? JSON.stringify(guardado) : null]);
+  return r?.desbloqueo_leido_at ?? new Date();
+}
+
+/**
+ * Lee el curso unido en Moodle y lo apunta. Si el campus no contesta, se queda lo de la última
+ * vez (y `error` dice por qué). Devuelve lo que se enseña en la ficha.
+ */
+async function leerYGuardar(productId, projectId, modulos, unido, conexion, opciones) {
+  const cursoId = Number(unido.curso_moodle_id);
+  const { leidas, contesto, error } = await lecturaDeMoodle(conexion, cursoId, opciones);
+  if (!contesto) {
+    return { leidas: leidasGuardadas(unido.desbloqueo_leido), error, ficha: desbloqueoParaLaFicha(modulos, unido.desbloqueo_leido, unido.desbloqueo_leido_at) };
+  }
+  const at = await guardarLectura(productId, projectId, cursoId, leidas);
+  return { leidas, error: null, ficha: desbloqueoParaLaFicha(modulos, leidasParaGuardar(leidas), at) };
+}
+
+/** Para la ficha, sin preguntar a Moodle: lo guardado del único curso unido, o null (ninguno o varios). */
+export async function desbloqueoGuardado(productId, projectId, modulos) {
+  const { rows } = await query(
+    `SELECT desbloqueo_leido, desbloqueo_leido_at FROM moodle_cursos_producto
+      WHERE product_id = $1 AND project_id = $2`, [productId, projectId]);
+  if (rows.length !== 1) return null;
+  return desbloqueoParaLaFicha(modulos, rows[0].desbloqueo_leido, rows[0].desbloqueo_leido_at);
+}
+
+/**
+ * El listado de formaciones (CRM#873): cuántos módulos tienen otros días en Moodle, por
+ * formación del campus, según lo último leído. No pregunta a Moodle. Solo las que tienen un
+ * único curso unido y algo distinto: { [product_id]: n }.
+ */
+export async function diferenciasDelCampus(projectId) {
+  if (!moodleDisponible()) return {};
+  const { rows: unidos } = await query(
+    `SELECT m.product_id, m.desbloqueo_leido
+       FROM moodle_cursos_producto m
+       JOIN products p ON p.id = m.product_id AND p.project_id = m.project_id
+      WHERE m.project_id = $1 AND m.desbloqueo_leido IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM moodle_cursos_producto o
+                         WHERE o.product_id = m.product_id AND o.project_id = m.project_id
+                           AND o.curso_moodle_id <> m.curso_moodle_id)`,
+    [projectId]);
+  if (!unidos.length) return {};
+  const { rows: modulos } = await query(
+    `SELECT product_id, titulo, dias_desbloqueo FROM product_modules
+      WHERE product_id = ANY($1::int[]) ORDER BY product_id, orden, id`,
+    [unidos.map((u) => Number(u.product_id))]);
+  const porProducto = new Map();
+  for (const m of modulos) {
+    const id = Number(m.product_id);
+    if (!porProducto.has(id)) porProducto.set(id, []);
+    porProducto.get(id).push(m);
+  }
+  const cuantas = {};
+  for (const u of unidos) {
+    const n = diferenciasDeDesbloqueo(porProducto.get(Number(u.product_id)) || [], leidasGuardadas(u.desbloqueo_leido)).length;
+    if (n) cuantas[Number(u.product_id)] = n;
+  }
+  return cuantas;
+}
+
 /**
  * Lo que el plugin dice que no ha podido hacer, sin fallar, dicho para quien lo lee
  * (CRM#1124). Los códigos que no se conocen se enseñan tal cual.
@@ -341,8 +463,8 @@ async function prepararFormacion(productId, projectId) {
   const formacion = { ...p, id: Number(p.id), project_id: Number(p.project_id), fecha_inicio: fecha(p.fecha_inicio), fecha_fin: fecha(p.fecha_fin) };
 
   const [{ rows: modulos }, { rows: unidos }] = await Promise.all([
-    query('SELECT titulo, descripcion, dias_desbloqueo FROM product_modules WHERE product_id = $1 ORDER BY orden, id', [productId]),
-    query(`SELECT curso_moodle_id, curso_nombre, dias_secciones FROM moodle_cursos_producto
+    query('SELECT id, titulo, descripcion, dias_desbloqueo FROM product_modules WHERE product_id = $1 ORDER BY orden, id', [productId]),
+    query(`SELECT curso_moodle_id, curso_nombre, dias_secciones, desbloqueo_leido, desbloqueo_leido_at FROM moodle_cursos_producto
             WHERE product_id = $1 AND project_id = $2 ORDER BY curso_moodle_id`,
       [productId, projectId]),
   ]);
@@ -396,13 +518,17 @@ export async function vistaPrevia(productId, projectId, { fetchImpl } = {}) {
     // Lo que tiene de verdad cada sección en Moodle (CRM#1198): si alguien cambió o quitó los
     // días a mano, se avisa; y lo que se quita al llevarlo sale de ahí. Sin poder leerlo
     // (plugin anterior, sin «Fecha relativa»…), lo de siempre y sin aviso.
-    const leidas = await diasLeidosDeMoodle(conexion, Number(unidos[0].curso_moodle_id), fetchImpl ? { fetchImpl } : undefined);
+    // Lo leído se apunta con su hora (CRM#873) para la ficha y el listado; si el campus no
+    // contesta, aquí no se avisa (como en CRM#1198) y la ficha se queda con lo de la última vez.
+    const lectura = await leerYGuardar(productId, projectId, modulos, unidos[0], conexion, fetchImpl ? { fetchImpl } : undefined);
+    const leidas = lectura.error ? null : lectura.leidas;
     // Al actualizar, el plugin deja el nombre corto, la categoría y la visibilidad como estén.
     return {
       ...base,
       accion: 'actualizar', categoria: null, nombre_corto: null, visible: null,
       quitar_desbloqueo: quitarDesbloqueo(modulos, diasEnMoodleAhora(diasEnMoodle(unidos[0]), leidas, modulos.length)),
       desbloqueo_distinto: diferenciasDeDesbloqueo(modulos, leidas),
+      desbloqueo_moodle: lectura.ficha,
     };
   }
 
@@ -489,12 +615,79 @@ export async function llevarAMoodle(productId, projectId, {
   // Lo que se ha dejado en cada sección, para saber la próxima vez si hay que quitarlo (-1).
   // Si Moodle devuelve otro curso, lo de antes no vale: se empieza de cero.
   const quedan = diasTrasGuardar(modulos, r.cursoId === cursoId ? enMoodle : [], r.avisos || []);
+  // Lo leído antes de guardar ya no vale (CRM#873): la próxima vista previa lo vuelve a leer.
   await query(
-    `UPDATE moodle_cursos_producto SET dias_secciones = $4::jsonb
+    `UPDATE moodle_cursos_producto SET dias_secciones = $4::jsonb, desbloqueo_leido = NULL, desbloqueo_leido_at = NULL
       WHERE product_id = $1 AND project_id = $2 AND curso_moodle_id = $3`,
     [productId, projectId, r.cursoId, JSON.stringify(quedan)]);
   vaciarCacheCursosProducto();
   // El curso nuevo ya tiene su nombre corto: la próxima lectura tiene que verlo.
   cache.delete(Number(projectId));
   return { ...r, avisos: (r.avisos || []).map(textoDelAviso), url: enlaceAlCurso(conexion.url, r.cursoId) };
+}
+
+// ─── «Comprobar ahora» y «Traer lo de Moodle» (CRM#873) ──────────────────
+
+/** La formación con su único curso unido y la conexión del campus, o el error que se enseña. */
+async function conUnCursoUnido(productId, projectId) {
+  if (!moodleDisponible()) throw APAGADO();
+  const preparada = await prepararFormacion(productId, projectId);
+  if (preparada.unidos.length !== 1) {
+    throw new AppError(preparada.unidos.length
+      ? 'Esta formación está unida a varios cursos de Moodle: deja uno en «Cursos de Moodle».'
+      : 'Esta formación no tiene curso de Moodle unido.', 409, preparada.unidos.length ? 'VARIOS_CURSOS' : 'SIN_CURSO');
+  }
+  return { ...preparada, unido: preparada.unidos[0], conexion: await conexionOError(projectId) };
+}
+
+/** «Comprobar ahora»: vuelve a leer en Moodle los días de cada sección y lo apunta. Solo lee Moodle. */
+export async function comprobarDesbloqueo(productId, projectId, { fetchImpl } = {}) {
+  const { modulos, unido, conexion } = await conUnCursoUnido(productId, projectId);
+  const lectura = await leerYGuardar(productId, projectId, modulos, unido, conexion, fetchImpl ? { fetchImpl } : undefined);
+  if (lectura.error) throw comoAppError(lectura.error, 'No se ha podido comprobar en Moodle: ');
+  return lectura.ficha;
+}
+
+/** ¿Se puede copiar al CRM? Lo que cuenta desde la matrícula no: aquí siempre cuenta desde el inicio. */
+export const sePuedeTraer = (d) => d.desde_moodle !== 3 && (d.en_moodle == null || d.en_moodle <= MAX_DIAS_DESBLOQUEO);
+
+/**
+ * «Traer lo de Moodle»: copia al CRM los días que tienen en Moodle los módulos distintos (todos o
+ * los de `moduloIds`). Lee Moodle en ese momento, no lo guardado, para no copiar algo viejo. No
+ * escribe en Moodle. Lo que cuenta desde la matrícula no se trae (el CRM no sabe contarlo así).
+ */
+export async function traerDesbloqueoDeMoodle(productId, projectId, { moduloIds = null, userId = null, ip = null, fetchImpl } = {}) {
+  const { modulos, unido, conexion } = await conUnCursoUnido(productId, projectId);
+  const lectura = await leerYGuardar(productId, projectId, modulos, unido, conexion, fetchImpl ? { fetchImpl } : undefined);
+  if (lectura.error) throw comoAppError(lectura.error, 'No se ha podido leer Moodle: ');
+  if (!lectura.leidas) {
+    throw new AppError('No se pueden leer los días de este curso en Moodle: hace falta el plugin del CRM 1.16.0 y «Fecha relativa».', 409, 'SIN_LECTURA');
+  }
+  const pedidos = moduloIds ? new Set(moduloIds.map(Number)) : null;
+  const traer = lectura.ficha.distintos.filter((d) => d.modulo_id && sePuedeTraer(d) && (!pedidos || pedidos.has(d.modulo_id)));
+  if (!traer.length) return [];
+
+  const db = await getClient();
+  try {
+    await db.query('BEGIN');
+    for (const d of traer) {
+      await db.query('UPDATE product_modules SET dias_desbloqueo = $3, updated_at = NOW() WHERE id = $1 AND product_id = $2',
+        [d.modulo_id, productId, d.en_moodle]);
+    }
+    if (userId) {
+      await db.query(
+        'INSERT INTO user_activity_log (user_id, action, details, ip_address) VALUES ($1, $2, $3::jsonb, $4)',
+        [userId, 'products.formacion_traer_desbloqueo', JSON.stringify({
+          product_id: productId, project_id: projectId, curso_moodle_id: Number(unido.curso_moodle_id),
+          modulos: traer.map((d) => ({ id: d.modulo_id, antes: d.aqui, ahora: d.en_moodle })),
+        }), ip || null]);
+    }
+    await db.query('COMMIT');
+  } catch (err) {
+    await db.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    db.release();
+  }
+  return traer.map((d) => ({ modulo_id: d.modulo_id, modulo: d.modulo, dias: d.en_moodle }));
 }

@@ -86,6 +86,7 @@ export async function listCandidateUsers(projectId) {
      FROM users u
      JOIN user_projects up ON up.user_id = u.id AND up.project_id = $1 AND up.active = true
      WHERE u.active = true
+       AND NOT u.ya_no_trabaja_aqui
        AND ${ROLES_DEL_WIDGET}
      ORDER BY u.whatsapp_widget_active DESC, u.nombre ASC`,
     [projectId]
@@ -104,6 +105,7 @@ export async function listActiveWidgetUsers(projectId, excludedIds = []) {
      FROM users u
      JOIN user_projects up ON up.user_id = u.id AND up.project_id = $1 AND up.active = true
      WHERE u.active = true
+       AND NOT u.ya_no_trabaja_aqui
        AND ${ROLES_DEL_WIDGET}
        AND u.whatsapp_widget_active = true
        AND u.whatsapp_phone IS NOT NULL

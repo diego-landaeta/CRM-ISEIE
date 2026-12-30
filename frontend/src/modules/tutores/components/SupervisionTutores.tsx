@@ -17,6 +17,7 @@ import {
 } from '../api/tutores.api';
 import { entregasPorCorregir } from './BandejaMiCampus';
 import RedaccionEnMoodle from './RedaccionEnMoodle';
+import ResumenSemanalSupervision from './ResumenSemanalSupervision';
 
 /*
   Supervisión de tutores (la dirección, 26/11/2026, para ISEIE): «un supervisor de tutores»
@@ -338,6 +339,9 @@ export default function SupervisionTutores() {
           lo que tienen por responder y por corregir, sus cursos y sus tareas. Responder y corregir sigue siendo de cada tutora.
         </span>
       </p>
+
+      {/* El correo de los lunes (#877): cómo le llegaría hoy y si le saldría. */}
+      {tutores && tutores.length > 0 && <ResumenSemanalSupervision elegir={(id) => elegir(id)} />}
 
       {error && !tutores && (
         <div role="alert" className="rounded-md border border-destructive/30 bg-destructive-soft px-4 py-3 dark:bg-destructive/15">

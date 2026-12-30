@@ -14,7 +14,7 @@ import EmitirBorradorDialog from '@/modules/invoices/components/EmitirBorradorDi
 import { invoicesApi, type Invoice } from '@/modules/invoices/api/invoices.api';
 import SendInvoiceDialog from '@/modules/invoices/components/SendInvoiceDialog';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
-import { motivoParaNoBorrar, avisoNuevo, COBRO_NO_SE_BORRA } from '../api/cobroBloqueo';
+import { motivoParaNoBorrar, avisoNuevo, COBRO_NO_SE_BORRA, VENTA_NO_SE_BORRA } from '../api/cobroBloqueo';
 import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
 import BajaAlumnoCard from '@/modules/sales/components/BajaAlumnoCard';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
@@ -166,9 +166,21 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
     }
     try {
       await conversionsApi.remove(pendingConversion, { reason: deleteReason, motivo: deleteMotivo.trim() || null });
+      // El diálogo se cierra en cuanto contesta el servidor, no al acabar de
+      // recargar: con la lista lenta se quedaba abierto encima del aviso.
+      setPendingConversion(null);
       toast({ title: 'Conversión eliminada', description: 'Queda registro en el historial del lead' });
       await load();
     } catch (err: any) {
+      if (VENTA_NO_SE_BORRA.includes(err?.data?.code)) {
+        // Con facturas sin anular o comisiones pagadas no se borra (CRM-ISEIE#862): el
+        // servidor dice cuáles; se enseña tal cual y se recarga por si cambió.
+        // Dice qué facturas anular, con su número: se deja 10 s para poder leerlo.
+        setPendingConversion(null);
+        toast({ title: 'No se puede eliminar esta compra', description: err.data.error, variant: 'destructive', duration: 10000 });
+        await load();
+        return;
+      }
       toast({ title: 'Error', description: err?.data?.error || 'Error desconocido', variant: 'destructive' });
     } finally { setPendingConversion(null); }
   }
@@ -254,7 +266,13 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
           {conversions.map((c) => {
             const pendiente = Number(c.importe_total) - Number(c.importe_pagado);
             const pagado = pendiente === 0;
-            const vencido = c.fecha_compromiso_pago && pendiente > 0 && new Date(c.fecha_compromiso_pago) < new Date();
+            // Vencida con la regla del servidor (CRM#1570): con plan, por sus cuotas; sin
+            // plan, por el compromiso, salvo que se cobre por una suscripción de Stripe
+            // activa (va al día: lo que falta es el plan). Sin el dato, como antes.
+            const sinPlan = !!c.suscripcion_sin_plan && pendiente > 0;
+            const vencido = typeof c.vencida === 'boolean'
+              ? c.vencida && pendiente > 0
+              : !sinPlan && !!c.fecha_compromiso_pago && pendiente > 0 && new Date(c.fecha_compromiso_pago) < new Date();
 
             return (
               <div key={c.id} className="bg-card border border-border rounded-md p-4">
@@ -271,7 +289,13 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       <h3 className="font-semibold">{c.producto_contratado}</h3>
                       {pagado && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"><CheckCircle size={10} weight="fill" /> Pagado</span>}
                       {vencido && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"><WarningCircle size={10} weight="fill" /> Vencido</span>}
-                      {!pagado && !vencido && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300">Pendiente</span>}
+                      {!pagado && !vencido && !sinPlan && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300">Pendiente</span>}
+                      {sinPlan && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                          title="Stripe la cobra cada mes con una suscripción, pero la venta no tiene plan de cuotas: sin él, el CRM no sabe qué cuota toca ni cuándo.">
+                          <Coins size={10} weight="bold" /> Suscripción sin plan de cuotas
+                        </span>
+                      )}
                       {c.baja_fecha && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground"
                           title={`Alumno de baja desde el ${formatDate(c.baja_fecha)}`}>
@@ -324,7 +348,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                         title={c.metodo_pago === 'fraccionado' ? 'Ver/editar cuotas' : 'Convertir a fraccionado'}
                       >
                         <Coins size={14} weight="bold" />
-                        {c.metodo_pago === 'fraccionado' ? 'Cuotas' : 'Fraccionar'}
+                        {sinPlan ? 'Crear plan de cuotas' : c.metodo_pago === 'fraccionado' ? 'Cuotas' : 'Fraccionar'}
                       </button>
                       <button
                         onClick={() => setBajaConv(c)}
@@ -534,7 +558,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
           <div role="dialog" className="relative bg-card rounded-lg border border-border w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
             <h4 className="font-semibold text-base mb-1">Eliminar compra</h4>
             <p className="text-xs text-muted-foreground mb-4">
-              Se eliminarán todos sus pagos. Esta acción no se puede deshacer, pero quedará un registro en el historial del lead con el motivo.
+              Se eliminarán todos sus pagos. Esta acción no se puede deshacer, pero quedará un registro en el historial del lead con el motivo. Si tiene facturas sin anular o comisiones ya pagadas, no se podrá eliminar.
             </p>
             <div className="space-y-3">
               <div>

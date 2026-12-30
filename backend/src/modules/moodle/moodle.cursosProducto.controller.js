@@ -40,7 +40,7 @@ async function campusDe(req) {
   const user = await mcpModel.findUserById(req.user.userId);
   if (!user) throw new AppError('Usuario no encontrado', 404, 'NOT_FOUND');
   // `conPruebas`: aquí el campus se ha ELEGIDO (como en el resto de pantallas de un campus).
-  const proyectos = await mcpModel.proyectosDeLaPersona(user, { conPruebas: true });
+  const proyectos = await mcpModel.proyectosDeLaPersona(user, { conPruebas: true, pantalla: true });
   const p = proyectos.find((x) => Number(x.id) === id);
   if (!p) throw new AppError('No tienes acceso a ese campus', 403, 'FORBIDDEN');
   if (p.tipo === 'ia') throw new AppError('Las plataformas de IA no tienen Moodle', 400, 'NO_ES_CAMPUS');

@@ -11,7 +11,7 @@ export const leadSchema = z.object({
   // Quien se contacta por usuario y no da numero. No sustituye al
   // telefono: mucha gente tiene los dos.
   whatsapp_usuario: z.string().max(120).optional().or(z.literal('')),
-  origen: z.enum(['meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'whatsapp', 'referido', 'directo'], {
+  origen: z.enum(['meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'whatsapp', 'meta_whatsapp', 'referido', 'directo'], {
     required_error: 'Selecciona un origen',
   }),
   estado: z.enum(['nuevo', 'por_contactar', 'contactado', 'en_seguimiento', 'convertido', 'no_interesado', 'proxima_convocatoria']).optional(),
@@ -52,6 +52,7 @@ export const ORIGEN_OPTIONS: readonly OptionLabel<LeadOrigenSchema>[] = [
   { value: 'google_ads', label: 'Google Ads' },
   { value: 'tiktok_ads', label: 'TikTok Ads' },
   { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'meta_whatsapp', label: 'Meta · WhatsApp' },
   { value: 'organico', label: 'Orgánico' },
   { value: 'chatgpt_ia', label: 'ChatGPT IA' },
   { value: 'referido', label: 'Referido' },

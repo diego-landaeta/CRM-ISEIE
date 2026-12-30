@@ -5,6 +5,7 @@ import { query } from '../config/db.js';
 import { yaSeEnvio, registrar } from './email-log.service.js';
 import { dejaPasar, porQueSeParo } from './email-freno.service.js';
 import { marcaDeLaPersona as marcaDeLaPersonaComun, remitenteDe } from './marca.service.js';
+import { textoAviso } from '../../modules/avisos-sistema/avisos.config.js';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3';
 const FROM_EMAIL = process.env.BREVO_FROM_EMAIL || 'no-reply@crm-test.local';
@@ -62,6 +63,16 @@ const ESPERAS_MS = [1000, 3000];
 const merecePenaReintentar = (estado) => estado === null || estado === 429 || estado >= 500;
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Brevo quiere un objeto por dirección. Una cadena con varias separadas por comas
+ * (los avisos a administradores) la rechaza entera: «email is not valid in to».
+ */
+export function listaParaBrevo(to) {
+  if (Array.isArray(to)) return to;
+  if (typeof to !== 'string') return [{ email: to.email, name: to.name }];
+  return to.split(',').map((d) => d.trim()).filter(Boolean).map((email) => ({ email }));
+}
 
 /**
  * Manda un correo por Brevo.
@@ -131,7 +142,7 @@ async function sendEmail({ to, subject, htmlContent, textContent, tags = [], pro
 
   const payload = {
     sender: { email: remitente, name: fromName || FROM_NAME },
-    to: Array.isArray(to) ? to : [{ email: to.email || to, name: to.name }],
+    to: listaParaBrevo(to),
     subject,
     htmlContent,
     textContent,
@@ -553,7 +564,7 @@ export async function sendMcpAlertasEmail({ para, alertas, enlace }) {
  * ningun sitio.
  */
 export async function sendTicketNuevoEmail({ ticket, autor }) {
-  const destino = String(process.env.SOPORTE_EMAIL || '').trim();
+  const destino = textoAviso('SOPORTE_EMAIL').trim();
   if (!destino) return { sent: false, reason: 'SIN_SOPORTE_EMAIL' };
 
   const base = (process.env.CRM_BASE_URL || 'http://localhost:5173/crm').replace(/\/+$/, '');
@@ -583,7 +594,7 @@ export async function sendTicketNuevoEmail({ ticket, autor }) {
       </p>
       ${campo('Que pasa', ticket.description)}
       ${campo('Pasos para reproducirlo', ticket.steps)}
-      ${campo('Que deberia pasar', ticket.expected)}
+      ${campo('Qué debería pasar', ticket.expected)}
       ${campo('Que pasa en su lugar', ticket.actual)}
       ${campo('Por que importa', ticket.whyItMatters)}
       ${ticket.url ? `<p style="margin:10px 0; font-size:13px;"><strong>Donde</strong><br><code style="background:#f3f4f6; padding:3px 6px; border-radius:4px; word-break:break-all;">${e(ticket.url)}</code></p>` : ''}

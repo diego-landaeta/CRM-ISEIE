@@ -858,7 +858,7 @@ export default function LeadsPage() {
       <BarraFiltros
         busqueda={search}
         onBusqueda={setSearch}
-        placeholder="Buscar por nombre, email o teléfono"
+        placeholder="Buscar por nombre, email, teléfono o ID de ficha"
         desplegables={[]}
         hayFiltros={!!(search || filterEstado || filterOrigen || filterPais || filterResponsable || filterProducto || dateFrom || dateTo || filterDup || filterReincidente || quickFilter)}
         onLimpiar={() => {

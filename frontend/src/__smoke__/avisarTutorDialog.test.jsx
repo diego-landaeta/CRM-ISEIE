@@ -94,6 +94,14 @@ describe('la fila de la tabla dice el mismo día que el diálogo', () => {
 });
 
 describe('el diálogo', () => {
+  it('la vista previa no se pone en oscuro porque lo esté el ordenador', async () => {
+    h.previo = vi.fn(async () => ({ success: true, data: { ...AVISO, html: '<style>@media (prefers-color-scheme: dark) { .hoja { color:#fff } }</style>Hola' } }));
+    pintar();
+    const iframe = await screen.findByTitle('Vista previa del correo al tutor');
+    expect(iframe.getAttribute('srcdoc')).not.toContain('prefers-color-scheme');
+    expect(iframe.getAttribute('srcdoc')).toContain('Hola');
+  });
+
   it('pide la vista previa con el recorte de la pantalla y la enseña tal cual', async () => {
     pintar();
     const iframe = await screen.findByTitle('Vista previa del correo al tutor');
@@ -110,7 +118,7 @@ describe('el diálogo', () => {
     pintar({ onEnviado });
     await screen.findByTitle('Vista previa del correo al tutor');
     fireEvent.change(screen.getByPlaceholderText(/Una devolución/), { target: { value: 'Hubo una devolución.' } });
-    fireEvent.click(screen.getByRole('button', { name: /Enviar a lola@prueba.local/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar aviso' }));
     await waitFor(() => expect(onEnviado).toHaveBeenCalled());
     expect(h.avisar).toHaveBeenCalledWith({
       tutorId: 3, periodo: '2026-10', projectId: 5, issuerId: null,

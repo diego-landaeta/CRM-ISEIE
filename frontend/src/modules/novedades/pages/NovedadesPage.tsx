@@ -4,11 +4,14 @@ import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Sparkle, Wrench } 
 import { RECORRIDOS_DE_PANTALLA, rutaConRecorrido } from '@/shared/components/layout/RecorridoDeLaDireccion';
 import { RECORRIDOS_COBROS, tienePermiso, type RecorridoCobros } from '@/shared/lib/recorridosCobros';
 import usePermission from '@/shared/hooks/usePermission';
+// El recorrido guiado de la pantalla (#941, tanda J).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /** La pantalla del recorrido (la suya, sin «:id»); si no tiene, la de la novedad. */
 const recorridoDe = (id: string) => (RECORRIDOS_COBROS as Record<string, RecorridoCobros | undefined>)[id];
+// Si la novedad ya apunta a esa pantalla, manda su ruta: lleva la pestaña (`?vista=envio`).
 const pantallaDelRecorrido = (id: string, ruta: string) =>
-  recorridoDe(id)?.rutas.find((r) => !r.includes(':')) || RECORRIDOS_DE_PANTALLA[id] || ruta;
+  (recorridoDe(id)?.rutas.includes(ruta.split('?')[0]) && ruta) || recorridoDe(id)?.rutas.find((r) => !r.includes(':')) || RECORRIDOS_DE_PANTALLA[id] || ruta;
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { useAuth } from '@/contexts/AuthContext';
 import { rolesDe } from '@/shared/lib/roles';
@@ -18,6 +21,7 @@ import {
   type Novedades, type Envio,
 } from '../api/novedades.api';
 import { PARA_OPCIONES } from '../para';
+import EnviarNota from '../components/EnviarNota';
 
 /**
  * Novedades: todo lo que trae cada versión (Diego, 28/09: «que tenga su
@@ -32,8 +36,7 @@ import { PARA_OPCIONES } from '../para';
  * ofrecemos una puerta cerrada).
  *
  * Quien dirige el CRM (superadmin/soporte) puede además mandárselo a sí mismo
- * de prueba o al equipo; en producción, el envío al equipo sale solo al
- * arrancar la versión nueva, una vez.
+ * de prueba y al equipo, en el momento o a una hora (`EnviarNota`). Una vez por versión.
  */
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -55,7 +58,7 @@ export default function NovedadesPage() {
   const [version, setVersion] = useState<string | null>(null);
   const [envios, setEnvios] = useState<Envio[]>([]);
   const [correo, setCorreo] = useState('');
-  const [yendo, setYendo] = useState<null | 'pdf' | 'prueba' | 'equipo'>(null);
+  const [yendo, setYendo] = useState<null | 'pdf' | 'prueba'>(null);
   // «Para…»: el PDF y la prueba, como los recibiría ese rol. Solo quien dirige o administra elige.
   const [para, setPara] = useState('');
   const eligePara = roles.some((r) => ['superadmin', 'soporte', 'admin'].includes(r));
@@ -105,15 +108,14 @@ export default function NovedadesPage() {
     } finally { setYendo(null); }
   }
 
-  async function mandar(alcance: 'prueba' | 'equipo') {
+  async function mandarPrueba() {
     if (!v) return;
-    if (alcance === 'equipo' && !window.confirm(`Se manda la versión ${v.version} a TODO el equipo: aviso en la campana y correo con el PDF. Solo se puede hacer una vez. ¿Seguro?`)) return;
-    setYendo(alcance);
+    setYendo('prueba');
     try {
-      const r = await enviarNovedades(v.version, { alcance, correo: alcance === 'prueba' ? correo.trim() || null : null, para: alcance === 'prueba' ? para || null : null });
+      const r = await enviarNovedades(v.version, { alcance: 'prueba', correo: correo.trim() || null, para: para || null });
       toast({
-        title: alcance === 'prueba' ? `Prueba: correo ${r?.correo || '¿?'}` : `Mandado a ${r?.personas} personas`,
-        description: alcance === 'prueba' ? `A ${r?.a}, como la recibe: ${r?.para || 'tu rol'}. También tienes el aviso en la campana.` : `${r?.correos} correos enviados, cada uno con lo de su rol.`,
+        title: `Prueba: correo ${r?.correo || '¿?'}`,
+        description: `A ${r?.a}, como la recibe: ${r?.para || 'tu rol'}. También tienes el aviso en la campana.`,
       });
       setEnvios(await traerEnvios(v.version));
     } catch (e) {
@@ -132,21 +134,24 @@ export default function NovedadesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    /* El margen de scroll de lo que señala el recorrido (#941, tanda J). */
+    <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Novedades"
         subtitle={`${datos.crm.nombre} · ${v.titulo} · ${fechaLarga(v.fecha)}`}
         actions={(
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <VerRecorrido id="novedades" />
+            <div className="flex min-w-0 flex-wrap items-center gap-2" data-recorrido="novedades-version">
             {datos.versiones.length > 1 && (
               <select value={v.version} onChange={(e) => setVersion(e.target.value)} aria-label="Versión"
-                className="h-9 rounded-md border border-border bg-card px-2 text-sm">
+                className="h-9 max-w-full rounded-md border border-border bg-card px-2 text-sm">
                 {datos.versiones.map((x) => <option key={x.version} value={x.version}>Versión {x.version}</option>)}
               </select>
             )}
             {eligePara && (
               <select value={para} onChange={(e) => setPara(e.target.value)} aria-label="Para quién es el PDF y la prueba"
-                data-testid="novedades-para" className="h-9 rounded-md border border-border bg-card px-2 text-sm">
+                data-testid="novedades-para" className="h-9 max-w-full rounded-md border border-border bg-card px-2 text-sm">
                 {PARA_OPCIONES.map((o) => <option key={o.valor} value={o.valor}>{o.valor ? `Para: ${o.texto}` : 'Para: mi rol'}</option>)}
               </select>
             )}
@@ -154,11 +159,12 @@ export default function NovedadesPage() {
               className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">
               <DownloadSimple size={15} weight="bold" /> {yendo === 'pdf' ? 'Preparando…' : 'PDF'}
             </button>
+            </div>
           </div>
         )}
       />
 
-      <section className="rounded-xl border border-border bg-card p-5">
+      <section className="rounded-xl border border-border bg-card p-5" data-recorrido="novedades-resumen">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Sparkle size={20} weight="fill" /></span>
           <div>
@@ -170,28 +176,25 @@ export default function NovedadesPage() {
         </div>
 
         {dirige && (
-          <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 lg:flex-row lg:items-end lg:justify-between">
+          <div data-recorrido="novedades-envio" className="mt-4 flex flex-col gap-3 border-t border-border pt-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-wrap items-end gap-2">
               <label className="block">
-                <span className="text-xs font-semibold text-muted-foreground">Mandármelo a mí (prueba)</span>
+                <span className="block text-xs font-semibold text-muted-foreground">Mandármelo a mí (prueba)</span>
                 <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} aria-label="Correo para la prueba"
                   className="mt-1 h-9 w-72 max-w-full rounded-md border border-border bg-background px-3 text-sm" />
               </label>
-              <button type="button" onClick={() => mandar('prueba')} disabled={!!yendo || !correo.trim()}
+              <button type="button" onClick={mandarPrueba} disabled={!!yendo || !correo.trim()}
                 className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">
                 <PaperPlaneTilt size={15} /> {yendo === 'prueba' ? 'Mandando…' : 'Mandar prueba'}
               </button>
             </div>
-            <div className="text-right">
+            <div>
               {alEquipo ? (
                 <p className="text-sm text-muted-foreground">
                   Mandada al equipo el {cuando(alEquipo.created_at)}: {alEquipo.personas} personas, {alEquipo.correos} correos.
                 </p>
               ) : (
-                <button type="button" onClick={() => mandar('equipo')} disabled={!!yendo}
-                  className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-                  <PaperPlaneTilt size={15} weight="bold" /> {yendo === 'equipo' ? 'Mandando…' : 'Enviar a todo el equipo'}
-                </button>
+                <EnviarNota version={v.version} alMandar={() => { void traerEnvios(v.version).then(setEnvios); }} />
               )}
               <p className="mt-1 text-xs text-muted-foreground">Cada persona recibe solo lo de su rol, con las capturas. Una vez por versión.</p>
             </div>
@@ -201,7 +204,7 @@ export default function NovedadesPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[230px_1fr]">
         {/* Índice: los atajos a cada apartado. */}
-        <nav aria-label="Apartados" className="lg:sticky lg:top-4 lg:self-start">
+        <nav aria-label="Apartados" className="lg:sticky lg:top-4 lg:self-start" data-recorrido="novedades-indice">
           <ol className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-2 lg:flex-col">
             {v.grupos.map((g, i) => (
               <li key={g.titulo}>
@@ -228,11 +231,19 @@ export default function NovedadesPage() {
           {v.grupos.map((g, i) => (
             <section key={g.titulo} id={`grupo-${i + 1}`} className="scroll-mt-4">
               <h2 className="mb-3 text-lg font-bold"><span className="mr-2 text-muted-foreground">{i + 1}.</span>{g.titulo}</h2>
-              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2" data-recorrido="novedades-lista">
                 {g.items.map((it) => (
                   <article key={it.titulo} className="flex flex-col rounded-xl border border-border bg-card p-4">
                     <h3 className="text-sm font-semibold">{it.titulo}</h3>
-                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">{it.texto}</p>
+                    <p className={`mt-1.5 text-sm leading-relaxed text-muted-foreground${it.pasos?.length ? '' : ' flex-1'}`}>{it.texto}</p>
+                    {!!it.pasos?.length && (
+                      <div className="mt-3 flex-1 text-sm">
+                        <h4 className="font-semibold">Cómo se hace</h4>
+                        <ol className="mt-1 list-decimal space-y-1 pl-5 leading-relaxed">
+                          {it.pasos.map((p) => <li key={p}>{p}</li>)}
+                        </ol>
+                      </div>
+                    )}
                     {it.ruta && leToca(it.roles) && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Link to={it.ruta}

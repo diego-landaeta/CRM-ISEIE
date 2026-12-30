@@ -2,6 +2,7 @@ import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { sendMcpAlertasEmail } from '../../shared/services/brevo.service.js';
 import { enteroEnv, siNoEnv } from './mcp.config.js';
+import { textoAviso } from '../avisos-sistema/avisos.config.js';
 
 /**
  * Alertas del MCP de Claude (#195): avisar a Diego de lo raro.
@@ -77,9 +78,9 @@ export function familia(cliente) {
   return String(cliente).trim().split(/[\s/(]/)[0].toLowerCase() || null;
 }
 
-/** A quién avisar: MCP_AVISO_EMAIL (separados por comas) o los super admin activos. */
+/** A quién avisar: MCP_AVISO_EMAIL (pantalla, luego .env) o los super admin activos. */
 export async function destinatariosVigilancia() {
-  const lista = String(process.env.MCP_AVISO_EMAIL || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const lista = textoAviso('MCP_AVISO_EMAIL', '').split(',').map((s) => s.trim()).filter(Boolean);
   if (lista.length) return lista;
   const { rows } = await query(`SELECT email FROM users WHERE role = 'superadmin' AND active = true`);
   return rows.map((r) => r.email);

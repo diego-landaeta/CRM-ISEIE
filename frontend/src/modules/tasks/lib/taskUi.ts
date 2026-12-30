@@ -187,15 +187,16 @@ export const OPCIONES_VER: ReadonlyArray<{ value: VerTablero; label: string }> =
 export const VISTA_INICIAL: VerTablero = 'mias';
 
 /**
- * …salvo admin y superadmin, que entran en «Todo» del mes en curso (Diego,
- * 27/10/2026: «admin y super admin ven todos por defecto del mes»). El resto,
- * «Mis tareas» de todas las fechas. No se recuerda la última elección.
+ * …salvo el superadmin, que entra en «Todo» del mes en curso (Diego, 27/10/2026).
+ * Los admin ya no (Diego, 21/12/2026: «por defecto las de él y que tenga un filtro
+ * para ver otras»): entran en «Mis tareas» como todos y, con «Ver todo el equipo»,
+ * cambian a «Mi equipo» o «Todo» en el selector. No se recuerda la última elección.
  */
 export function vistaInicialDe(
   user: { role?: string | null; roles_extra?: ReadonlyArray<string> | null } | null | undefined
 ): { ver: VerTablero; periodo: 'todo' | 'mes' } {
   const roles = [user?.role, ...(user?.roles_extra || [])];
-  return roles.some((r) => r === 'admin' || r === 'superadmin')
+  return roles.some((r) => r === 'superadmin')
     ? { ver: 'todo', periodo: 'mes' }
     : { ver: VISTA_INICIAL, periodo: 'todo' };
 }
@@ -246,4 +247,16 @@ export function armarCambiosDeTarea<B extends Record<string, unknown>>({
   const responsable = assignedTo || null;
   if (canAssign && !igual('assigned_to', actual.assigned_to, responsable)) actualizar.assigned_to = responsable;
   return { mover: estadoNuevo !== estadoAntes ? estadoNuevo : null, actualizar };
+}
+
+/**
+ * El nombre que sale en la tarjeta, al lado de su inicial (Diego, 21/12/2026: «que
+ * indique a quién le toca, porque solo sale una inicial»): el nombre y la inicial del
+ * apellido («Wennys M.»); lo que va entre paréntesis («(ISEIE)», «(CEDIA)») fuera.
+ */
+export function nombreCorto(nombre: string | null | undefined): string {
+  const partes = String(nombre || '').replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter((p) => /\p{L}/u.test(p));
+  if (!partes.length) return '';
+  if (partes.length === 1) return partes[0];
+  return `${partes[0]} ${partes[1].charAt(0).toLocaleUpperCase('es')}.`;
 }

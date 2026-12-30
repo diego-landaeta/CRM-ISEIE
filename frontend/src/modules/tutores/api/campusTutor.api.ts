@@ -39,6 +39,14 @@ export interface CampusDelTutor {
    * clase», así que responde y corrige desde el CRM. Lo de la última comprobación.
    */
   admin_sitio_permitida?: boolean;
+  /**
+   * En cuántos cursos tiene un rol de tutora y en cuántos está, de la última vez que se
+   * contaron (#1394). null = no se sabe.
+   */
+  cursos_tutora?: number | null;
+  cursos_matriculada?: number | null;
+  /** La cuenta está y no está suspendida, pero no da clase en ningún curso: «Sin cursos». */
+  sin_cursos?: boolean;
 }
 
 /** Una cuenta de Moodle encontrada al vincular a mano. */

@@ -25,7 +25,7 @@ vi.mock('../src/shared/config/db.js', () => ({
   query: vi.fn(async () => ({ rows: [], rowCount: 0 })),
 }));
 vi.mock('../src/modules/leads/reparto.js', () => ({ gestoresDelReparto: vi.fn(async () => []) }));
-vi.mock('../src/modules/leads/pais.js', () => ({ paisDeEntrada: vi.fn(async () => null), sqlPaisDelLead: () => 'NULL' }));
+vi.mock('../src/modules/leads/pais.js', () => ({ paisDeEntrada: vi.fn(async () => null), paisDelFormulario: () => null, sqlPaisDelLead: () => 'NULL' }));
 
 const { telefonoParaGuardar } = await import('../src/shared/utils/normalizePhone.js');
 const leadModel = await import('../src/modules/leads/lead.model.js');

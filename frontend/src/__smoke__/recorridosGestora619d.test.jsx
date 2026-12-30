@@ -173,7 +173,7 @@ describe('el botón «Recorrido» de la cabecera los encuentra por su ruta', () 
     expect(recorridosDeLaRuta('/leads/proceso')).toEqual(['proceso-comercial']);
     expect(recorridosDeLaRuta('/tutores/comisiones')).toEqual(['comisiones-tutores']);
     expect(recorridosDeLaRuta('/leads/12')).toEqual(['prospecto-ficha']);
-    expect(recorridosDeLaRuta('/leads/cola')).toEqual(['cola-del-dia']);
+    expect(recorridosDeLaRuta('/leads/cola')).toEqual(['cola-del-dia', 'prioridades-ia']);
   });
 });
 
