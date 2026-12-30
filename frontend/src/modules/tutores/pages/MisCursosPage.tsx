@@ -8,6 +8,7 @@ import { tieneRol, ROLES_DE_TUTOR, soloEsTutorRedactor } from '@/shared/lib/role
 import { textoDeSeccion } from '@/shared/lib/entidadesHtml';
 import { Navigate } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Pantalla, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import LoQueFactura, { cuentaDelMes } from '../components/LoQueFactura';
@@ -100,8 +101,10 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
     } finally { setBajando(false); }
   }
 
+  const [fallo, setFallo] = useState(false);
   const cargar = useCallback(async () => {
     setCargando(true);
+    setFallo(false);
     try {
       const [c, m, h, todo] = await Promise.all([
         tutoresApi.colaboraciones(),                 // sin id: el servidor pone el suyo
@@ -113,6 +116,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
       setComisiones(m.success ? (m.data || []) : []);
       setHistorico(h.success ? (h.data || []) : []);
       setVentas(todo.success ? (todo.data || []) : []);
+    } catch { setFallo(true);
     } finally { setCargando(false); }
   }, [periodo]);
 
@@ -335,7 +339,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           </div>
 
           {!cargando && cursos.length === 0 ? (
-            <EmptyState icon={GraduationCap} title="Todavía no tienes cursos asignados"
+            fallo ? <NoSeHaPodidoLeer que="tus cursos" onReintentar={cargar} /> : <EmptyState icon={GraduationCap} title="Todavía no tienes cursos asignados"
               description="Cuando te asignen uno aparecerá aquí, con tu porcentaje y desde qué fecha." />
           ) : (
             <div className="divide-y divide-border max-h-[32rem] overflow-y-auto">

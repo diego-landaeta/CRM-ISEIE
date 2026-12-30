@@ -1,4 +1,5 @@
 import { Pantalla } from '@/shared/components/ui/Seccion';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Plus, ArrowClockwise, Trash, PencilSimple, PaperPlaneTilt, Key, Copy, X, Shuffle,
@@ -452,8 +453,10 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
   const claveVista = vista.tipo === 'empresa' ? `e${vista.issuerId}` : vista.tipo === 'campus' ? `c${vista.campus.id}` : 'todo';
   // Al cambiar la cabecera, el campus y la configuración elegidos ya pueden no estar en la lista.
   useEffect(() => { setFiltro((f) => ({ ...f, campusId: null, destinoId: null })); }, [claveVista]);
+  const [fallo, setFallo] = useState(false);
   const cargar = useCallback(async () => {
     setCargando(true);
+    setFallo(false);
     try {
       const r = await asignacionApi.decisiones({
         destinoId: filtro.destinoId, escenario: filtro.escenario, estado: filtro.estado,
@@ -461,6 +464,7 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
         issuerId: vista.tipo === 'empresa' ? vista.issuerId : null,
       });
       setFilas(r.success ? (r.data as DecisionAsignacion[]) : []);
+    } catch { setFallo(true);
     } finally { setCargando(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtro, claveVista]);
@@ -514,7 +518,7 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
                 </td>
               </tr>
             ))}
-            {!filas.length && (
+            {fallo ? <tr><td colSpan={5}><NoSeHaPodidoLeer que="las asignaciones" onReintentar={cargar} /></td></tr> : !filas.length && (
               <tr><td colSpan={5} className="px-3 py-6 text-center text-sm text-muted-foreground"><span className="block max-sm:sticky max-sm:left-4 max-sm:w-[calc(100vw-2rem)]">{cargando ? 'Cargando…' : 'Todavía no ha entrado ningún formulario por la asignación.'}</span></td></tr>
             )}
           </tbody>
@@ -539,11 +543,14 @@ export default function AsignacionLeadsPage() {
   const vista = vistaDeCabecera(cabecera, projects || []);
   const enVista = configs.filter((c) => configEnVista(c, vista));
 
+  const [fallo, setFallo] = useState(false);
   const cargar = useCallback(async () => {
     setCargando(true);
+    setFallo(false);
     try {
       const r = await asignacionApi.listar();
       setConfigs(r.success ? (r.data as ConfigAsignacion[]) : []);
+    } catch { setFallo(true);
     } finally { setCargando(false); }
   }, []);
   useEffect(() => { cargar(); }, [cargar]);
@@ -616,7 +623,7 @@ export default function AsignacionLeadsPage() {
 
       {clave && <ClaveUnaVez nombre={clave.nombre} clave={clave.clave} onCerrar={() => setClave(null)} />}
 
-      {!cargando && !enVista.length ? (
+      {fallo ? <NoSeHaPodidoLeer que="los repartos" onReintentar={cargar} /> : !cargando && !enVista.length ? (
         <EmptyState icon={Shuffle}
           title={vista.tipo === 'todo' ? 'Ningún campus reparte todavía por actividad' : `${vista.tipo === 'empresa' ? `Ningún campus de ${vista.nombre}` : vista.campus.nombre} no reparte todavía por actividad`}
           description="Crea una para un campus o una empresa con los destinos de sus escenarios 1 y 2 de Make." />
