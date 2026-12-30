@@ -68,7 +68,7 @@ export async function avisarGestoraDelLeadNuevo({ lead, proyecto = null, canal =
     targetUserIds: [responsableId],
     type: 'lead_asignado',
     title: `Nuevo prospecto: ${lead.nombre || 'sin nombre'}`,
-    message: canal ? `Entro por ${canal}.` : 'Te lo ha asignado el reparto automatico.',
+    message: canal ? `Entró por ${canal}.` : 'Te lo ha asignado el reparto automático.',
     link_path: `/leads/${lead.id}`,
     metadata: { lead_id: lead.id, project_id: projectId },
   }).catch(() => {});

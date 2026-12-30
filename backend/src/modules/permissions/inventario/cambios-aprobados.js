@@ -716,6 +716,19 @@ export const CAMBIOS_DE_MENU = [
     rutas: { 'Principal › WhatsApp › App de escritorio': 'GET /api/whatsapp-app/mia' },
     aprobadoPor: 'Diego, 19/12',
   },
+  {
+    id: 'menu-lectura-de-mensajes-con-ia',
+    que: 'Entrada nueva «Lectura de mensajes con IA», junto a MCP y Conectores: conectar el Claude que lee los chats de WhatsApp de una empresa, y quién lo ha pedido.',
+    motivo: 'Diego (23/12): una empresa por Claude, con su archivo de instrucciones y su horario desde el CRM. La ve quien ya ve Conectores (`connectors.view`).',
+    perfiles: {
+      superadmin: ['+ Conexión › Lectura de mensajes con IA'],
+      admin: ['+ Conexión › Lectura de mensajes con IA'],
+      project_manager: ['+ Conexión › Lectura de mensajes con IA'],
+      'gestora+admin': ['+ Conexión › Lectura de mensajes con IA'],
+    },
+    rutas: { 'Conexión › Lectura de mensajes con IA': 'GET /api/connectors/lectura-mensajes' },
+    aprobadoPor: 'Diego, 23/12',
+  },
 ];
 
 /**

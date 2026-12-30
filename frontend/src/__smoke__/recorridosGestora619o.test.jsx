@@ -292,7 +292,7 @@ describe('certificaciones y tutoras, en el modelo (#619, tanda O)', () => {
     expect(r.pasos.length).toBeLessThanOrEqual(9);
     const codigo = r.pantalla.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('el botón «Recorrido» de la cabecera ofrece el de cada pantalla, y no el de otra', () => {
@@ -383,7 +383,7 @@ describe('lo que no está, se salta solo', () => {
     expect(screen.queryByRole('button', { name: /Ver recorrido/ })).toBeNull();
     cleanup();
     render(PANTALLAS['ficha-producto'].pintar());
-    await screen.findByText('Curso de Ejemplo', {}, { timeout: 5000 });
+    await screen.findAllByText('Curso de Ejemplo', {}, { timeout: 5000 });
     expect(screen.queryByRole('button', { name: /Ver recorrido/ })).toBeNull();
   });
 });

@@ -199,7 +199,7 @@ export function desactivarCodigo(projectId: number, id: number) {
 export function textoDelCodigo(c: Pick<CodigoPromocional, 'tipo' | 'valor' | 'moneda'>) {
   if (c.tipo === 'pct') return `${String(c.valor).replace('.', ',')} %`;
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: c.moneda || 'EUR' }).format(Number(c.valor));
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: c.moneda || 'EUR' }).format(Number(c.valor));
   } catch {
     return `${c.valor} ${c.moneda || ''}`.trim();
   }

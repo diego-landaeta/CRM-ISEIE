@@ -83,36 +83,47 @@ describe('el listado sigue a la cabecera', () => {
     expect(await etiqueta('Rechazada')).toContain('bg-destructive-soft');
   });
 
-  it('las columnas de Diego: Persona · Curso · Empresa · campus · Recibida · Estado · Documentos · Venta', async () => {
+  it('las columnas: Persona · Curso (y su campus) · Gestora (y la venta) · Estado (y cuándo llegó) · Documentos', async () => {
     cabecera.value = { activeIssuerId: null, activeIssuer: null, activeProject: { id: -1 } };
     get.mockResolvedValue({ ...VACIA, data: [
       { id: 1, estado: 'solicitud_admision', lead_nombre: 'María López', lead_email: 'maria@x.es', curso: 'Máster en Psicología',
         campus_nombre: 'ISEIE Madrid', recibida_at: '2026-10-01T09:12:00Z', conversion_id: null, gestora_nombre: 'Lucía',
         documentos: { dni_frente: true, dni_dorso: false, foto: false, titulo: false, firma: false } },
       { id: 2, estado: 'validada', lead_nombre: 'Hugo Pascual', curso: 'Máster en Logopedia', campus_nombre: 'ISEIE Bogotá',
-        recibida_at: '2026-09-28T10:00:00Z', conversion_id: 44, documentos: { dni_frente: true, titulo: true, firma: true } },
+        recibida_at: '2026-09-28T10:00:00Z', conversion_id: 44, documentos: { dni_frente: true, titulo: true, firma: true, contrato: true } },
     ] });
     abrir();
     await screen.findAllByText('María López');
     const cabeceras = screen.getAllByRole('columnheader').map((th) => th.textContent);
-    expect(cabeceras.slice(0, 8)).toEqual(['Persona', 'Curso', 'Empresa · campus', 'Gestora', 'Recibida (hora de Madrid)', 'Estado', 'Documentos', 'Venta']);
+    expect(cabeceras).toEqual(['Persona', 'Curso', 'Gestora', 'Estado', 'Documentos', 'Ver']);
     // La gestora de su ficha (13/11/2026), o «Sin gestora».
     expect(screen.getAllByText('Lucía').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Sin gestora').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Máster en Psicología').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ISEIE Madrid').length).toBeGreaterThan(0);
-    // Documentos: los cinco de Diego, con su nombre al pasar el ratón; una marca
-    // en el que llegó y un hueco en los que faltan.
-    const recibido = screen.getAllByLabelText('DNI (delante): recibido')[0];
-    expect(recibido.querySelector('[data-marca="recibido"]')).not.toBeNull();
-    for (const falta of ['DNI (detrás): falta', 'Foto: falta', 'Título: falta', 'Firma: falta']) {
-      const icono = screen.getAllByLabelText(falta)[0];
-      expect(icono.querySelector('[data-marca]')).toBeNull();
-      expect(icono.className).toContain('border-dashed');
-    }
-    // Venta: el enlace si la hay; si no, «Sin venta».
-    expect(screen.getAllByText('Sin venta').length).toBeGreaterThan(0);
+    // Documentos: lo que falta, con palabras (en el móvil no hay ratón que diga qué es cada icono), y
+    // «Con contrato» solo en la que lo trae: un curso no lleva y no hay nada que reclamar (CRM#1685).
+    const documentos = [...document.querySelectorAll('tbody [data-documentos]')].map((e) => e.textContent);
+    expect(documentos).toEqual(['Faltan 4 de 5', 'Falta DNI (detrás) y fotoCon contrato']);
+    expect(document.querySelector('[data-documentos]').title).toContain('DNI (detrás): falta');
+    // Venta: el enlace, solo si la hay.
+    expect(screen.getAllByRole('link', { name: 'Ver venta' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Ver venta' })[0].getAttribute('href')).toBe('/ventas/44');
+  });
+
+  it('la fila abre la ficha, pero no mientras se está seleccionando texto (para copiar un correo)', async () => {
+    cabecera.value = { activeIssuerId: null, activeIssuer: null, activeProject: { id: -1 } };
+    get.mockResolvedValue({ ...VACIA, data: [{ id: 1, estado: 'pendiente', lead_nombre: 'Persona Ejemplo', lead_email: 'persona@example.com' }] });
+    const seleccion = vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'persona@example.com' });
+    try {
+      abrir();
+      const fila = (await screen.findByText('persona@example.com')).closest('tr');
+      fireEvent.click(fila);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      seleccion.mockReturnValue({ toString: () => '' });
+      fireEvent.click(fila);
+      expect(await screen.findByRole('dialog')).toBeTruthy();
+    } finally { seleccion.mockRestore(); }
   });
 
   it('«Recibida» en hora de Madrid, la misma con la que filtra el servidor, se mire desde donde se mire', async () => {
@@ -229,7 +240,7 @@ describe('el listado sigue a la cabecera', () => {
     );
     const listado = await screen.findByRole('button', { name: /Listado/ });
     expect(screen.queryByRole('button', { name: /Webhooks/ })).toBeNull();
-    expect(listado.className).toContain('border-primary');
+    expect(listado.className).toContain('border-foreground');
     expect(screen.queryByText('Elige un campus')).toBeNull();
     roles.value = ['superadmin'];
   });

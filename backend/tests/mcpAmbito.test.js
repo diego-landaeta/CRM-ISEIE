@@ -99,7 +99,7 @@ describe('que campus ve', () => {
   });
 
   it('sin ningun campus asignado no ve nada', () => {
-    expect(() => acotarProyectos(ambitoDe('admin', []))).toThrow(/ningun campus/);
+    expect(() => acotarProyectos(ambitoDe('admin', []))).toThrow(/ningún campus/);
   });
 });
 

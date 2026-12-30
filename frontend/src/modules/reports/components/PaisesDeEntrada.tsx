@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { GlobeHemisphereWest } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import { etiquetaCampusPais } from '@/shared/lib/paises';
@@ -33,7 +32,7 @@ interface Fila {
   cobrado: number;
 }
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
 const num = (n: number) => new Intl.NumberFormat('es-ES').format(n || 0);
 
 const TEXTO: Record<Vista, { titulo: string; columna: string; explica: string; sin: string; porQue: string }> = {
@@ -95,7 +94,7 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
       type="button"
       onClick={() => setVista(v)}
       aria-pressed={vista === v}
-      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${vista === v ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${vista === v ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
     >
       {texto}
     </button>
@@ -106,7 +105,7 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold text-sm flex items-center gap-2">
-            <GlobeHemisphereWest size={16} /> {t.titulo}
+            {t.titulo}
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             {t.explica}
@@ -125,8 +124,8 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
       ) : !filas.some(clave) ? (
         <p className="text-sm text-muted-foreground">Ningún campus de este ámbito separa por país en estas fechas.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="-mx-4 overflow-x-auto lg:-mx-6">
+          <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-left text-xs text-muted-foreground border-b border-border">
                 <th className="py-2 pr-3 font-medium">{t.columna}</th>

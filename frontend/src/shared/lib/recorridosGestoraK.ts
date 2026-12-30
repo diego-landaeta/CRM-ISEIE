@@ -68,7 +68,7 @@ export const RECORRIDOS_GESTORA_K: Record<IdRecorridoGestoraK, RecorridoGestoraK
       {
         donde: anclaje('manual-indice'),
         titulo: 'El índice',
-        texto: 'Las secciones, en cuatro grupos: Empezar, Operación, Análisis y Sistema. Pulsa una para bajar hasta ella; la que estás leyendo queda marcada.',
+        texto: 'Las secciones, en cuatro grupos: Empezar, Operación, Análisis y Sistema. Pulsa una para bajar hasta ella; la que estás leyendo queda marcada. En el móvil es el desplegable de arriba.',
       },
       {
         donde: anclaje('manual-accesos'),
@@ -202,7 +202,7 @@ export const RECORRIDOS_GESTORA_K: Record<IdRecorridoGestoraK, RecorridoGestoraK
       {
         donde: anclaje('productos-arbol-categorias'),
         titulo: 'Las categorías',
-        texto: 'Con sus niveles: la flecha abre o cierra las de debajo y el número dice cuántos productos tiene cada una. Pulsa una para ver solo los suyos; «Todos los productos» o «Quitar filtro» los vuelve a enseñar todos.',
+        texto: 'Con sus niveles: la flecha abre o cierra las de debajo y el número dice cuántos productos tiene cada una. Pulsa una para ver solo los suyos; «Todos los productos» o «Quitar filtro» los vuelve a enseñar todos. En el móvil, toca «Categorías» para abrirlas.',
       },
       {
         donde: anclaje('productos-arbol-buscar-categoria'),
@@ -212,12 +212,12 @@ export const RECORRIDOS_GESTORA_K: Record<IdRecorridoGestoraK, RecorridoGestoraK
       {
         donde: anclaje('productos-arbol-buscar'),
         titulo: 'Buscar un producto',
-        texto: 'Por nombre o SKU, entre los que se ven. Al lado del título dice cuántos son y cuántos coinciden.',
+        texto: 'Por nombre o SKU, entre los que se ven. Debajo del título dice cuántos son y cuántos coinciden.',
       },
       {
         donde: anclaje('productos-arbol-lista'),
         titulo: 'Los productos',
-        texto: 'Cada uno con su SKU, su categoría y su precio. En el móvil, solo el nombre y el precio.',
+        texto: 'Cada uno con su SKU, su categoría y su precio. En el móvil, el SKU y la categoría van debajo del nombre.',
       },
       {
         titulo: 'Y listo',
@@ -247,12 +247,12 @@ export const RECORRIDOS_GESTORA_K: Record<IdRecorridoGestoraK, RecorridoGestoraK
       {
         donde: anclaje('actividad-tipos'),
         titulo: 'Por tipo',
-        texto: 'Sesiones, Creaciones, Cambios o Eliminaciones: se queda con las de ese tipo; «Todas» las junta. «Rango» aún no filtra por fechas.',
+        texto: 'Sesiones, Creaciones, Cambios o Eliminaciones: se queda con las de ese tipo; «Todas» las junta.',
       },
       {
         donde: anclaje('actividad-actualizar'),
         titulo: 'Actualizar',
-        texto: 'Vuelve a pedir la lista, por si alguien acaba de hacer algo.',
+        texto: 'La flecha circular vuelve a pedir la lista, por si alguien acaba de hacer algo.',
       },
       {
         donde: anclaje('actividad-lista'),

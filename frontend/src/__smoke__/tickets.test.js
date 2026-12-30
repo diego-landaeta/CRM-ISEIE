@@ -141,9 +141,9 @@ describe('crear', () => {
     expect(post.mock.calls[0][1]).toMatchObject({ kind: 'question', severity: 'low' });
   });
 
-  it('título vacío cae a «(sin titulo)»', async () => {
+  it('título vacío cae a «(sin título)»', async () => {
     await createTicket({ title: '   ' });
-    expect(post.mock.calls[0][1].title).toBe('(sin titulo)');
+    expect(post.mock.calls[0][1].title).toBe('(sin título)');
   });
 
   it('si el servidor dice que no, devuelve null', async () => {

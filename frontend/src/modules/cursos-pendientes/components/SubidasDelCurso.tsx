@@ -46,10 +46,10 @@ export default function SubidasDelCurso({ cursoId, subidas, puedeMarcar, cancela
     if (!puedeMarcar || cancelado) return null;
     return (
       <section className="space-y-2 rounded-md border border-dashed border-border p-3">
-        <p className="text-[11px] font-bold uppercase text-muted-foreground">Subidas de contenido</p>
+        <p className="text-xs font-medium text-muted-foreground">Subidas de contenido</p>
         <p className="text-xs text-muted-foreground">Este curso todavía no tiene su lista de subidas. Se abre sola cuando el curso pasa a «Entregado».</p>
         <button type="button" disabled={ocupado} onClick={() => hacer(() => cursosApi.abrirSubidas(cursoId), 'Lista de subidas abierta')}
-          className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted disabled:opacity-50">
+          className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-semibold hover:bg-muted disabled:opacity-50">
           Abrir la lista de subidas
         </button>
       </section>
@@ -59,7 +59,7 @@ export default function SubidasDelCurso({ cursoId, subidas, puedeMarcar, cancela
   const hechos = subidas.filter((s) => s.hecho).length;
   return (
     <section>
-      <p className="mb-2 text-[11px] font-bold uppercase text-muted-foreground">
+      <p className="mb-2 text-xs font-medium text-muted-foreground">
         Subidas de contenido ({hechos}/{subidas.length})
       </p>
       <ul className="divide-y divide-border rounded-md border border-border">
@@ -99,9 +99,9 @@ function PuntoDeSubida({ s, puedeMarcar, ocupado, guardar }: {
           </p>
         )}
         {s.hecho ? (
-          <span className="text-[11px] text-muted-foreground">Hecho el {fecha(s.hecho_at)}{s.hecho_por ? ` · ${s.hecho_por}` : ''}</span>
+          <span className="text-xs text-muted-foreground">Hecho el {fecha(s.hecho_at)}{s.hecho_por ? ` · ${s.hecho_por}` : ''}</span>
         ) : (
-          <span className={`text-[11px] ${s.atrasado ? 'font-bold text-destructive' : 'text-muted-foreground'}`}>
+          <span className={`text-xs ${s.atrasado ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}>
             {s.atrasado && <Warning size={11} weight="fill" className="mr-0.5 inline" />}
             Falta desde el {fecha(s.desde)} · límite {fecha(s.fecha_limite)}
             {s.atrasado && s.dias_de_retraso ? ` (${s.dias_de_retraso} d tarde)` : ''}
