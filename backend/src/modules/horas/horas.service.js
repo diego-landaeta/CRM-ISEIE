@@ -318,7 +318,13 @@ export async function imagenDeCaptura(user, id, verAjenas) {
   const c = await model.capturaPorId(id);
   if (!c || !c.r2_key || c.imagen_borrada_at) throw NO_ENCONTRADO();
   await exigirVerDe(user, c.user_id, verAjenas);
-  return getFromR2(c.r2_key);
+  try {
+    return await getFromR2(c.r2_key);
+  } catch (err) {
+    // El archivo ya no está en el almacenamiento: no es un fallo del servidor.
+    if (err?.name === 'NoSuchKey') throw NO_ENCONTRADO();
+    throw err;
+  }
 }
 
 /** Qué capturas se borrarían hoy, sin borrar nada. De todas las empresas: solo sin recorte. */

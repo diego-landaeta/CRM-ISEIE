@@ -77,7 +77,7 @@ export default function MisTareas() {
               </form>
             ) : (
               <>
-                <span className="min-w-0 flex-1 text-sm">
+                <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
                   {t.nombre}
                   {t.proyecto && <span className="ml-2 text-xs text-tenue">{t.proyecto}</span>}
                 </span>

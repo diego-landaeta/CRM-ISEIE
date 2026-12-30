@@ -24,8 +24,9 @@ function Imagen({ captura }: { captura: Captura }) {
       {src
         ? <a href={src} target="_blank" rel="noreferrer"><img src={src} alt={`Captura de las ${hora(captura.momento)}`} className="aspect-video w-full rounded-lg border border-border object-cover" /></a>
         : <div className="flex aspect-video items-center justify-center rounded-lg border border-border bg-muted/40 text-xs text-tenue">{hueco}</div>}
-      <figcaption className="mt-1 truncate text-xs text-muted-foreground">
-        {hora(captura.momento)} · {captura.actividad} % de actividad{captura.programa ? ` · ${captura.programa}` : ''}
+      <figcaption className="mt-1 text-xs text-muted-foreground">
+        {hora(captura.momento)} · {captura.actividad} % de actividad
+        {captura.programa && <span className="block truncate" title={captura.programa}>{captura.programa}</span>}
       </figcaption>
     </figure>
   );
