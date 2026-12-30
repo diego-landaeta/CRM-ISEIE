@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/shared/components/ui/button';
+import Casilla from '@/shared/components/ui/Casilla';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
+import { cn } from '@/shared/lib/utils';
+import { inputClass } from '@/shared/lib/ui';
 import { formatDate } from '@/shared/lib/format';
 import { comprasMetaApi, type AjustesNuevos, type ComprasMeta, type EstadoEnvio } from '../api/comprasMeta.api';
 
 const ESTADO: Record<EstadoEnvio, string> = {
   enviando: 'Pendiente', aceptada: 'Aceptada', error: 'Rechazada', sin_confirmar: 'Sin respuesta de Meta', fuera_de_plazo: 'Fuera de plazo',
 };
-const CAMPO = 'mt-1 h-9 w-full rounded-md border border-border bg-card px-2 text-sm text-foreground';
+const CAMPO = cn(inputClass, 'mt-1 text-foreground');
 const dinero = (n: number, moneda: string) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda}`;
 const deError = (err: unknown) => (err as { data?: { error?: string } })?.data?.error || 'No se ha podido hablar con el CRM.';
 
@@ -67,7 +70,7 @@ export default function ComprasMetaPanel({ projectId }: { projectId: number }) {
   const fallidas = (d?.cuentas.error || 0) + (d?.cuentas.sin_confirmar || 0);
 
   return (
-    <section aria-label="Enviar las compras a Meta" className="mt-5 space-y-4 border-t border-border pt-5">
+    <section aria-label="Enviar las compras a Meta" className="mt-6 space-y-4 border-t border-border pt-6">
       <div>
         <h3 className="text-sm font-semibold">Enviar las compras a Meta</h3>
         <p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">
@@ -75,7 +78,7 @@ export default function ComprasMetaPanel({ projectId }: { projectId: number }) {
           El correo y el teléfono salen cifrados. No sale nada de antes de encenderlo.
         </p>
       </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error} <button type="button" onClick={cargar} className="underline">Reintentar</button></p>}
+      {error && <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">{error} <Button type="button" variant="outline" size="sm" onClick={cargar}>Reintentar</Button></p>}
       {d && (
         <>
           <form onSubmit={conectar} className="flex max-w-3xl flex-wrap items-end gap-3">
@@ -86,7 +89,7 @@ export default function ComprasMetaPanel({ projectId }: { projectId: number }) {
               <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)}
                 placeholder={d.token ? 'Escribe otro para cambiarlo' : ''} className={CAMPO} />
             </label>
-            <Button type="submit" variant="outline" size="sm" className="h-9" disabled={ocupado || !pixel.trim() || (pixel.trim() === d.pixelId && !token.trim())}>Guardar</Button>
+            <Button type="submit" variant="outline" disabled={ocupado || !pixel.trim() || (pixel.trim() === d.pixelId && !token.trim())}>Guardar</Button>
           </form>
 
           {conectado && (
@@ -94,22 +97,22 @@ export default function ComprasMetaPanel({ projectId }: { projectId: number }) {
               <label className="text-xs text-muted-foreground">Código de «Probar eventos» de Meta
                 <input value={codigo} onChange={(e) => setCodigo(e.target.value)} className={CAMPO} />
               </label>
-              <Button type="submit" variant="outline" size="sm" className="h-9" disabled={ocupado || codigo.trim().length < 4}>Enviar una compra de prueba</Button>
+              <Button type="submit" variant="outline" disabled={ocupado || codigo.trim().length < 4}>Enviar una compra de prueba</Button>
             </form>
           )}
 
           <div className="space-y-2">
             {!d.privacidad && (
-              <label className="flex max-w-2xl items-start gap-2 text-sm">
-                <input type="checkbox" className="mt-1" checked={privacidad} onChange={(e) => setPrivacidad(e.target.checked)} />
-                La política de privacidad y los formularios de este campus dicen que se comparten datos cifrados con Meta para medir la publicidad.
-              </label>
+              <Casilla
+                className="max-w-2xl" marcada={privacidad} onCambiar={setPrivacidad}
+                etiqueta="La política de privacidad y los formularios de este campus dicen que se comparten datos cifrados con Meta para medir la publicidad."
+              />
             )}
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={d.activo} disabled={ocupado || (!d.activo && (!conectado || !(d.privacidad || privacidad)))}
-                onChange={(e) => guardar({ activo: e.target.checked, ...(privacidad && !d.privacidad ? { privacidad_confirmada: true } : {}) })} />
-              {d.activo ? `Encendido · cobros desde el ${formatDate(d.desde)}` : 'Apagado en este campus'}
-            </label>
+            <Casilla
+              marcada={d.activo} deshabilitada={ocupado || (!d.activo && (!conectado || !(d.privacidad || privacidad)))}
+              onCambiar={(activo) => guardar({ activo, ...(privacidad && !d.privacidad ? { privacidad_confirmada: true } : {}) })}
+              etiqueta={d.activo ? `Encendido · cobros desde el ${formatDate(d.desde)}` : 'Apagado en este campus'}
+            />
           </div>
 
           {d.envios.length > 0 && (
