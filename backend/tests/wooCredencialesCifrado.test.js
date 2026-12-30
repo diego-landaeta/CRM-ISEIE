@@ -106,6 +106,18 @@ describe('wc.model · upsertCreds no pierde el secreto (hallazgo de Diego)', () 
   });
 });
 
+describe('wc.model · upsertCreds limpia last_test_status (revisión, CRM-ISEIE#844)', () => {
+  it('el UPSERT resetea last_test_status/last_test_message/last_test_at', async () => {
+    await wc.upsertCreds(10, { store_url: 'https://tienda.test', consumer_key: 'ck_nueva', active: true });
+    const upsert = query.mock.calls.find(([sql]) => /INSERT INTO wc_credentials/.test(sql));
+    expect(upsert).toBeTruthy();
+    const [sql] = upsert;
+    expect(sql).toMatch(/last_test_status = NULL/);
+    expect(sql).toMatch(/last_test_message = NULL/);
+    expect(sql).toMatch(/last_test_at = NULL/);
+  });
+});
+
 describe('wc.model · listaParaAutoSync', () => {
   it('descifra cada fila antes de dársela al scheduler', async () => {
     query.mockImplementation(async (sql) => {

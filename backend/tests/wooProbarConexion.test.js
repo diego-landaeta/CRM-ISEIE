@@ -27,7 +27,7 @@ vi.mock('../src/modules/credentials/credentials.registro.js', () => ({
   ACCIONES: { CREAR: 'credencial.crear', CAMBIAR: 'credencial.cambiar', BORRAR: 'credencial.borrar', PROBAR: 'credencial.probar' },
 }));
 
-const { testConnection, upsertCreds: upsertCredsCtrl, deleteCreds: deleteCredsCtrl } = await import('../src/modules/woocommerce/wc.controller.js');
+const { testConnection, upsertCreds: upsertCredsCtrl, deleteCreds: deleteCredsCtrl, getCreds: getCredsCtrl } = await import('../src/modules/woocommerce/wc.controller.js');
 
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
@@ -93,6 +93,24 @@ describe('WooCommerce · registro al crear/cambiar/borrar credenciales', () => {
     const json = vi.fn();
     await deleteCredsCtrl({ query: { projectId: '10' }, ip: '1.2.3.4' }, { json }, vi.fn());
     expect(anotar).toHaveBeenCalledWith(expect.anything(), 'credencial.borrar', { servicio: 'woocommerce', projectId: 10 });
+  });
+});
+
+describe('WooCommerce · enmascarar no deja salir el cifrado (revisión, CRM-ISEIE#844)', () => {
+  it('quita consumer_secret_encrypted/_iv/_auth_tag y wp_app_password_encrypted/_iv/_auth_tag de la respuesta', async () => {
+    getCreds.mockResolvedValueOnce({
+      project_id: 10, store_url: 'https://tienda.test', consumer_key: 'ck_x',
+      consumer_secret: 'cs_x', consumer_secret_encrypted: 'abc123', consumer_secret_iv: 'iv1', consumer_secret_auth_tag: 'tag1',
+      wp_app_password: 'pw_x', wp_app_password_encrypted: 'def456', wp_app_password_iv: 'iv2', wp_app_password_auth_tag: 'tag2',
+    });
+    const json = vi.fn();
+    await getCredsCtrl({ query: { projectId: '10' } }, { json }, vi.fn());
+    const data = json.mock.calls[0][0].data;
+    expect(data.consumer_secret).toBe('****');
+    expect(data.wp_app_password).toBe('****');
+    for (const campo of ['consumer_secret_encrypted', 'consumer_secret_iv', 'consumer_secret_auth_tag', 'wp_app_password_encrypted', 'wp_app_password_iv', 'wp_app_password_auth_tag']) {
+      expect(data).not.toHaveProperty(campo);
+    }
   });
 });
 

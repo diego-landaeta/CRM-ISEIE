@@ -44,11 +44,17 @@ function pid(req) {
 /**
  * Las credenciales como las ve la pantalla: ningún secreto sale. Antes solo se tapaba
  * consumer_secret y la contraseña de aplicación de WordPress, el token y el secreto
- * del aviso viajaban en claro (#14).
+ * del aviso viajaban en claro (#14). Las columnas *_encrypted/_iv/_auth_tag (el
+ * cifrado en sí) tampoco tienen que salir nunca a la pantalla (revisión, #844).
  */
 function enmascarar(c) {
   const tapa = (v) => (v ? '****' : v);
-  return { ...c, consumer_secret: '****', wp_app_password: tapa(c.wp_app_password), wp_query_token: tapa(c.wp_query_token), webhook_secret: tapa(c.webhook_secret) };
+  const {
+    consumer_secret_encrypted: _consumer_secret_encrypted, consumer_secret_iv: _consumer_secret_iv, consumer_secret_auth_tag: _consumer_secret_auth_tag,
+    wp_app_password_encrypted: _wp_app_password_encrypted, wp_app_password_iv: _wp_app_password_iv, wp_app_password_auth_tag: _wp_app_password_auth_tag,
+    ...limpio
+  } = c;
+  return { ...limpio, consumer_secret: '****', wp_app_password: tapa(c.wp_app_password), wp_query_token: tapa(c.wp_query_token), webhook_secret: tapa(c.webhook_secret) };
 }
 
 export const getCreds = async (req, res, next) => {
@@ -64,7 +70,7 @@ export const upsertCreds = async (req, res, next) => {
     if (!parsed.success) {
       const first = parsed.error.errors[0];
       const fieldPath = first.path.join('.');
-      throw new AppError(`Campo invalido: ${fieldPath} - ${first.message}`, 400, 'VALIDATION_ERROR');
+      throw new AppError(`Campo no válido: ${fieldPath} - ${first.message}`, 400, 'VALIDATION_ERROR');
     }
     // El campus es el de projectAccess, nunca el del cuerpo: con
     // `?projectId=<el mío>` y `project_id: <otro>` se guardaban las

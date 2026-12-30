@@ -23,8 +23,9 @@ import { textoMotivoBaja } from '../conversions/baja-alumno.motivos.js';
  * la venta; la regla del campus para su tipo; la de serie.
  *
  * El estado de pago (`estadoDePago`) de cada venta: IMPAGO si tiene una cuota
- * vencida sin cobrar (o, sin cuotas, el compromiso de pago vencido con algo por
- * cobrar, o la suscripción de Stripe en mora); PENDIENTE si le queda algo por
+ * vencida sin cobrar (o, sin cuotas por cobrar, el compromiso de pago vencido con
+ * algo pendiente, salvo que se cobre por una suscripción activa sin plan; o la
+ * suscripción de Stripe en mora); PENDIENTE si le queda algo por
  * cobrar sin nada vencido; AL DÍA si no debe nada.
  */
 
@@ -129,7 +130,7 @@ const CENTIMO = 0.005;
 /**
  * El estado de pago de una venta, el día `hoy`.
  *   v = { importe_total, cobrado, con_cuotas, cuota_vencida, cuota_pendiente,
- *         fecha_compromiso_pago, suscripcion_estado }
+ *         fecha_compromiso_pago, suscripcion_estado, suscripcion_sin_plan }
  * → 'impago' | 'pendiente' | 'al_dia'
  */
 export function estadoDePago(v, hoy) {
@@ -139,7 +140,8 @@ export function estadoDePago(v, hoy) {
   const compromiso = fechaISO(v.fecha_compromiso_pago);
   if (v.cuota_vencida) return 'impago';
   if (['past_due', 'unpaid'].includes(String(v.suscripcion_estado || ''))) return 'impago';
-  if (!v.con_cuotas && debe && compromiso && compromiso < hoy) return 'impago';
+  // La misma regla que `VENTA_VENCIDA` (conversions/venta-vencida.js, CRM#1570).
+  if (!v.cuota_pendiente && !v.suscripcion_sin_plan && debe && compromiso && compromiso < hoy) return 'impago';
   if (debe || v.cuota_pendiente) return 'pendiente';
   return 'al_dia';
 }

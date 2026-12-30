@@ -136,6 +136,12 @@ export async function upsertCreds(projectId, data) {
                THEN EXCLUDED.field_mapping
              ELSE wc_credentials.field_mapping
            END,
+           -- Al guardar credenciales (posiblemente nuevas) el resultado de la
+           -- última «Probar conexión» queda obsoleto: si no se limpia, la pantalla
+           -- sigue enseñando "conexión válida" con datos que nadie probó (revisión, #844).
+           last_test_status = NULL,
+           last_test_message = NULL,
+           last_test_at = NULL,
            updated_at = NOW()
      RETURNING *`,
     [
@@ -356,7 +362,8 @@ export async function upsertProductFromWc({ projectId, wcId, data }) {
     modulos_texto:            data.modulos_texto ?? null,
     metodologia_texto:        data.metodologia_texto ?? null,
     faqs_texto:               data.faqs_texto ?? null,
-    profesores_texto:         data.profesores_texto ?? null,
+    // Se pinta como texto (#234): sin entidades venga de la web o de un campo del mapeo.
+    profesores_texto:         decodificarEntidades(data.profesores_texto) ?? null,
     otras_secciones:          data.otras_secciones ? JSON.stringify(data.otras_secciones) : null,
   };
 
