@@ -108,11 +108,12 @@ export async function pdfDeVersion(v, { crm, baseUrl }) {
   parrafo(v.intro, { tam: 12.5, despues: 18 });
 
   const total = v.grupos.reduce((s, g) => s + g.items.length, 0);
-  parrafo(`${total} novedades en ${v.grupos.length} apartados y ${v.arreglos.length} arreglos.`, { fuente: negrita, tam: 11, tinte: acento, despues: 16 });
+  parrafo(`${total} ${total === 1 ? 'novedad' : 'novedades'} en ${v.grupos.length} ${v.grupos.length === 1 ? 'apartado' : 'apartados'}${v.arreglos.length ? ` y ${v.arreglos.length} arreglos` : ''}.`, { fuente: negrita, tam: 11, tinte: acento, despues: 16 });
 
   parrafo('Índice', { fuente: negrita, tam: 13, despues: 4 });
   v.grupos.forEach((g, i) => parrafo(`${i + 1}.  ${g.titulo}  (${g.items.length})`, { tam: 11, despues: 1 }));
-  parrafo(`${v.grupos.length + 1}.  Arreglos  (${v.arreglos.length})`, { tam: 11, despues: 18 });
+  if (v.arreglos.length) parrafo(`${v.grupos.length + 1}.  Arreglos  (${v.arreglos.length})`, { tam: 11 });
+  y -= 14;
   parrafo(`Todo esto se lee también dentro del CRM, en «Novedades», con un botón para ir a cada pantalla: ${baseUrl}/novedades`, { tam: 10, tinte: gris });
 
   // ── Los grupos ─────────────────────────────────────────────────────────
@@ -146,12 +147,26 @@ export async function pdfDeVersion(v, { crm, baseUrl }) {
     for (const it of g.items) {
       const f = await embeber(it.captura);
       // Título, texto y foto juntos: si la foto no cabe, la novedad entera pasa a la hoja siguiente.
-      hueco(60 + (f ? f.h + 12 : 0));
+      const pasos = it.pasos || [];
+      hueco(60 + (f ? f.h + 12 : 0) + pasos.length * 30);
       parrafo(it.titulo, { fuente: negrita, tam: 12, despues: 2 });
       parrafo(it.texto, { tam: 10.5, despues: 3 });
       foto(f);
+      // «Cómo se hace» (Diego, 29/12): los pasos, numerados, debajo de la captura.
+      if (pasos.length) {
+        parrafo('Cómo se hace', { fuente: negrita, tam: 10.5, despues: 1 });
+        for (const [n, p] of pasos.entries()) {
+          hueco(15);
+          pagina.drawText(`${n + 1}.`, { x: MARGEN + 4, y: y - 10.5, size: 10.5, font: negrita, color: acento });
+          parrafo(p, { x: MARGEN + 20, ancho: UTIL - 20, tam: 10.5, despues: 2 });
+        }
+        y -= 3;
+      }
       if (it.ruta) {
-        parrafo(`› ${it.boton || 'Abrir'}: ${baseUrl}${it.ruta}`, { tam: 9, tinte: acento, despues: 12 });
+        parrafo(`› ${it.boton || 'Abrir'}: ${baseUrl}${it.ruta}`, { tam: 9, tinte: acento, despues: it.recorrido ? 1 : 12 });
+        if (it.recorrido) {
+          parrafo(`› Verlo paso a paso: ${baseUrl}${it.ruta}${it.ruta.includes('?') ? '&' : '?'}recorrido=${it.recorrido}`, { tam: 9, tinte: acento, despues: 12 });
+        }
       } else {
         y -= 9;
       }
@@ -159,14 +174,17 @@ export async function pdfDeVersion(v, { crm, baseUrl }) {
   }
 
   // ── Arreglos ───────────────────────────────────────────────────────────
-  nueva();
-  parrafo(`${v.grupos.length + 1}. Arreglos`, { fuente: negrita, tam: 17, tinte: acento, despues: 2 });
-  pagina.drawLine({ start: { x: MARGEN, y }, end: { x: ANCHO - MARGEN, y }, thickness: 0.8, color: acento });
-  y -= 14;
-  for (const a of v.arreglos) {
-    hueco(24);
-    pagina.drawCircle({ x: MARGEN + 3, y: y - 6.5, size: 1.8, color: acento });
-    parrafo(a, { x: MARGEN + 14, ancho: UTIL - 14, tam: 10.5, despues: 5 });
+  // Sin arreglos no hay apartado: dejaba una hoja en blanco al final.
+  if (v.arreglos.length) {
+    nueva();
+    parrafo(`${v.grupos.length + 1}. Arreglos`, { fuente: negrita, tam: 17, tinte: acento, despues: 2 });
+    pagina.drawLine({ start: { x: MARGEN, y }, end: { x: ANCHO - MARGEN, y }, thickness: 0.8, color: acento });
+    y -= 14;
+    for (const a of v.arreglos) {
+      hueco(24);
+      pagina.drawCircle({ x: MARGEN + 3, y: y - 6.5, size: 1.8, color: acento });
+      parrafo(a, { x: MARGEN + 14, ancho: UTIL - 14, tam: 10.5, despues: 5 });
+    }
   }
 
   // ── Pie: el CRM y la página, en todas menos la portada ─────────────────

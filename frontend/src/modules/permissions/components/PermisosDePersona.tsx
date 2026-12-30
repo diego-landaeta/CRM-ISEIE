@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Info, ShieldCheck, X } from '@phosphor-icons/react';
+import { Info, X } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { toast } from '@/shared/hooks/useToast';
 import * as api from '../api/permissions.api';
@@ -114,7 +114,7 @@ export default function PermisosDePersona({ userId, onClose, enLinea = false }: 
       <section aria-labelledby={`permisos-titulo-${userId}`} className="space-y-3">
         <div>
           <h3 id={`permisos-titulo-${userId}`} className="flex items-center gap-1.5 text-normal font-semibold">
-            <ShieldCheck size={16} weight="bold" /> Permisos
+            Permisos
           </h3>
           {resumen}
         </div>
@@ -131,7 +131,7 @@ export default function PermisosDePersona({ userId, onClose, enLinea = false }: 
         <div className="relative w-full max-w-3xl space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xl sm:p-5">
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="permisos-titulo" className="text-lg font-bold">Permisos{ficha ? ` de ${ficha.persona.nombre}` : ''}</h2>
+              <h2 id="permisos-titulo" className="text-lg font-semibold">Permisos{ficha ? ` de ${ficha.persona.nombre}` : ''}</h2>
               {resumen}
             </div>
             <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-lg p-1.5 hover:bg-muted"><X size={18} /></button>

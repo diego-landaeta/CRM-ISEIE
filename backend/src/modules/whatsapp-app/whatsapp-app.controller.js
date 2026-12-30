@@ -6,6 +6,7 @@ import { tienePermiso } from '../../shared/middleware/permissions.js';
 import { alcanceDeLider } from '../../shared/utils/roles.js';
 import { apuntarConsentimiento } from '../whatsapp/chat.model.js';
 import { instanciaDe } from '../whatsapp/evolution.client.js';
+import { firmaDelInstalador, firmaDelInstaladorValida } from './instalador.firma.js';
 import * as model from './whatsapp-app.model.js';
 import * as servicio from './whatsapp-app.service.js';
 import {
@@ -71,6 +72,25 @@ export async function equipo(req, res, next) {
     const ids = todas && !lider ? null : (lider || [req.user.userId]);
     ok(res, await model.estados(ids));
   } catch (err) { next(err); }
+}
+
+/** La dirección firmada con la que el navegador baja el instalador por su cuenta. */
+export async function enlaceDescarga(req, res, next) {
+  try {
+    const ruta = rutaDelInstalador();
+    if (!fs.existsSync(ruta)) {
+      throw new AppError('El instalador aún no está en el servidor. Avisa a soporte.', 404, 'SIN_INSTALADOR');
+    }
+    ok(res, { firma: firmaDelInstalador(), mb: Math.round(fs.statSync(ruta).size / 1e6) });
+  } catch (err) { next(err); }
+}
+
+/** El instalador, con la firma de la dirección en vez de la sesión. */
+export async function instalador(req, res, next) {
+  if (!firmaDelInstaladorValida(req.query)) {
+    return next(new AppError('El enlace ha caducado. Vuelve a pulsar «Descargar para Windows».', 403, 'ENLACE_CADUCADO'));
+  }
+  return descargar(req, res, next);
 }
 
 export async function descargar(req, res, next) {

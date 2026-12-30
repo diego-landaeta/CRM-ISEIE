@@ -35,16 +35,18 @@ const DESDE = `
 export async function campusEncendidos() {
   try {
     const { rows } = await query(
-      `SELECT a.project_id, a.modo, a.dias_gracia, a.desde::text AS desde, a.tope_diario,
+      `SELECT p.id AS project_id, COALESCE(a.modo, 'apagado') AS modo, COALESCE(a.dias_gracia, 2)::int AS dias_gracia,
+              a.desde::text AS desde, COALESCE(a.tope_diario, 20)::int AS tope_diario,
               COALESCE(NULLIF(btrim(a.correo_facturacion), ''), ii.email) AS correo_facturacion,
               p.nombre, p.slug, p.logo_url, p.emoji, COALESCE(ii.alias, ii.razon_social) AS empresa
-         FROM impago_ajustes a
-         JOIN projects p ON p.id = a.project_id AND p.active
+         FROM projects p
+         LEFT JOIN impago_ajustes a ON a.project_id = p.id
          LEFT JOIN invoice_issuers ii ON ii.id = p.sociedad_emisora_id
-        WHERE a.modo <> 'apagado'
-           -- Apagado, pero con alumnos suspendidos por el CRM: se siguen reactivando al pagar.
-           OR EXISTS (SELECT 1 FROM impago_suspensiones s WHERE s.project_id = a.project_id AND s.estado = 'activa')
-        ORDER BY a.project_id`);
+        WHERE p.active AND (a.modo <> 'apagado'
+           -- Apagado o sin ajustes, pero con alumnos suspendidos por el CRM (también con
+           -- «Suspender ahora»): se siguen reactivando al pagar.
+           OR EXISTS (SELECT 1 FROM impago_suspensiones s WHERE s.project_id = p.id AND s.estado = 'activa'))
+        ORDER BY p.id`);
     return rows;
   } catch (err) {
     if (err?.code === '42P01') return [];
@@ -142,21 +144,40 @@ export async function moodleIdConocido(projectId, leadId) {
   return r?.moodle_user_id ? Number(r.moodle_user_id) : null;
 }
 
+/** Una cuota sin pagar que ya pasó los días de margen, con lo que hace falta para suspender; o null. */
+export async function cuotaVencida(id, hoy, dias) {
+  const { rows: [r] } = await query(
+    `SELECT ${COLUMNAS} ${DESDE} WHERE ci.id = $1 AND ${CUENTA} AND ${EFECTIVO} + $3::int <= $2::date`, [id, hoy, dias]);
+  return r || null;
+}
+
+export async function suspensionActiva(projectId, leadId) {
+  const { rows } = await query(
+    "SELECT 1 FROM impago_suspensiones WHERE project_id = $1 AND lead_id = $2 AND estado = 'activa'", [projectId, leadId]);
+  return rows.length > 0;
+}
+
+/** Borra el «no se ha suspendido por…» de una cuota para que se vuelva a mirar. */
+export async function volverARevisar(id) {
+  await query(
+    `UPDATE conversion_installments SET impago_omitida_at = NULL, impago_omitida_motivo = NULL, impago_omitida_reintentar = false WHERE id = $1`, [id]);
+}
+
 /** Cuántas suspendió hoy el CRM en el campus (para el tope diario). */
 export async function suspendidasHoy(projectId, hoy) {
   const { rows: [r] } = await query(
     `SELECT COUNT(*)::int AS n FROM impago_suspensiones
-      WHERE project_id = $1 AND (suspendida_at AT TIME ZONE 'Europe/Madrid')::date = $2::date`, [projectId, hoy]);
+      WHERE project_id = $1 AND nota IS NULL AND (suspendida_at AT TIME ZONE 'Europe/Madrid')::date = $2::date`, [projectId, hoy]);
   return r?.n || 0;
 }
 
-export async function guardarSuspension({ projectId, leadId, conversionId, installmentId, moodleUserId, cursos, desde = null }) {
+export async function guardarSuspension({ projectId, leadId, conversionId, installmentId, moodleUserId, cursos, desde = null, nota = null }) {
   const { rows: [r] } = await query(
-    `INSERT INTO impago_suspensiones (project_id, lead_id, conversion_id, installment_id, moodle_user_id, cursos, desde)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO impago_suspensiones (project_id, lead_id, conversion_id, installment_id, moodle_user_id, cursos, desde, nota)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (lead_id, project_id) WHERE estado = 'activa' DO NOTHING
      RETURNING id`,
-    [projectId, leadId, conversionId, installmentId, moodleUserId, cursos, desde]);
+    [projectId, leadId, conversionId, installmentId, moodleUserId, cursos, desde, nota]);
   return r?.id || null;
 }
 
@@ -165,7 +186,7 @@ export async function suspensionesActivas(projectId) {
   const { rows } = await query(
     `SELECT s.id, s.lead_id, s.moodle_user_id, s.conversion_id, s.installment_id, s.suspendida_at, s.desde::text AS desde,
             l.nombre AS alumno, l.email AS alumno_email, p.nombre AS campus,
-            COALESCE(c.vendedora_id, l.responsable_id) AS comercial_id, u.email AS comercial_email
+            COALESCE(c.vendedora_id, l.responsable_id) AS comercial_id, u.email AS comercial_email, u.nombre AS comercial_nombre
        FROM impago_suspensiones s
        JOIN leads l ON l.id = s.lead_id
        JOIN projects p ON p.id = s.project_id

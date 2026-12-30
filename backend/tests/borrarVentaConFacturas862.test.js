@@ -263,7 +263,7 @@ describe('#862 · borrar una venta con facturas', () => {
     await cobro(v, 50);
     const antes = await notasDeBorrado();
     const r = await borrar(v);
-    expect(r).toMatchObject({ message: 'Conversion eliminada', reason: 'duplicada' });
+    expect(r).toMatchObject({ message: 'Conversión eliminada', reason: 'duplicada' });
     expect(await existeVenta(v.id)).toBe(false);
     expect(await cobrosDe(v.id)).toBe(0);
     expect(await notasDeBorrado()).toBe(antes + 1);

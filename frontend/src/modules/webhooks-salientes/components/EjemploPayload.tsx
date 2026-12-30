@@ -67,7 +67,7 @@ export default function EjemploPayload() {
               {json && (
                 <button type="button"
                   onClick={async () => toast({ title: (await copyToClipboard(json)) ? 'Ejemplo copiado' : 'No se pudo copiar' })}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-bold hover:bg-muted">
+                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-semibold hover:bg-muted">
                   <Copy size={12} /> Copiar
                 </button>
               )}

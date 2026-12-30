@@ -48,7 +48,7 @@ describe('Producto (#106)', () => {
     const campos = [...container.querySelectorAll('input:not([type=file]):not([type=checkbox]), textarea')];
     expect(campos.length).toBeGreaterThan(15);
     for (const c of campos) {
-      expect(c.className).toMatch(/bg-muted\/50/);
+      expect(c.className).toMatch(/rounded-\[7px\] border\b.*\bbg-card\b/);
       // Con su etiqueta enlazada (o, en las de contenido, su aria-label).
       expect(c.labels?.length > 0 || Boolean(c.getAttribute('aria-label')), c.outerHTML.slice(0, 80)).toBe(true);
     }
@@ -77,6 +77,23 @@ describe('Producto (#106)', () => {
     await waitFor(() => expect(avisos.toast).toHaveBeenCalledWith(expect.objectContaining({
       title: 'Revisa «Nº módulos»', description: 'Escribe un número entero, 0 o mayor',
     })));
+  });
+
+  it('las plazas y los módulos en blanco se mandan en blanco, no como 0 (#234)', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const { container } = await abrir(onSubmit);
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Máster TCC' } });
+    fireEvent.change(screen.getByLabelText('Profesorado'), { target: { value: 'Lucía Prado' } });
+    await enviar(container);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ profesores_texto: 'Lucía Prado', num_modulos: '', plazas_totales: '', plazas_ocupadas_previas: '' });
+  });
+
+  it('el Profesorado y los Módulos se editan limpios, como en la ficha (#234)', async () => {
+    const producto = { id: 7, nombre: 'Curso de Ejemplo', profesores_texto: 'Luc&iacute;a Prado', modulos_texto: '<ul class="t"><li>M&oacute;dulo 1</li><li>M&oacute;dulo 2</li></ul>' };
+    render(<ProductFormDialog open onClose={vi.fn()} product={producto} onSubmit={vi.fn()} />);
+    await waitFor(() => expect(screen.getByLabelText('Módulos / Temario').value).toBe('• Módulo 1\n• Módulo 2'));
+    expect(screen.getByLabelText('Profesorado').value).toBe('Lucía Prado');
   });
 
   it('sin nombre y con un número mal: los dos en el mismo aviso', async () => {

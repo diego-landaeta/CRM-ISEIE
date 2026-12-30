@@ -264,6 +264,8 @@ export interface FichaProspecto {
   proyecto: string | null;
   responsable: string | null;
   producto: string | null;
+  /** El canal por el que llegó (meta_ads, instagram…), o null si no se sabe. */
+  origen?: string | null;
   /**
    * Los datos de su formación, para rellenar plantillas sin salir del chat
    * (#129).

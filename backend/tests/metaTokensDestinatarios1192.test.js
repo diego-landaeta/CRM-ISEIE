@@ -18,6 +18,24 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } 
 const correos = vi.hoisted(() => ({ sendEmail: vi.fn(async () => ({ sent: true })) }));
 vi.mock('../src/shared/services/brevo.service.js', async (original) => ({ ...(await original()), ...correos }));
 
+// CRM#1323: para probar que quienPuedeReconectar() reintenta un fallo de un
+// instante en explicarPermisos(), sin tocar cómo se resuelven los permisos de
+// verdad (sigue yendo contra la base real para todos los demás ids).
+const fallosSimulados = vi.hoisted(() => ({ paraId: null }));
+vi.mock('../src/modules/permissions/permissions.service.js', async (original) => {
+  const real = await original();
+  return {
+    ...real,
+    explicarPermisos: (id, ...resto) => {
+      if (fallosSimulados.paraId === id) {
+        fallosSimulados.paraId = null;
+        return Promise.reject(new Error('conexión agotada (simulado, CRM#1323)'));
+      }
+      return real.explicarPermisos(id, ...resto);
+    },
+  };
+});
+
 const { default: pool } = await import('../src/shared/config/db.js');
 const { vuelta, quienPuedeReconectar, TIPO_AVISO, _internals } = await import('../src/jobs/metaTokensScheduler.js');
 const { packToken } = await import('../src/modules/meta-ads/meta-ads.service.js');
@@ -136,6 +154,13 @@ describe('a quién llega el aviso de un token de Meta (#1192)', () => {
     expect(ids).not.toContain(u.adminSinPermiso);
     expect(ids).not.toContain(u.gestora);
     expect(ids).not.toContain(u.adminVacioSinPermiso);
+  });
+
+  it('quienPuedeReconectar: un fallo de un instante en explicarPermisos no descarta al destinatario (se reintenta, CRM#1323)', async () => {
+    fallosSimulados.paraId = u.admin;
+    const ids = (await quienPuedeReconectar(P)).map((d) => d.id);
+    expect(ids).toContain(u.admin);
+    expect(fallosSimulados.paraId).toBeNull();
   });
 
   it('si la renovación falla: campana y correo solo a quien puede reconectarla en ese campus, una vez', async () => {
