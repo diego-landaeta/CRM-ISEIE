@@ -24,6 +24,10 @@ export interface AjustesContador { capturas: ModoCapturas | null; cada_min: numb
 export interface AjustesGenerales extends AjustesContador { guardar_dias: number | null; dias_tras_pago: number | null }
 export interface PersonaAjustes extends AjustesContador { user_id: number; nombre: string }
 
+export interface Ensayo {
+  activo: boolean; capturas: number; meses: { user_id: number; persona: string; mes: string; capturas: number }[];
+}
+
 type R<T> = Promise<ApiResponse<T>>;
 
 export const horasApi = {
@@ -40,6 +44,7 @@ export const horasApi = {
   equipo: (desde: string, hasta: string) => client.get(`/horas/equipo?${new URLSearchParams({ desde, hasta })}`) as R<PersonaEquipo[]>,
   ajustes: () => client.get('/horas/ajustes') as R<{ general: AjustesGenerales | null; puede_generales: boolean }>,
   guardarAjustes: (body: Partial<AjustesGenerales>) => client.put('/horas/ajustes', body) as R<AjustesGenerales>,
+  ensayoDeBorrado: () => client.get('/horas/borrado/ensayo') as R<Ensayo>,
   personas: () => client.get('/horas/ajustes/personas') as R<PersonaAjustes[]>,
   guardarPersona: (userId: number, body: AjustesContador) => client.put(`/horas/ajustes/personas/${userId}`, body) as R<AjustesContador>,
 };

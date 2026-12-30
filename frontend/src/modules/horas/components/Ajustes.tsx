@@ -3,7 +3,7 @@ import { Seccion } from '@/shared/components/ui/Seccion';
 import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
-import { horasApi, errorDe, type AjustesGenerales, type ModoCapturas, type PersonaAjustes } from '../api/horas.api';
+import { horasApi, errorDe, type AjustesGenerales, type ModoCapturas, type PersonaAjustes, type Ensayo } from '../api/horas.api';
 import { useCarga } from '../hooks/useCarga';
 import { CAMPO } from '../formato';
 
@@ -81,7 +81,7 @@ function Generales() {
         <form onSubmit={enviar} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <CamposDelContador campos={campos} cambiar={setCampos} apagados={!puede} />
           <label className="grid gap-1 text-xs text-muted-foreground">
-            Borrar capturas a los (días)
+            Plazo máximo sin pago (días, aún no borra)
             <input type="number" min={1} max={365} className={`${CAMPO} text-foreground`} disabled={!puede} value={campos.guardar_dias} onChange={(e) => setCampos({ ...campos, guardar_dias: e.target.value })} />
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
@@ -91,7 +91,33 @@ function Generales() {
           {puede && <div className="sm:col-span-2 lg:col-span-3"><Button type="submit">Guardar generales</Button></div>}
         </form>
       )}
+      {puede && <Borrado />}
     </Seccion>
+  );
+}
+
+/** El ensayo: qué se borraría hoy. No borra nada. */
+function Borrado() {
+  const [visto, setVisto] = useState<Ensayo | null>(null);
+  async function mirar() {
+    try {
+      setVisto((await horasApi.ensayoDeBorrado()).data ?? null);
+    } catch (e) {
+      toast({ title: 'No se pudo comprobar', description: errorDe(e), variant: 'destructive' });
+    }
+  }
+  return (
+    <div className="mt-3 space-y-2 text-sm">
+      <Button type="button" variant="outline" onClick={mirar}>Ver qué capturas se borrarían</Button>
+      {visto && (
+        <p className="text-muted-foreground">
+          Se borrarían {visto.capturas} capturas de meses pagados. El borrado automático está {visto.activo ? 'encendido' : 'apagado'}.
+        </p>
+      )}
+      {!!visto?.meses.length && (
+        <ul>{visto.meses.map((m) => <li key={`${m.user_id}-${m.mes}`}>{m.persona} · {m.mes} · {m.capturas}</li>)}</ul>
+      )}
+    </div>
   );
 }
 

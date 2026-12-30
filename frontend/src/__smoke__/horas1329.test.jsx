@@ -167,6 +167,17 @@ describe('#1329 · Equipo y Ajustes', () => {
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/horas/ajustes/personas/2', { capturas: 'sin', cada_min: null, pausa_min: null }));
   });
 
+  it('Ajustes: el ensayo del borrado dice qué caería, sin borrar nada', async () => {
+    permisos.mapa = { 'horas.configurar': true };
+    respuestas['/horas/ajustes'] = { general: {}, puede_generales: true };
+    respuestas['/horas/borrado/ensayo'] = { activo: false, capturas: 3, meses: [{ user_id: 2, persona: 'Persona Dos', mes: '2026-05', capturas: 3 }] };
+    pintar('ajustes');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver qué capturas se borrarían' }));
+    expect(await screen.findByText(/Se borrarían 3 capturas.*apagado/)).toBeTruthy();
+    expect(screen.getByText('Persona Dos · 2026-05 · 3')).toBeTruthy();
+    expect(api.delete).not.toHaveBeenCalled();
+  });
+
   it('Ajustes: error al leer', async () => {
     permisos.mapa = { 'horas.configurar': true };
     respuestas['/horas/ajustes'] = fallar;

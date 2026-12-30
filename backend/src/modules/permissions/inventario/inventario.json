@@ -8053,6 +8053,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/horas/borrado/ensayo",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/borrado/ensayo",
+  "relativa": "GET /borrado/ensayo",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/horas/ajustes",
   "tipo": "ruta",
   "modulo": "horas",

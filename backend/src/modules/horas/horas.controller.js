@@ -16,6 +16,7 @@ const responder = (fn) => async (req, res, next) => {
 };
 
 // ── El contador ────────────────────────────────────────────────────────────
+export const ensayoDeBorrado = responder((req) => servicio.ensayoDeBorrado(req.user));
 export const entrar = responder((req) => servicio.entrar({ ...validar(v.entrarSchema, req.body || {}), ip: req.ip }));
 export const salir = responder(async (req) => { await servicio.salir(req.horas); return null; });
 export const estado = responder((req) => servicio.estado(req.horas));

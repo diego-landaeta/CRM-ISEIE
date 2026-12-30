@@ -7,6 +7,8 @@ import { logActivity } from '../auth/auth.model.js';
 import { buildPermissionsMap } from '../permissions/permissions.service.js';
 import { ambitoDe } from '../facturas-colaborador/facturas-colaborador.service.js';
 import * as model from './horas.model.js';
+import { ensayo } from './horas.borrado.js';
+import { borradoActivo } from './interruptor.js';
 import { repartirPorDias, segundosDelDia } from './horas.reparto.js';
 
 export const VERSION_AVISO = 1;
@@ -176,10 +178,9 @@ export async function guardarTramo(sesion, d, ahora = new Date()) {
       let projectId = d.project_id || null;
       if (d.tarea_id) {
         const tarea = await tramos.tarea(d.tarea_id);
-        // Vale si se archivó después de empezar el tramo (se envió más tarde).
-        if (!tarea || tarea.user_id !== userId || (tarea.archivada_at && new Date(tarea.archivada_at) <= inicio)) {
-          throw apartar('Esa tarea no existe o ya se quitó.', 'SIN_TAREA');
-        }
+        // Archivada también vale: un contador sin conexión aún no sabe que se quitó,
+        // y esas horas no se pueden perder.
+        if (!tarea || tarea.user_id !== userId) throw apartar('Esa tarea no existe.', 'SIN_TAREA');
         projectId = tarea.project_id;
       } else {
         await exigirProyectoPropio(userId, sesion.role, projectId);
@@ -318,6 +319,14 @@ export async function imagenDeCaptura(user, id, verAjenas) {
   if (!c || !c.r2_key || c.imagen_borrada_at) throw NO_ENCONTRADO();
   await exigirVerDe(user, c.user_id, verAjenas);
   return getFromR2(c.r2_key);
+}
+
+/** Qué capturas se borrarían hoy, sin borrar nada. De todas las empresas: solo sin recorte. */
+export async function ensayoDeBorrado(user) {
+  if ((await ambitoDe(user)) !== null) {
+    throw new AppError('El borrado es de todas las empresas: lo ve un superadmin.', 403, 'FORBIDDEN');
+  }
+  return { activo: borradoActivo(), ...(await ensayo()) };
 }
 
 /** Lo general vale para todas las sociedades: solo quien no tiene recorte. */

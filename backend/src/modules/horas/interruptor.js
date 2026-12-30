@@ -8,3 +8,12 @@ import { conPantalla } from '../../shared/config/modulosPantalla.js';
 export function horasActivas(env = process.env) {
   return conPantalla('HORAS_ACTIVO', () => env.HORAS_ACTIVO === '1' || env.HORAS_ACTIVO === 'true');
 }
+
+/**
+ * El borrado de capturas de meses pagados, con su propio interruptor y APAGADO DE
+ * SERIE. Con el control de horas apagado, tampoco borra.
+ */
+export function borradoActivo(env = process.env) {
+  return horasActivas(env)
+    && conPantalla('HORAS_BORRADO_ACTIVO', () => env.HORAS_BORRADO_ACTIVO === '1' || env.HORAS_BORRADO_ACTIVO === 'true');
+}

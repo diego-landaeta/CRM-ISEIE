@@ -94,6 +94,16 @@ CREATE TABLE IF NOT EXISTS horas_capturas (
 CREATE INDEX IF NOT EXISTS idx_horas_capturas_user_momento ON horas_capturas (user_id, momento);
 CREATE INDEX IF NOT EXISTS idx_horas_capturas_con_imagen ON horas_capturas (momento) WHERE r2_key IS NOT NULL;
 
+-- Lo que borra la tarea de capturas pagadas: una fila por lote, sin claves ni imágenes.
+CREATE TABLE IF NOT EXISTS horas_borrados (
+  id        SERIAL       PRIMARY KEY,
+  hecho_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+  borradas  INTEGER      NOT NULL,
+  fallidas  INTEGER      NOT NULL DEFAULT 0,
+  bytes     BIGINT       NOT NULL DEFAULT 0,
+  detalle   JSONB        NOT NULL DEFAULT '[]'::jsonb
+);
+
 -- En las filas de persona, NULL es «lo general».
 CREATE TABLE IF NOT EXISTS horas_ajustes (
   id              SERIAL        PRIMARY KEY,
@@ -118,7 +128,8 @@ BEGIN
   FOREACH r IN ARRAY ARRAY['crm_user', 'crm_iseie_user'] LOOP
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
       EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON horas_equipos, horas_avisos, horas_tareas, horas_tramos, horas_capturas, horas_ajustes TO %I', r);
-      EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE horas_equipos_id_seq, horas_avisos_id_seq, horas_tareas_id_seq, horas_ajustes_id_seq TO %I', r);
+      EXECUTE format('GRANT SELECT, INSERT ON horas_borrados TO %I', r);
+      EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE horas_equipos_id_seq, horas_avisos_id_seq, horas_tareas_id_seq, horas_ajustes_id_seq, horas_borrados_id_seq TO %I', r);
     END IF;
   END LOOP;
 END $$;

@@ -41,6 +41,7 @@ import facturasColaboradorModule from './modules/facturas-colaborador/index.js';
 import cobrosExternosModule from './modules/cobros-externos/index.js';
 import monitaskModule from './modules/monitask/index.js';
 import horasModule from './modules/horas/index.js';
+import { startHorasBorradoScheduler } from './jobs/horasBorradoScheduler.js';
 import { cuerpoDeCaptura } from './modules/horas/horas.routes.js';
 import { startFacturasColaboradorScheduler } from './jobs/facturasColaboradorJob.js';
 import { startFacturasColaboradorAvisosScheduler } from './jobs/facturasColaboradorAvisosJob.js';
@@ -697,6 +698,8 @@ if (process.env.NODE_ENV !== 'test') {
     // Monitask (#236): cada noche, solo con MONITASK_ACTIVO=1.
     try {
       startMonitaskSyncScheduler();
+    // Control de horas (#1329): las capturas de meses pagados. Apagado de serie: HORAS_BORRADO_ACTIVO.
+    startHorasBorradoScheduler();
     // Zadarma: un correo al día a quien diga la tarjeta cuando queda poco saldo.
     startZadarmaSaldoScheduler();
     startZadarmaAsignarScheduler();

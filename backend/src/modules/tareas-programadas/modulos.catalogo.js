@@ -6,7 +6,7 @@ import {
 } from '../../shared/config/soloEnPruebas.js';
 import { valorEnPantalla } from '../../shared/config/modulosPantalla.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
-import { horasActivas } from '../horas/interruptor.js';
+import { horasActivas, borradoActivo } from '../horas/interruptor.js';
 import { githubTableroActivo } from '../tasks/tasks.github.js';
 import { avisoActivo as admisionAvisoActivo } from '../matriculas/admision.aviso.js';
 import { bloqueadosActivo } from '../../shared/services/brevo-bloqueados.service.js';
@@ -186,6 +186,11 @@ export const MODULOS = [
     clave: 'HORAS_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Control de horas',
     frase: 'El contador de horas propio: la API del programa de escritorio y sus consultas. Apagado, todo /api/horas contesta «no encontrado».',
     encendido: () => horasActivas(),
+  },
+  {
+    clave: 'HORAS_BORRADO_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Control de horas: borrar capturas pagadas',
+    frase: 'Una vez al día borra las imágenes de los meses ya pagados, pasado el plazo de los ajustes. Las horas se quedan. No tiene vuelta. Necesita el control de horas.',
+    encendido: () => borradoActivo(), requiere: 'HORAS_ACTIVO',
   },
   {
     clave: 'GITHUB_TABLERO_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Tablero ↔ GitHub',

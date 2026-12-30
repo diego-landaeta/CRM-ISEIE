@@ -315,7 +315,7 @@ describe('#1329 · tareas propias', () => {
     expect(db.tramos).toMatchObject([{ tarea_id: id, project_id: 10 }]);
   });
 
-  it('quitarla la archiva, tenga horas o no, y ya no admite tramos nuevos', async () => {
+  it('quitarla la archiva, y las horas que lleguen después sin conexión no se pierden', async () => {
     const c = await contador('ana@example.test');
     const vacia = (await c.crear('Vacía')).body.data.id;
     const usada = (await c.crear('Usada')).body.data.id;
@@ -325,10 +325,14 @@ describe('#1329 · tareas propias', () => {
     expect(db.tareas.map((t) => t.nombre)).toEqual(['Vacía', 'Usada']);
     expect((await c.tareas()).body.data).toEqual([]);
     expect(db.tramos).toHaveLength(1);
+    // El contador no sabía que se quitó: empezado antes o después, cuenta.
     const despues = { id: hex(2), inicio: AHORA.toISOString(), fin: AHORA.toISOString(), tarea_id: usada };
-    expect((await c.tramo(despues)).status).toBe(422);
-    // Empezado antes de archivarla y enviado más tarde: cuenta.
-    expect((await c.tramo(tramo(3, 30, 10, { tarea_id: usada }))).status).toBe(200);
+    expect((await c.tramo(despues)).status).toBe(200);
+    expect((await c.tramo(tramo(3, 200, 30, { tarea_id: vacia }))).status).toBe(200);
+    expect(db.tramos).toHaveLength(3);
+    // La de otra persona sigue sin valer.
+    const bea = await contador('bea@example.test');
+    expect((await bea.tramo(tramo(4, 30, 10, { tarea_id: usada }))).status).toBe(422);
   });
 
   it('con horas.view se ven las de su ámbito', async () => {
@@ -383,5 +387,11 @@ describe('#1329 · freno de intentos', () => {
       codigos.push((await api.post('/api/horas/contador/entrar').send({ email: 'ana@example.test', password: 'no' })).status);
     }
     expect(codigos.at(-1)).toBe(429);
+  });
+});
+
+describe('#1329 · el ensayo del borrado', () => {
+  it('es de todas las empresas: con recorte, no se ve', async () => {
+    await expect(servicio.ensayoDeBorrado(ADMIN_PROPIO)).rejects.toMatchObject({ statusCode: 403 });
   });
 });
