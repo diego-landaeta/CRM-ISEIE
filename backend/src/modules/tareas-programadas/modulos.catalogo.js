@@ -1,7 +1,7 @@
 import {
   tareasActivas, facturasColaboradorActivas, linksPagoActivos,
   pluginMoodleActivo, formacionesMoodleActivas, cobroAutomaticoActivo, seguimientoLinksActivo,
-  recordatorioWhatsappActivo, redactorasMoodleActivo, suspensionesMoodleActivas, origenEnProduccion, encendibleDesdePantalla,
+  recordatorioWhatsappActivo, redactorasMoodleActivo, suspensionesMoodleActivas, certifexPanelActivo, origenEnProduccion, encendibleDesdePantalla,
   zadarmaActiva,
 } from '../../shared/config/soloEnPruebas.js';
 import { valorEnPantalla } from '../../shared/config/modulosPantalla.js';
@@ -17,6 +17,8 @@ import { asociacionV2Activa } from '../stripe-payments/asociacion.config.js';
 import { compraDirectaActiva } from '../stripe-payments/compra-directa.service.js';
 import { correoSinAsociarActivo } from '../../jobs/stripeSinAsociarCorreo.js';
 import { asociarClarosActivo } from '../stripe-payments/asociar-claros.js';
+import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
+import { nombreDelPermiso } from '../../shared/utils/faltaPermiso.js';
 
 /**
  * LOS MÓDULOS QUE SE ENCIENDEN DESDE LA PANTALLA (CRM#1276, segunda parte).
@@ -40,18 +42,35 @@ import { asociarClarosActivo } from '../stripe-payments/asociar-claros.js';
  * apagarlo deja sus pantallas pidiendo a una API que contesta «no encontrado».
  * La pantalla lo avisa.
  *
+ * `permiso`: el que hace falta para cambiar ESE módulo, en vez del general
+ * (`tareas_programadas.edit`). Lo lleva el freno de correos a tutores
+ * (CRM#1252): levantarlo escribe a personas de fuera y no basta con poder
+ * encender Monitask.
+ *
  * No entran los que ya tienen su tarea (#1202 factura automática y su auditoría, #1203
  * correos de administración, #1205 cobros, #1207 Moodle, #1223 GA4 y Search
  * Console, #1209 app de Meta) ni los VITE_* del frontal (CRM#1278).
  */
 
 export const GRUPOS = {
+  correos: 'Correos',
   pruebas: 'Paso a producción',
   stripe: 'Stripe',
   otros: 'Otros',
 };
 
 export const MODULOS = [
+  // ── Correos ────────────────────────────────────────────────────────────────
+  {
+    // CRM#1252: el freno de correos a tutores (Diego, 15/09). Encendido = el
+    // freno QUITADO. Sin nada en la pantalla ni en el .env, apagado: olvidarlo
+    // nunca suelta correos (shared/config/frenoTutores.js).
+    clave: 'CORREOS_A_TUTORES', grupo: 'correos', tipo: 'interruptor', deSerie: false,
+    permiso: 'correos_tutores.edit', titulo: 'Correos a los tutores',
+    frase: 'Apagado, el freno está puesto: a ningún tutor le sale ningún correo del CRM. Ni la bienvenida con el enlace para poner contraseña (al darle de alta hay que escribírsela), ni el código para cambiar su correo, ni «Avisar al tutor» con sus comisiones, ni los avisos de consultas nuevas, de plazo y de carga, ni el resumen de consultas, ni el de entregas sin corregir. La campana sí, y también «He olvidado la contraseña», que lo piden ellos (#1101). Encendido, les vuelven a salir todos.',
+    encendido: () => !noEscribirATutores(),
+  },
+ 
   // ── Paso a producción ──────────────────────────────────────────────────────
   {
     clave: 'TAREAS_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', pantallasAlCompilar: true, titulo: 'Tablero de tareas',
@@ -109,6 +128,14 @@ export const MODULOS = [
     clave: 'SUSPENSIONES_MOODLE_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Suspensiones de Moodle',
     frase: 'Recibir del plugin que un alumno se suspende o se reactiva en el campus: su estado e historial en la ficha, el filtro «Con suspensión en Moodle» de Clientes y la campana a la gestora. Necesita además el plugin.',
     encendido: suspensionesMoodleActivas, requiere: 'PLUGIN_MOODLE_EN_PRODUCCION',
+  },
+  // #892, gemela de CRM#1278: antes VITE_CERTIFEX_PANEL del frontal, al
+  // compilar. Ahora lo dice el servidor; el frontal lo lee de `/auth/me`
+  // (`funciones.certifex_panel`).
+  {
+    clave: 'CERTIFEX_PANEL', grupo: 'pruebas', tipo: 'pruebas', pantallasAlCompilar: true, titulo: 'Panel de Certifex',
+    frase: 'Matrículas → Certificaciones y Diplomas, y el buscador (Ctrl+K). Apagado, esas pantallas no aparecen.',
+    encendido: certifexPanelActivo,
   },
 
   // ── Stripe ─────────────────────────────────────────────────────────────────
@@ -210,6 +237,9 @@ export function estadoDe(m, cambio = null, env = process.env) {
     en_pantalla: valorEnPantalla(m.clave) ?? null,
     variable: m.clave,
     de_serie: m.tipo === 'pruebas' ? null : !!m.deSerie,
+    // El permiso propio de este módulo, si lo tiene (CRM#1252); si no, el general.
+    permiso: m.permiso || null,
+    permiso_nombre: m.permiso ? nombreDelPermiso(m.permiso) : null,
     requiere: req ? { clave: req.clave, titulo: req.titulo } : null,
     // En producción, un 'pruebas' que el servidor no enciende solo se puede apagar (CRM#1299).
     solo_apagar: m.tipo === 'pruebas' && !encendibleDesdePantalla(m.clave, env),

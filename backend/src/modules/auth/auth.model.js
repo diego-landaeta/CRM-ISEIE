@@ -158,7 +158,7 @@ export async function logActivity(userId, action, details, ipAddress) {
  *
  * Solo lo que hace falta para mandarle el enlace. Una baja no recupera
  * contraseña: se le cerro la puerta a proposito y esto seria una rendija.
- * Los roles, para el freno de los tutores (NO_ESCRIBIR_A_TUTORES): a un tutor
+ * Los roles, para el freno de los tutores (noEscribirATutores()): a un tutor
  * no se le manda el enlace mientras siga puesto.
  */
 export async function findActiveUserByEmail(email) {

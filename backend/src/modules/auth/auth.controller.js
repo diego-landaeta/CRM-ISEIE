@@ -13,7 +13,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { buildPermissionsMap } from '../permissions/permissions.service.js';
 import {
   pluginMoodleActivo, linksPagoActivos, suspensionesMoodleActivas, seguimientoLinksActivo,
-  contenidoMoodleActivo, zadarmaActiva,
+  contenidoMoodleActivo, zadarmaActiva, certifexPanelActivo,
 } from '../../shared/config/soloEnPruebas.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
 
@@ -113,7 +113,7 @@ export async function logout(req, res, next) {
     await authService.logout(refreshToken, userId, ip);
     clearRefreshCookie(res);
 
-    res.json({ success: true, data: { message: 'Sesion cerrada' } });
+    res.json({ success: true, data: { message: 'Sesión cerrada' } });
   } catch (err) {
     next(err);
   }
@@ -162,7 +162,7 @@ export async function changePassword(req, res, next) {
       logger.warn({ err: err.message, userId }, 'change-password: no se pudo anotar en user_activity_log');
     }
 
-    res.json({ success: true, data: { message: 'Contrasena actualizada' } });
+    res.json({ success: true, data: { message: 'Contraseña actualizada' } });
   } catch (err) { next(err); }
 }
 
@@ -260,6 +260,9 @@ export async function me(req, res, next) {
             // Integraciones ni el bloque de Reportes; los botones de llamar tampoco salen,
             // porque /zadarma/estado contesta 404.
             zadarma: zadarmaActiva(),
+            // El panel de Certifex (#892, gemela de CRM#1278): el frontal lo lee de
+            // aquí y no de VITE_CERTIFEX_PANEL (al compilar).
+            certifex_panel: certifexPanelActivo(),
           },
         },
         permissions,
@@ -371,7 +374,7 @@ export async function forgotPassword(req, res, next) {
     res.json({
       success: true,
       data: {
-        message: 'Si ese correo tiene una cuenta activa, le llegara un enlace para poner una contrasena nueva.',
+        message: 'Si ese correo tiene una cuenta activa, le llegará un enlace para poner una contraseña nueva.',
       },
     });
   } catch (err) {

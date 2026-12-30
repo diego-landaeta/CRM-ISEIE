@@ -1,4 +1,5 @@
 import client, { API_BASE_URL, getAccessToken } from '@/shared/api/client';
+import type { ConfirmacionDeDatos } from '@/modules/diploma-confirmacion/components/EstadoDelDiploma';
 
 /** Una consulta que llega desde la web de Certifex (migración 173). */
 export type EstadoConsulta = 'nueva' | 'en_curso' | 'resuelta' | 'spam';
@@ -290,6 +291,8 @@ export interface EdicionSolicitud {
   productoId: number | null;
   /** El programa a imprimir, escrito a mano. */
   programaEditado: ProgramaOficial | null;
+  /** El título del diploma cambiado a mano (#1124). null = el nombre del curso. */
+  tituloEditado?: string | null;
   por: string | null;
   en: string | null;
 }
@@ -318,6 +321,8 @@ export interface CatalogoDelCampus {
   /** Por qué no hay catálogo (el campus no casa con un proyecto del CRM). */
   motivo: string | null;
   formaciones: FormacionCatalogo[];
+  /** Si el título del diploma se puede cambiar antes de emitir: si el Certifex conectado lo imprime (`titulacion` en su /yo, #1124). */
+  tituloAlEmitir?: boolean;
 }
 
 /** «Editar»: null en un campo quita esa edición; sin el campo, no se toca. */
@@ -331,6 +336,8 @@ export interface CambiosSolicitud {
   emailCrm?: string | null;
   productoId?: number | null;
   programa?: ProgramaOficial | null;
+  /** El título que se imprimirá (#1124). null o vacío = el nombre del curso. */
+  titulo?: string | null;
   /**
    * #351: solo para encontrar una matrícula que no es una solicitud (desde Emisiones): su
    * campus y su correo acotan la búsqueda en Certifex. No se guardan.
@@ -353,6 +360,11 @@ export interface FirmaDelAlumno {
 
 /** Una solicitud de diploma: un candidato de Certifex que lo pidió desde Moodle. */
 export interface Solicitud extends Candidato {
+  /**
+   * Solo en Pendientes (#791): la confirmación de datos del diploma, si ya se le pidió al
+   * alumno (en qué está). null = no se le ha pedido o la confirmación está apagada.
+   */
+  confirmacion?: ConfirmacionDeDatos | null;
   /** Solo sin diploma: el programa que se mandará al emitir. */
   programaCrm?: ProgramaDelCrm | null;
   /** Solo sin diploma: lo revisado a mano antes de aprobar. */
@@ -500,7 +512,13 @@ export interface ResultadoAprobarEmitir {
   /** Sin programa del CRM (se usó lo de Moodle): por qué. */
   sinPrograma?: string;
 }
-export interface RespuestaAvisos { correoActivo: boolean; resultados: { nexpediente: string | null; ok: boolean; resultado?: ResultadoAviso; error?: string }[] }
+/**
+ * #1611: con «Enviar» (no con «Reenviar»), Certifex no manda lo que el alumno ya recibió y lo
+ * devuelve con `ok: false` y `omitido`: «ya_enviado» (lo mandó un CRM) o «entregado» (el panel de
+ * Certifex). No es un error.
+ */
+export type OmitidoPorCertifex = 'ya_enviado' | 'entregado';
+export interface RespuestaAvisos { correoActivo: boolean; resultados: { nexpediente: string | null; ok: boolean; resultado?: ResultadoAviso; error?: string; omitido?: OmitidoPorCertifex }[] }
 /** #1201: por qué un diploma no entra en un envío en lote (lo decide el servidor). */
 export type MotivoSinEnviar = 'ya_enviado' | 'entregado' | 'sin_correo' | 'fuera_del_crm' | 'revocado' | 'anulado' | 'en_curso' | 'no_encontrado';
 /**
@@ -541,7 +559,9 @@ export const diplomasApi = {
     client.post('/certifex/diplomas/emitir', { matriculaIds }) as R<{ resultados: ResultadoAprobarEmitir[] }>,
   rechazar: (matriculaIds: number[], motivo: string) =>
     client.post('/certifex/diplomas/rechazar', { matriculaIds, motivo }) as R<{ resultados: ResultadoDecision[] }>,
-  avisos: (nexpedientes: string[]) => client.post('/certifex/diplomas/avisos', { nexpedientes }) as R<RespuestaAvisos>,
+  /** #1611: `reenviar` solo con «Reenviar»; sin él, Certifex no manda lo que ya salió. */
+  avisos: (nexpedientes: string[], { reenviar = false }: { reenviar?: boolean } = {}) =>
+    client.post('/certifex/diplomas/avisos', { nexpedientes, reenviar }) as R<RespuestaAvisos>,
   /** #1201: «Enviar al alumno (n)» desde Emitidos, hasta 10 por llamada. */
   avisosLote: (nexpedientes: string[]) => client.post('/certifex/diplomas/avisos/lote', { nexpedientes }) as R<RespuestaAvisosLote>,
   avisosRechazo: (matriculaIds: number[]) =>
@@ -563,6 +583,9 @@ export const diplomasApi = {
     client.post('/certifex/diplomas/revocar', { nexpediente, motivo }) as R<{ ok: true; nexpediente: string }>,
   corregirNombre: (nexpediente: string, valor: string, motivo: string) =>
     client.post('/certifex/diplomas/corregir', { nexpediente, campo: 'alumno_nombre', valor, motivo }) as R<{ ok: true; nexpediente: string }>,
+  /** El título del diploma ya emitido (Diego, 10/12/2026): mismo número y QR, con motivo. */
+  corregirTitulo: (nexpediente: string, valor: string, motivo: string) =>
+    client.post('/certifex/diplomas/corregir', { nexpediente, campo: 'titulacion', valor, motivo }) as R<{ ok: true; nexpediente: string }>,
   /**
    * Revisar antes de aprobar (solo sin diploma): el nombre va a Certifex; el correo del
    * CRM, la formación y el programa se guardan en el CRM. Devuelve la fila actualizada.

@@ -19,7 +19,7 @@ import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vites
 
 const sendEmail = vi.fn(async () => ({ sent: true, messageId: '<qa-dos-empresas@prueba>' }));
 vi.mock('../src/shared/services/brevo.service.js', () => ({ sendEmail: (...a) => sendEmail(...a) }));
-vi.mock('../src/shared/config/frenoTutores.js', () => ({ NO_ESCRIBIR_A_TUTORES: false }));
+vi.mock('../src/shared/config/frenoTutores.js', () => ({ noEscribirATutores: () => false }));
 
 const { default: pool } = await import('../src/shared/config/db.js');
 const aviso = await import('../src/modules/tutores/avisarTutor.js');

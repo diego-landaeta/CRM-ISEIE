@@ -29,6 +29,14 @@ function classifyError(err, statusCode) {
 }
 
 /**
+ * Fallos de sistema previstos cuyo texto ya es el que hay que decir, a quien sea (#791).
+ * Un 5xx normal sale como «Error del sistema. Pasa esta referencia…» a quien no administra,
+ * y el plugin de Moodle (sin sesión) recibía eso cuando Certifex no contestaba. Estos dicen
+ * qué pasa y no llevan nada técnico; la referencia sigue en `ref` y en el registro.
+ */
+export const MENSAJE_PARA_TODOS = new Set(['CERTIFEX_NO_RESPONDE']);
+
+/**
  * Un `schema.parse(...)` de Zod que no pasa lanza un ZodError, sin `statusCode`:
  * salía como «Error interno del servidor» (500) en vez de decir qué falta. Lo
  * hacían convocatorias, pasos del proceso, mensajes internos y canales, con
@@ -69,7 +77,7 @@ export function errorHandler(errRecibido, req, res, _next) {
       code: err.code || null,
       motivo: err.message,
       userId: req.user?.userId || null,
-    }, 'Peticion rechazada');
+    }, 'Petición rechazada');
   }
 
   // Guardar errores 5xx en status_errors para el panel de soporte
@@ -89,6 +97,8 @@ export function errorHandler(errRecibido, req, res, _next) {
   let displayMessage = message;
   if (errorType === 'validation') {
     displayMessage = message; // ya viene descriptivo de Zod
+  } else if (errorType === 'system' && err.isOperational && MENSAJE_PARA_TODOS.has(err.code)) {
+    displayMessage = message;
   } else if (errorType === 'system') {
     // A quien administra se le dice QUE ha fallado. Es informacion tecnica, pero
     // se la damos a quien puede hacer algo con ella: si no, un fallo de la base

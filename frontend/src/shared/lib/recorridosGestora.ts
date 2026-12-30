@@ -35,7 +35,7 @@ import { FINAL_RECORRIDO as FINAL } from '@/shared/lib/recorridosComun';
  * la cabecera, y el buscador de Clientes filtra por cuotas.
  */
 const EN_ESTE_CRM = {
-  fichaCabecera: 'El nombre, el estado y de qué campus viene. A la derecha, lo que se hace con la ficha entera: link de pago, proforma y, si llevas el equipo, reasignar o compartir.',
+  fichaCabecera: 'El nombre, el estado y de qué campus viene. A la derecha: apuntar una nota, WhatsApp y llamar. En «⋮», crear un link de pago, la proforma, un recordatorio, fusionar un duplicado (si eres admin) y, si llevas el equipo, reasignar o compartir.',
   colaEquipo: 'Si llevas el equipo, mira la cola de una gestora o la de todas juntas.',
   clientesFiltros: 'En «Filtros» buscas por nombre, correo o teléfono y filtras por gestora, programa o cuotas, y eliges el orden. «CSV» descarga los que ves.',
 };
@@ -77,7 +77,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('clientes-lista'),
         titulo: 'La lista',
-        texto: 'Cada cliente con su programa, su gestora, sus cuotas y el próximo vencimiento. Pulsa uno para abrir su ficha. A la derecha: WhatsApp y correo.',
+        texto: 'Cada cliente con su programa, su gestora, sus cuotas y el próximo vencimiento. Pulsa uno para abrir su ficha. Al pasar el ratón por la fila, a la derecha: WhatsApp y correo.',
       },
       {
         titulo: 'Y listo',
@@ -93,12 +93,11 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
     titulo: 'La ficha del prospecto',
     permiso: 'leads.view',
     pantalla: [
-      'modules/leads/components/lead-detail/LeadHeaderCard.tsx',
+      'modules/leads/components/lead-detail/FichaCabecera.tsx',
       'modules/leads/components/lead-detail/LeadInfoCard.tsx',
       'modules/proceso/components/AgendaDelProspecto.tsx',
-      'modules/leads/components/lead-detail/LeadInteractionsCard.tsx',
+      'modules/leads/components/lead-detail/FichaActividad.tsx',
       'modules/leads/pages/LeadDetailPage.tsx',
-      'modules/leads/components/lead-detail/LeadSidebar.tsx',
     ],
     pasos: [
       {
@@ -113,7 +112,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('ficha-datos'),
         titulo: 'Sus datos',
-        texto: 'Contacto, programa de interés y lo demás. «Llamar» y WhatsApp abren la conversación y la dejan apuntada en su historial. «Zadarma» llama desde el ordenador y queda a tu nombre; si llamas desde otra aplicación, apúntalo antes de media hora con «Registrar interacción».',
+        texto: 'Teléfono, correo, país y por dónde llegó; debajo, su venta y sus cuotas. «Llamar» y «WhatsApp» lo dejan apuntado en su historial. «Zadarma» llama desde el ordenador y queda a tu nombre; si llamas desde otra aplicación, apúntalo antes de media hora con «Registrar interacción».',
       },
       {
         donde: anclaje('ficha-proceso'),
@@ -123,17 +122,17 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('ficha-interacciones'),
         titulo: 'Interacciones',
-        texto: 'Las llamadas, los WhatsApp y las notas, de la más nueva a la más antigua. «+ Nueva interacción» apunta otra.',
+        texto: 'Todo lo que ha pasado con esta persona, de lo más nuevo a lo más viejo: llamadas, WhatsApp, notas, cambios y pagos. Las pestañas lo separan; «Nota», arriba, apunta otra.',
       },
       {
         donde: anclaje('ficha-ventas'),
         titulo: 'Historial de compras',
-        texto: 'Sus ventas, con lo cobrado y lo que falta de cada una. Si lo llevas tú, desde aquí se registran y se editan. Justo encima, sus links de pago.',
+        texto: 'En «Pagos», sus ventas con lo cobrado y lo que falta de cada una. Si lo llevas tú, ahí se registran y se editan, y debajo están sus links de pago. En cada venta se dice quién es la vendedora y si viene fijada en la venta o heredada del prospecto.',
       },
       {
         donde: anclaje('ficha-estado'),
         titulo: 'Cambiar estado',
-        texto: 'Elige el estado nuevo y pulsa «Actualizar»; «No interesado» te pide el motivo. Debajo, apuntar una interacción o un recordatorio sin bajar a buscarlo.',
+        texto: 'Pulsa el estado, junto al nombre, y elige el nuevo. «No interesado» te pide el motivo y «Convertido» te lleva a registrar la venta.',
       },
       {
         titulo: 'Y listo',
@@ -148,7 +147,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
     rutas: ['/leads/cola'],
     titulo: 'La cola del día',
     permiso: 'proceso.view',
-    pantalla: ['modules/proceso/pages/ColaDelDiaPage.tsx'],
+    pantalla: ['modules/proceso/pages/ColaDelDiaPage.tsx', 'modules/proceso/components/FiltrosDeCola.tsx'],
     pasos: [
       {
         titulo: 'A quién le toca hoy',
@@ -162,7 +161,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('cola-salud'),
         titulo: 'Cómo va el día',
-        texto: 'La frase dice si el día está bajo control, y la barra, el reparto: rojo lo atrasado, ámbar lo de hoy, azul lo de mañana.',
+        texto: 'Junto al título, cuántos llegan tarde. La barra enseña el reparto: rojo lo atrasado, ámbar lo de hoy, azul lo de mañana.',
       },
       {
         donde: anclaje('cola-tramos'),
@@ -172,12 +171,12 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('cola-filtros'),
         titulo: 'Buscar y filtrar',
-        texto: 'Por nombre, correo o teléfono, por formación, por estado o por las fechas del paso. Busca en toda la cola, no solo en la página que ves.',
+        texto: 'Busca por nombre, correo o teléfono en toda la cola. En «Filtros» están la formación, el estado y las fechas del paso; los que pongas quedan a la vista.',
       },
       {
         donde: anclaje('cola-por-paso'),
         titulo: 'Por paso',
-        texto: 'Cuántos hay de cada paso y cuántos llegan tarde. Pulsa uno para hacer seguidos los del mismo paso, que llevan el mismo mensaje.',
+        texto: 'Cuántos hay de cada paso y cuántos llegan tarde. Elige uno para hacer seguidos los del mismo paso, que llevan el mismo mensaje.',
       },
       {
         donde: anclaje('cola-lista'),

@@ -181,7 +181,7 @@ describe('lo que faltaba de Comercial, en el modelo (#619, tanda G; gemela de CR
     expect(r.pasos.length).toBeLessThanOrEqual(8);
     const codigo = r.pantalla.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('el botón «Recorrido» de la cabecera ofrece el de cada pantalla, y no el de la ficha ni el de Clientes', () => {
@@ -189,8 +189,9 @@ describe('lo que faltaba de Comercial, en el modelo (#619, tanda G; gemela de CR
     expect(recorridosDeLaRuta('/leads/revision-duplicados')).toEqual(['revision-duplicados']);
     expect(recorridosDeLaRuta('/leads/duplicados')).toEqual(['buscar-duplicados']);
     expect(recorridosDeLaRuta('/matriculas')).toEqual(['solicitud-admision']);
-    // Certificaciones y Diplomas son de Certifex: no se les ofrece el del listado.
-    expect(recorridosDeLaRuta('/matriculas/diplomas')).toEqual([]);
+    // Certificaciones y Diplomas son de Certifex: no se les ofrece el del listado. Diplomas
+    // tiene el suyo desde la #954 (revisar el temario antes de emitir).
+    expect(recorridosDeLaRuta('/matriculas/diplomas')).toEqual(['diplomas']);
   });
 
   it('sin crear convocatorias no se explica «Nueva»; sin editar prospectos, no «Fusionar»', () => {

@@ -13,7 +13,7 @@
       vuelve a entregar, es otra entrega y se vuelve a avisar.
     · UN correo por tutora y pasada, con todas sus entregas nuevas y el enlace de cada
       una al calificador de Moodle. Y un aviso en la campana.
-    · Respeta el freno de correos a tutores (NO_ESCRIBIR_A_TUTORES): con él no sale el
+    · Respeta el freno de correos a tutores (noEscribirATutores()): con él no sale el
       correo (se apunta en el registro); la campana sí, como en los plazos de consultas.
     · Solo lee Moodle, pero escribe a las tutoras: apagado en producción mientras Diego
       no lo apruebe (PLUGIN_MOODLE_EN_PRODUCCION, soloEnPruebas.js).
@@ -37,7 +37,7 @@ import { sendEmail } from '../../shared/services/brevo.service.js';
 import {
   correo, parrafo, boton, nota, enlace, esc, seccion,
 } from '../../shared/services/email-plantilla.service.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { pluginMoodleActivo } from '../../shared/config/soloEnPruebas.js';
 import {
   notifyUsers, avisosAbiertos, resolverAvisos, anotarAviso,
@@ -280,7 +280,7 @@ async function avisarATutora(tutora, entregas, { enviar, freno, ahora }) {
  */
 export async function avisarEntregasSinCorregir({
   ahora = new Date(), enviar = sendEmail, tutorIds = null,
-  freno = NO_ESCRIBIR_A_TUTORES, activo = pluginMoodleActivo(), opciones = {}, recogida = null,
+  freno = noEscribirATutores(), activo = pluginMoodleActivo(), opciones = {}, recogida = null,
 } = {}) {
   const r = { apagado: !activo, tutoras: 0, avisadas: 0, correos: 0, frenados: 0, errores: 0, retirados: 0 };
   if (!activo) return r;

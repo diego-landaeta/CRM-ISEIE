@@ -8,20 +8,20 @@ import type { Conector } from '../api/connectors.api';
 export default function ParaQuien({ c }: { c: Pick<Conector, 'alcance' | 'empresa' | 'proyecto'> }) {
   if (c.alcance === 'sistema') {
     return (
-      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary whitespace-nowrap">
+      <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-info-soft text-info-soft-foreground">
         Todo el sistema
       </span>
     );
   }
   if (c.alcance === 'empresa') {
     return (
-      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-info-soft text-info whitespace-nowrap">
+      <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-info-soft text-info">
         Toda {c.empresa || 'la empresa'}
       </span>
     );
   }
   return (
-    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary whitespace-nowrap">
+    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-info-soft text-info-soft-foreground">
       {c.proyecto || 'Un campus'}
     </span>
   );

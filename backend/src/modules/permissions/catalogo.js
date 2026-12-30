@@ -132,7 +132,7 @@ export const SECCIONES = [
           a('forma_avisos', 'Forma de los avisos', 'Ver y reiniciar cómo llegan los avisos de WhatsApp (diagnóstico).', SOPORTE),
           // CRM#1572 (fase 2): la cuenta con la que se conecta la tarea programada de Claude Code.
           // Ningún rol la trae: se da a mano. Sin ella, el MCP sigue siendo de solo lectura.
-          a('evaluar_ia', 'Evaluar los chats con IA', 'Desde Claude conectado por MCP: leer los chats de la lista de seguimiento de WhatsApp de sus campus y guardar en qué punto se quedó cada uno, la objeción pendiente y un mensaje propuesto; y ordenar por prioridad la Cola del día de cada gestora. No envía nada.', NADIE,
+          a('evaluar_ia', 'Evaluar los chats con IA', 'Desde Claude conectado por MCP: leer los chats de la lista de seguimiento de WhatsApp de sus campus y guardar en qué punto se quedó cada uno, la objeción pendiente y un mensaje propuesto. No envía nada.', NADIE,
             { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar'] }),
         ],
       },
@@ -278,6 +278,9 @@ export const SECCIONES = [
           // CRM-ISEIE#767 (gemela de CRM#1113): en Productos › Formaciones, los alumnos de cada formación
           // (activos, terminados y cómo van de pagos). Son ventas y cobros: con el alcance de Ventas (la gestora, lo suyo).
           a('alumnos', 'Ver los alumnos de cada formación', 'Cuántos alumnos activos tiene cada formación, hasta cuándo y cómo van de pagos (una gestora, los suyos).', TODOS, { requiere: ['conversions.view'] }),
+          // CRM-ISEIE#876 (gemela de CRM#1258): en Productos › Formaciones, el aviso de las formaciones con
+          // los módulos fuera de 1…n (guardadas antes de CRM#1215) y «Ordenar 1…n». Solo en sus campus.
+          a('ordenar_modulos', 'Ordenar 1…n los módulos', 'Ver las formaciones de sus campus con el orden de los módulos fuera de sitio y renumerarlas 1…n, sin cambiar qué módulo va antes de cuál.', ADMIN_SOPORTE, { requiere: ['products.edit'] }),
         ],
       },
       {
@@ -314,7 +317,8 @@ export const SECCIONES = [
           // «Avisar al tutor» desde Comisiones (CRM-ISEIE#188, gemela de CRM#165). Como en el 360.
           a('avisar', 'Avisar de comisiones', 'Ver el aviso de comisiones y mandarlo al tutor.', TODOS),
           a('liquidar', 'Liquidar comisiones', 'Pagar o revertir las comisiones de un tutor (mueve dinero).', ADMIN, { requiere: ['tutores.gestionar'] }),
-          a('ajustes', 'Ajustes de comisiones', 'Cambiar los porcentajes y reglas de las comisiones.', ADMIN, { requiere: ['tutores.gestionar'] }),
+          // CRM#1251 / CRM-ISEIE#869: también el remitente de «Avisar al tutor» de cada empresa de sus campus.
+          a('ajustes', 'Ajustes de comisiones', 'Cambiar los porcentajes y reglas de las comisiones, y el buzón de facturación y el nombre con los que sale «Avisar al tutor» en cada empresa de sus campus (con correo de prueba).', ADMIN, { requiere: ['tutores.gestionar'] }),
           a('contrasena', 'Contraseña de un tutor', 'Ponerle contraseña nueva a un tutor de sus campus.', ADMIN, { requiere: ['tutores.gestionar'] }),
           a('cambiar_correo', 'Correo de un tutor', 'Cambiar el correo de un tutor (es el de su factura).', NADIE, { requiere: ['tutores.gestionar'] }),
           // CRM-ISEIE#1018 (gemela de CRM#1426): en su ficha, sus cursos de Moodle con su rol. Solo
@@ -383,6 +387,9 @@ export const SECCIONES = [
           // factura sigue el modo del CRM (en ISEIE, «Por enviar» para administración).
           a('envio_auto', 'Elegir el envío de la factura', '«Enviar factura automáticamente: Sí / No» y «Enviar a este correo» al registrar una venta o crear un link, y cambiarlo en la venta.', ADMIN),
           a('automatica', 'Ver la facturación automática', 'Los formularios de datos fiscales (enviados, contestados y vencidos), las facturas que salieron solas y las que esperan revisión. Una gestora, las de sus alumnos.', [...ADMIN, 'gestor']),
+          // Solo superadmin de serie: encender la emisión automática o quitar la pausa no lo decide
+          // cada empresa. A quien haga falta se le da en su ficha.
+          a('automatica_configurar', 'Configurar la facturación automática', 'Encender/apagar por campus, días de plazo, envío del PDF, revisión de administración y la auditoría (antes solo por el .env, #835).', NADIE),
           a('editar_fechas', 'Cambiar fechas', 'Cambiar la fecha de emisión y de pago, sin tocar importes.', [...ADMIN, 'gestor']),
           a('edit', 'Editar facturas', 'Cambiar cualquier dato de una factura.', [...ADMIN_SOPORTE, 'gestor']),
           a('configurar', 'Configurar la facturación', 'Empresas emisoras, regímenes, plantillas, series y ajustes.', ADMIN_SOPORTE),
@@ -487,6 +494,9 @@ export const SECCIONES = [
           // (GA4 y Search Console). Verla va con `view`; cargarla, probarla y quitarla, solo admin.
           a('google', 'Conectar Google Analytics y Search Console', 'Subir la cuenta de servicio de Google de un campus, elegir su propiedad de GA4 o de Search Console, probarla y quitarla.', ADMIN),
           a('salud', 'Ver la salud de las conexiones', 'Si cada conexión de sus campus funciona (Stripe, Moodle, WooCommerce, Brevo, Meta, webhooks), con su última señal y el motivo si falla; y comprobarlas ahora.', ADMIN),
+          // CRM-ISEIE#868 (gemela de CRM#1244): el freno común a las llamadas a los Moodle, sin
+          // `.env`. Es de todo el CRM (todos los campus a la vez), no de uno: aparte de `edit`.
+          a('moodle_ritmo', 'Cambiar el ritmo de llamadas a los campus', 'Cuántas llamadas a los Moodle salen por segundo y a la vez, cuánto se espera turno, las repeticiones cuando el campus rechaza la conexión y el desfase de las tareas. Vale para todos los campus.', ADMIN),
         ],
       },
     ],
@@ -594,6 +604,11 @@ export const SECCIONES = [
           a('usar', 'Usar el MCP', 'Conectar su Claude al CRM con su URL personal.', ADMIN, { nunca: ['tutor', 'tutor_redactor', 'colaborador'], nuncaPrincipal: ['tutor', 'tutor_redactor', 'colaborador'], soloPrincipal: true }),
           a('administrar', 'Administrar el MCP', 'Dar o quitar el MCP a personas de sus campus y ver qué se ha consultado.', ADMIN),
           a('supervisar', 'Apagar el MCP', 'El interruptor de emergencia y rechazar conexiones ajenas.', NADIE),
+          // CRM-ISEIE#1238 (18/12/2026): cuatro cambios en prospectos desde Claude (formación, paso y próximo
+          // contacto, reasignar, unir duplicados). Ningún rol lo trae: se da a mano. Cada herramienta
+          // exige además el permiso de la pantalla que hace lo mismo.
+          a('escribir_prospectos', 'Cambiar prospectos desde Claude', 'Desde Claude conectado por MCP: poner la formación de interés, mover el paso o el próximo contacto, reasignar y unir duplicados de los prospectos de sus campus, con nota en la ficha. No crea ni borra prospectos.', NADIE,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar', 'leads.edit'] }),
           // Tarea 2059 (28/12/2026): asociar un cobro de Stripe a su alumno. Ningún rol lo trae.
           a('asociar_cobros', 'Asociar cobros desde Claude', 'Desde Claude conectado por MCP: asociar un cobro de Stripe a su alumno y marcar la cuota como pagada, y deshacerlo. No emite facturas, no reembolsa y no crea ventas.', NADIE,
             { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar', 'stripe.edit'] }),
@@ -732,6 +747,15 @@ export const SECCIONES = [
         ],
       },
       {
+        // CRM#1252: el freno de correos a tutores (Diego, 15/09), que solo se
+        // levantaba con CORREOS_A_TUTORES=1 en el .env. Va aparte de
+        // `tareas_programadas.edit` porque levantarlo escribe a los tutores.
+        // De todo el CRM: solo el super admin.
+        clave: 'correos_tutores', nombre: 'Correos a los tutores', acciones: [
+          a('edit', 'Levantar o poner el freno de correos a tutores', 'Quitar el freno para que a los tutores les salgan los correos del CRM (bienvenida, código para cambiar su correo, «Avisar al tutor», avisos de consultas…) o volver a ponerlo. Vale en el siguiente envío, sin reiniciar, y queda en el Registro.', NADIE, { requiere: ['tareas_programadas.view'] }),
+        ],
+      },
+      {
         clave: 'credentials', nombre: 'Claves y variables', acciones: [
           // El admin las ve, de sus campus (CRM#632 / ISEIE#359, Diego 03/11: «el
           // admin debe ver todo de todo»). Guardar sigue siendo de soporte.
@@ -746,6 +770,15 @@ export const SECCIONES = [
           a('numeracion', 'Numeración', 'Ver y cambiar el siguiente número.', ADMIN_SOPORTE),
           a('delete', 'Borrar documentos', 'Quitar un documento.', ADMIN_SOPORTE),
           a('auditar', 'Auditoría de documentos', 'Quién generó y descargó cada documento.', yPM(SOPORTE)),
+        ],
+      },
+      {
+        // Gemela de CRM#1275: lo que antes solo se ponía en el `.env`
+        // (SOPORTE_EMAIL, SUSCRIPCION_AVISO_PARA, EMAIL_LISTA_BLANCA). De
+        // todo el CRM: solo el super admin.
+        clave: 'avisos_sistema', nombre: 'Avisos del sistema', acciones: [
+          a('view', 'Ver los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y de dónde sale cada valor.', NADIE),
+          a('edit', 'Cambiar los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y si sale el resumen semanal de tutores, sin tocar el servidor.', NADIE, { requiere: ['avisos_sistema.view'] }),
         ],
       },
     ],

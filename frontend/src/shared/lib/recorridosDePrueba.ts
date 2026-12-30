@@ -123,7 +123,7 @@ export const RECORRIDOS_DE_PRUEBA: Record<IdRecorridoDePrueba, RecorridoDePrueba
       {
         donde: anclaje('facturacion-pausada'),
         titulo: 'El aviso de pausa',
-        texto: 'Si está pausada, este aviso sale arriba a superadmin y admin: el motivo, desde cuándo y cuántos cobros esperan. Si no lo ves, la facturación va bien.',
+        texto: 'Si está pausada, este aviso sale arriba a superadmin y admin: una sola línea con el motivo y desde cuándo; al desplegarlo, cuántos cobros esperan. Si no lo ves, la facturación va bien.',
       },
       {
         donde: anclaje('facturacion-errores'),
@@ -387,7 +387,7 @@ export const RECORRIDOS_DE_PRUEBA: Record<IdRecorridoDePrueba, RecorridoDePrueba
       },
       {
         titulo: 'A llamar',
-        texto: 'En la ficha del prospecto, junto al teléfono, pulsa «Zadarma»: llama ahí mismo y hablas con el micrófono del ordenador. Para otro número, el teléfono de la cabecera. Al colgar, la llamada se apunta sola en su ficha y cuenta en «Llamadas por Zadarma», en Reportes.',
+        texto: 'En la ficha del prospecto, junto al teléfono, pulsa «Zadarma»: llama ahí mismo y hablas con el micrófono del ordenador. Para otro número, «Teléfono», en el menú lateral. Al colgar, la llamada se apunta sola en su ficha y cuenta en «Llamadas por Zadarma», en Reportes.',
       },
       {
         titulo: 'Y dejarlo limpio',

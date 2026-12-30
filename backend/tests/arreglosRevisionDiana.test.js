@@ -25,7 +25,7 @@ vi.mock('../src/shared/services/brevo.service.js', () => ({
   sendWelcomeUserEmail: vi.fn(async () => ({ sent: true })),
   sendCorreoCambiadoEmail: vi.fn(async () => ({ sent: true })),
 }));
-vi.mock('../src/shared/config/frenoTutores.js', () => ({ NO_ESCRIBIR_A_TUTORES: true }));
+vi.mock('../src/shared/config/frenoTutores.js', () => ({ noEscribirATutores: () => true }));
 
 const { cambiarCorreo } = await import('../src/modules/users/user.service.js');
 const brevo = await import('../src/shared/services/brevo.service.js');

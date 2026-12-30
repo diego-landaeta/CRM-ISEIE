@@ -264,6 +264,8 @@ export interface FichaProspecto {
   proyecto: string | null;
   responsable: string | null;
   producto: string | null;
+  /** El canal por el que llegó (meta_ads, instagram…), o null si no se sabe. */
+  origen?: string | null;
   /**
    * Los datos de su formación, para rellenar plantillas sin salir del chat
    * (#129).
@@ -522,6 +524,8 @@ export interface UsuarioWhatsapp {
    * explicacion, que es lo que la #68 vino a arreglar.
    */
   usa: boolean;
+  /** Ya no trabaja en la empresa (CRM-ISEIE#1008). Solo llega con `conBajas`. */
+  yaNoTrabajaAqui?: boolean;
 }
 
 /**
@@ -532,8 +536,11 @@ export interface UsuarioWhatsapp {
  */
 export const usuariosWhatsapp = (
   ambito: { projectId?: number | null; issuerId?: number | null } = {},
+  // Incluye a quien ya no trabaja aqui (CRM-ISEIE#1008): solo para abrir una
+  // sesion vieja suya, nunca para que aparezca por defecto.
+  conBajas = false,
 ): Promise<ApiResponse<UsuarioWhatsapp[]>> =>
-  client.get(`/whatsapp/usuarios${qs(ambito)}`);
+  client.get(`/whatsapp/usuarios${qs({ ...ambito, conBajas: conBajas ? '1' : undefined })}`);
 
 /** Una etiqueta del WhatsApp de la gestora (#128, #138). */
 export interface EtiquetaWhatsapp {

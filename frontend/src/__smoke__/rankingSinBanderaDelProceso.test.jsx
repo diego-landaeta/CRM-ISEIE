@@ -55,6 +55,13 @@ vi.mock('@/shared/components/dashboard/CifrasDeHoy', () => ({ default: () => nul
 vi.mock('@/modules/proceso/components/PrioridadesEnHoy', () => ({ default: () => null }));
 // «Ver recorrido» de «Hoy» (#611) pide la sesión: aquí solo se mira el ranking.
 vi.mock('@/shared/components/ui/VerRecorrido', () => ({ default: () => null }));
+// «Hoy» del rediseño (CRM-ISEIE#1030, gemela de CRM#1441): la vista de quien lleva
+// equipo, con «Cómo voy» en la columna de la derecha. Sus bloques piden su API.
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
+vi.mock('@/shared/components/dashboard/NecesitaTuAtencion', () => ({ default: () => null }));
+vi.mock('@/shared/components/dashboard/EquipoHoy', () => ({ default: () => null }));
+vi.mock('@/shared/components/dashboard/ColaDeHoy', () => ({ default: () => null }));
+vi.mock('@/shared/components/dashboard/PersonaDeHoy', () => ({ default: () => null }));
 
 import DashboardPage from '@/shared/pages/DashboardPage';
 

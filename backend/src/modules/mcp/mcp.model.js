@@ -3,6 +3,7 @@ import { veTodoElCrm } from '../../shared/utils/ambito.js';
 import { personasDentro } from '../../shared/utils/roles.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
 import { esDeLaGestora } from '../conversions/parteDeGestora.js';
+import { FACTURA_REAL } from '../invoices/clase.sql.js';
 import { registrarCambio } from '../permissions/permissions.model.js';
 import { getReceivable } from '../accounting/accounting.model.js';
 import { RIGE_HOY, formacionesSinTutor } from '../tutores/tutor.model.js';
@@ -586,7 +587,7 @@ function filtrosVentas({ projectIds, responsableId, vendedoraId, facturada, desd
   // ni proformas ni canceladas).
   if (facturada === true || facturada === false) {
     f.cond.push(`${facturada ? '' : 'NOT '}EXISTS (SELECT 1 FROM invoices i
-       WHERE i.tipo <> 'proforma' AND i.estado <> 'cancelada'
+       WHERE ${FACTURA_REAL}
          AND (i.conversion_id = c.id OR i.payment_id IN (SELECT cp2.id FROM conversion_payments cp2 WHERE cp2.conversion_id = c.id)))`);
   }
   if (desde) f.add('c.fecha_conversion >= ?::date', desde);

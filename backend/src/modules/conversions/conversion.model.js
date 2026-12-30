@@ -1,12 +1,13 @@
 import { query, getClient } from '../../shared/config/db.js';
+import { AppError } from '../../shared/utils/AppError.js';
 import { COBRADO_DE, recalcularCobrado } from './cobrado.js';
 import { saldarCuotas, cargosStripeSueltos, notaDeDiferencia } from './saldar-cuotas.js';
 import { activa as matriculaMoodleActiva } from '../matricula-moodle/matricula-moodle.config.js';
-import { AppError } from '../../shared/utils/AppError.js';
 import { condicionDeCompartidas } from './compartidas.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
 import { esDeLaGestora } from './parteDeGestora.js';
 import { CLASE_FACTURA, FACTURA_REAL } from '../invoices/clase.sql.js';
+import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro, negarSiLaVentaNoSeBorra, cobroOcupado } from './cobro-facturado.js';
 import { comoLista } from '../../shared/utils/ambito.js';
 import { VENTA_VENCIDA, SUSCRIPCION_SIN_PLAN } from './venta-vencida.js';
 
@@ -165,7 +166,7 @@ export async function create(data) {
           `INSERT INTO conversion_items
             (conversion_id, product_id, descripcion, cantidad, precio_unitario, subtotal, orden)
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [conversion.id, it.product_id || null, it.descripcion || 'Item sin descripcion',
+          [conversion.id, it.product_id || null, it.descripcion || 'Artículo sin descripción',
            cant, precio, subt, i]
         );
       }
@@ -279,14 +280,17 @@ export async function findById(id) {
             i.tipo AS factura_tipo, i.cliente_nif, i.cliente_direccion, i.cliente_ciudad,
             i.cliente_cp, i.cliente_pais, i.items AS factura_items,
             -- La factura salió sola sin mandarse: «la envía la gestora» (#764, 24/11).
-            i.envio_nota AS factura_envio_nota, i.sent_to_email AS factura_enviada_a
+            i.envio_nota AS factura_envio_nota, i.sent_to_email AS factura_enviada_a,
+            i.anulada_at IS NOT NULL AS factura_anulada,
+            -- Si se puede borrar y por qué no: la misma regla que el borrado (CRM#1228 + #1230).
+            ${COLUMNAS_DEL_BLOQUEO('cp.id')}
        FROM conversion_payments cp
        LEFT JOIN invoices i ON i.payment_id = cp.id AND i.estado <> 'cancelada'
       WHERE cp.conversion_id = $1
       ORDER BY cp.fecha DESC, cp.id DESC`,
     [id]
   );
-  conversion.payments = payments;
+  conversion.payments = payments.map(conBloqueoDelCobro);
 
   // Cuotas (plan de pago fraccionado) con la factura de la cuota ya cobrada.
   const { rows: installments } = await query(
@@ -301,14 +305,15 @@ export async function findById(id) {
             )) AS pagado_por_stripe,
             i.id AS factura_id, i.codigo AS factura_codigo, i.estado AS factura_estado,
             i.tipo AS factura_tipo, i.cliente_nif, i.cliente_direccion, i.cliente_ciudad,
-            i.cliente_cp, i.cliente_pais
+            i.cliente_cp, i.cliente_pais, i.anulada_at IS NOT NULL AS factura_anulada,
+            ${COLUMNAS_DEL_BLOQUEO('ci.payment_id')}
        FROM conversion_installments ci
        LEFT JOIN invoices i ON i.payment_id = ci.payment_id AND i.estado <> 'cancelada'
       WHERE ci.conversion_id = $1
       ORDER BY ci.numero ASC`,
     [id]
   );
-  conversion.installments = installments;
+  conversion.installments = installments.map(conBloqueoDelCobro);
   return conversion;
 }
 
@@ -406,7 +411,7 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
             COUNT(*) FILTER (WHERE EXISTS (
               SELECT 1 FROM invoices i
                WHERE i.conversion_id = c.id
-                 AND i.tipo <> 'proforma' AND i.estado <> 'cancelada'
+                 AND ${FACTURA_REAL}
             )) AS facturadas,
             /*
               «Sin factura» no significa lo mismo en todos los casos: la mayoria
@@ -418,7 +423,7 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
             COUNT(*) FILTER (WHERE
               NOT EXISTS (SELECT 1 FROM invoices i
                            WHERE i.conversion_id = c.id
-                             AND i.tipo <> 'proforma' AND i.estado <> 'cancelada')
+                             AND ${FACTURA_REAL})
               AND c.factura_no_requerida IS NOT TRUE
               AND COALESCE(c.importe_total, 0) > 0
             ) AS pendientes_de_facturar
@@ -1019,9 +1024,10 @@ export async function getPaymentOwnership(paymentId) {
  *
  * Ahora hace lo mismo que `unpay`, que si lo hacia bien, y ademas NO deja
  * borrar un cobro que ya tiene factura emitida: eso no se deshace borrando, se
- * deshace con una rectificativa.
+ * deshace anulándola (CRM#793). Anulada y a cero, el cobro ya se puede borrar
+ * (CRM-ISEIE#858). La regla es la de «Deshacer el pago»: cobro-facturado.js.
  */
-export async function deletePayment(paymentId) {
+export async function deletePayment(paymentId, { userId = null, ip = null } = {}) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
@@ -1035,20 +1041,13 @@ export async function deletePayment(paymentId) {
       return null;
     }
 
-    // Una factura emitida no se borra por detras.
-    const { rows: fact } = await client.query(
-      `SELECT codigo FROM invoices
-        WHERE payment_id = $1 AND tipo <> 'proforma' AND estado <> 'cancelada'
-        LIMIT 1`,
-      [paymentId]
-    );
-    if (fact[0]) {
-      await client.query('ROLLBACK');
-      throw new AppError(
-        `Ese cobro tiene la factura ${fact[0].codigo}. Anulala o emite una rectificativa antes de borrarlo.`,
-        409, 'PAYMENT_HAS_INVOICE'
-      );
-    }
+    // Una factura emitida no se borra por detras, salvo anulada y a cero. La
+    // regla (y su texto) es la misma que en «Deshacer el pago» de una cuota:
+    // `cobro-facturado.js` (CRM-ISEIE#856 + #858). Ahí se bloquea el cobro, se
+    // mira la comisión de la gestora y se deja el rastro.
+    const { comisionPagada } = await antesDeBorrarCobro(client, {
+      paymentId, conversionId: rows[0].conversion_id, accion: 'eliminar_pago', userId, ip,
+    });
 
     // La cuota vuelve a pendiente. Sin esto seguiria diciendo que se cobro.
     await client.query(
@@ -1064,23 +1063,61 @@ export async function deletePayment(paymentId) {
     await recalcularCobrado(client, rows[0].conversion_id);
 
     await client.query('COMMIT');
-    return rows[0];
+    return { ...rows[0], comision_pagada: comisionPagada };
   } catch (err) {
     await client.query('ROLLBACK');
-    throw err;
+    throw cobroOcupado(err) || err;
   } finally {
     client.release();
   }
 }
 
 export async function deleteConversion(id) {
-  // Matrícula en Moodle (#767): la que aún no está hecha se cancela; la fila se
-  // queda (sin venta) para saber qué pasó. Apagado el interruptor, nada.
-  if (matriculaMoodleActiva()) {
-    const { alBorrarLaVenta } = await import('../matricula-moodle/matricula-moodle.service.js');
-    await alBorrarLaVenta(id);
+  // Los cobros se van por cascada y las facturas se quedarían sin cobro ni
+  // venta (SET NULL): la regla va aquí, con la venta y sus cobros bloqueados
+  // para que no entre a la vez una factura o un cobro (CRM-ISEIE#862).
+  //
+  // Moodle y Stripe, DESPUÉS de esa comprobación (revisión de Diego, 28/11):
+  // antes iban delante, y si entre la comprobación previa y esta entraba una
+  // factura, el 409 llegaba con la matrícula y las cuotas ya canceladas y la
+  // venta viva.
+  const client = await getClient();
+  // ¿Se han cancelado ya las cuotas en Stripe? Eso no se deshace: si el borrado
+  // falla después, el 409 tiene que decirlo (revisión de Diego, 01/12).
+  let stripeCancelado = false;
+  try {
+    await client.query('BEGIN');
+    await negarSiLaVentaNoSeBorra(client, id, { bloquear: true });
+    // Matrícula en Moodle (#767): la que aún no está hecha se cancela; la fila
+    // se queda (sin venta) para saber qué pasó. En esta transacción: si algo
+    // falla después, vuelve a estar como estaba. Apagado el interruptor, nada.
+    if (matriculaMoodleActiva()) {
+      const { alBorrarLaVenta } = await import('../matricula-moodle/matricula-moodle.service.js');
+      await alBorrarLaVenta(id, client);
+    }
+    // Cobro automático (309): si Stripe tenía cuotas programadas, se cancelan:
+    // borrada la venta, el CRM ya no sabría de ellas y Stripe las seguiría
+    // cobrando. Es lo último antes del DELETE, porque no tiene vuelta atrás;
+    // si Stripe no deja o no contesta a tiempo, 409 y no se borra nada.
+    const { antesDeBorrarLaVenta } = await import('../links-pago/links-pago.cobro-auto.js');
+    stripeCancelado = await antesDeBorrarLaVenta(id);
+    await client.query(`DELETE FROM conversions WHERE id = $1`, [id]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    // Interbloqueo con otro cambio a la vez (QA de la PR, 30/11): PostgreSQL
+    // aborta una de las dos. No se ha borrado nada; un 409 claro, no un 500.
+    if (err?.code === '40P01') {
+      throw new AppError('Esta venta se estaba cambiando a la vez desde otro sitio y no se ha borrado. Inténtalo de nuevo.'
+        + (stripeCancelado
+          ? ' Ojo: sus cuotas programadas en Stripe ya se han cancelado y el cobro automático no cobrará más; al reintentar se borra sin volver a cancelarlas.'
+          : ''),
+        409, 'VENTA_OCUPADA');
+    }
+    throw err;
+  } finally {
+    client.release();
   }
-  await query(`DELETE FROM conversions WHERE id = $1`, [id]);
 }
 
 // Valores distintos de producto para el desplegable de filtros. Va aparte de

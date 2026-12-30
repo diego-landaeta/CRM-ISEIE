@@ -12,7 +12,9 @@ import {
   empresaDelTutorSchema, campusDelTutorSchema, disponibleSchema,
   avisoTutorQuerySchema, avisarTutorSchema,
   supervisionTutorSchema, supervisionMiCampusSchema,
+  remitenteAvisoSchema, empresaRemitenteSchema,
 } from './tutor.validation.js';
+import { empresasDelAviso, guardarRemitente, probarRemitente } from './avisoTutorRemitente.js';
 import * as campusTutor from './tutor.campus.js';
 import * as campusDeLaTutora from './tutor.micampus.js';
 import { redaccionEnMoodle } from './tutor.redaccion.js';
@@ -21,6 +23,7 @@ import * as correccion from './tutor.correccion.js';
 import * as administracion from './tutor.campusAdministracion.js';
 // Supervisión de tutores (la dirección, 26/11/2026): ver a los tutores de sus campus, sin tocar nada.
 import * as supervision from './tutor.supervision.js';
+import { vistaPrevia as vistaPreviaDelResumen } from './tutor.supervisionResumen.js';
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { avisarDisponibilidad } from '../consultas/consultas.plugin.js';
@@ -28,10 +31,10 @@ import {
   misCampus, exigirTutorDeMisCampus, exigirFormacionMia, exigirProyectoMio, exigirColaboracionMia,
   exigirComisionesMias, recortarProyectos,
 } from './tutor.acceso.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../../shared/config/frenoTutores.js';
 // Se usaba en Comisiones y en Pagos sin formación sin importarla: las dos daban
 // 500 «proyectosDelAmbito is not defined» (Manuel, 02/10). En MultiCRM sí estaba.
 import { proyectosDelAmbito, veTodoElCrm, campusDeLaPersona } from '../../shared/utils/ambito.js';
+import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
 // El tutor redactor (CRM#708) ve lo suyo como un tutor.
 import { ROLES_DE_TUTOR } from '../../shared/utils/roles.js';
@@ -64,6 +67,13 @@ async function exigirGestion(req) {
 // Las guardas de «solo lo de tus campus» (#245) viven en `tutor.acceso.js`: la ficha de un
 // tutor, una formación, una colaboración, unas comisiones. `exigirGestion` dice QUIÉN gestiona;
 // ellas dicen DE QUÉ CAMPUS.
+
+// Una fecha de la base, como «AAAA-MM-DD». Llegan como texto, pero un `Date`
+// no puede acabar comparado como «Thu Oct 01…».
+function diaDe(v) {
+  if (!v) return null;
+  return v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);
+}
 
 function valida(schema, datos) {
   const r = schema.safeParse(datos);
@@ -121,7 +131,7 @@ export async function alta(req, res, next) {
     // Con el freno de correos a tutores puesto, el alta SIN contraseña dejaria
     // a la persona sin forma de entrar: no le llega ningun correo para ponerla.
     // Diego, 01/10: «esa opción para tutores no debe de mandarse ni hacerse».
-    if (NO_ESCRIBIR_A_TUTORES && !d.password) {
+    if (noEscribirATutores() && !d.password) {
       throw new AppError('Ponle una contraseña: a los tutores no se les manda ningún correo.', 400, 'CONTRASENA_OBLIGATORIA');
     }
 
@@ -268,7 +278,7 @@ export async function crearColaboracion(req, res, next) {
     if (choques.length) {
       const c = choques[0];
       throw new AppError(
-        `Ya hay una colaboracion suya en esa formacion del ${String(c.vigente_desde).slice(0, 10)}`
+        `Ya hay una colaboración suya en esa formación del ${String(c.vigente_desde).slice(0, 10)}`
         + `${c.vigente_hasta ? ' al ' + String(c.vigente_hasta).slice(0, 10) : ' en adelante'}.`
         + ' Ciérrala antes de abrir otra.',
         409, 'SOLAPE'
@@ -290,6 +300,21 @@ export async function editarColaboracion(req, res, next) {
 
     const actual = await exigirColaboracionMia(req, id);
 
+    // «Hasta» anterior a «Desde». Al crear lo para el esquema; aquí no puede,
+    // porque suele llegar una sola fecha y la otra es la guardada. Sin esto la
+    // actualización llegaba a la base, saltaba la restricción de la tabla
+    // (migración 124) y la gestora recibía un 500 con el texto de PostgreSQL.
+    if (d.desde || d.hasta !== undefined) {
+      const desde = d.desde || diaDe(actual.vigente_desde);
+      const hasta = d.hasta !== undefined ? d.hasta : diaDe(actual.vigente_hasta);
+      if (hasta && desde && hasta < desde) {
+        throw new AppError(
+          '«Hasta» no puede ser anterior a «Desde». Déjalo en blanco si sigue en adelante.',
+          400, 'FECHAS_AL_REVES',
+        );
+      }
+    }
+
     // Si se mueven las fechas, hay que volver a comprobar el solape con las
     // demas de ese tutor en esa formacion —excluyendo esta, que si no choca
     // consigo misma—.
@@ -302,7 +327,7 @@ export async function editarColaboracion(req, res, next) {
           : (actual.vigente_hasta && String(actual.vigente_hasta).slice(0, 10)),
         excluirId: id,
       });
-      if (choques.length) throw new AppError('Esas fechas se solapan con otra colaboracion suya', 409, 'SOLAPE');
+      if (choques.length) throw new AppError('Esas fechas se solapan con otra colaboración suya', 409, 'SOLAPE');
     }
 
     res.json({ success: true, data: await model.actualizarColaboracion(id, d) });
@@ -324,7 +349,7 @@ export async function cambiarCobraDesde(req, res, next) {
   try {
     await exigirGestion(req);
     const id = parseInt(req.params.id);
-    if (!Number.isInteger(id)) throw new AppError('Tutor no valido', 400, 'VALIDATION_ERROR');
+    if (!Number.isInteger(id)) throw new AppError('Tutor no válido', 400, 'VALIDATION_ERROR');
     await exigirTutorDeMisCampus(req, id);
     const d = valida(cobraDesdeSchema, req.body);
     res.json({ success: true, data: await model.cambiarCobraDesde(id, d.desde) });
@@ -350,7 +375,7 @@ export async function ajustes(req, res, next) {
     // `correos_a_tutores`: si el CRM les escribe. Con el freno puesto, la
     // pantalla no ofrece nada que dependa de un correo (alta sin contraseña,
     // «mandarle el enlace») ni dice que se le vaya a mandar.
-    res.json({ success: true, data: { ...(await model.ajustes()), correos_a_tutores: !NO_ESCRIBIR_A_TUTORES } });
+    res.json({ success: true, data: { ...(await model.ajustes()), correos_a_tutores: !noEscribirATutores() } });
   } catch (err) { next(err); }
 }
 
@@ -363,6 +388,39 @@ export async function guardarAjustes(req, res, next) {
     }
     const d = valida(ajustesSchema, req.body);
     res.json({ success: true, data: await model.guardarAjustes({ ...d, updatedBy: req.user.userId }) });
+  } catch (err) { next(err); }
+}
+
+// ── El remitente del aviso al tutor, por empresa (CRM#1251 / CRM-ISEIE#869) ─────────────────
+//
+// Norma del 27/11: el buzón de facturación y el nombre del remitente se ponen
+// en la pantalla, no en AVISO_TUTOR_FROM / AVISO_TUTOR_FROM_NAME del `.env`
+// (que quedan de respaldo). Verlo, con gestionar colaboraciones; cambiarlo y
+// probarlo, con `tutores.ajustes`. Siempre de las empresas de sus campus.
+
+// GET /api/tutores/ajustes/remitentes
+export async function remitentesDelAviso(req, res, next) {
+  try {
+    await exigirGestion(req);
+    res.json({ success: true, data: await empresasDelAviso(req) });
+  } catch (err) { next(err); }
+}
+
+// PUT /api/tutores/ajustes/remitentes/:issuerId — { email, nombre }; los dos vacíos = quitarlo.
+export async function guardarRemitenteDelAviso(req, res, next) {
+  try {
+    const { issuerId } = valida(empresaRemitenteSchema, req.params);
+    const d = valida(remitenteAvisoSchema, req.body || {});
+    res.json({ success: true, data: await guardarRemitente(req, issuerId, d) });
+  } catch (err) { next(err); }
+}
+
+// POST /api/tutores/ajustes/remitentes/:issuerId/probar — a quien pulsa; { email, nombre } sin guardar, opcionales.
+export async function probarRemitenteDelAviso(req, res, next) {
+  try {
+    const { issuerId } = valida(empresaRemitenteSchema, req.params);
+    const d = valida(remitenteAvisoSchema, req.body || {});
+    res.json({ success: true, data: await probarRemitente(req, issuerId, d) });
   } catch (err) { next(err); }
 }
 
@@ -479,7 +537,7 @@ export async function cambiarEstadoComision(req, res, next) {
     const c = await model.cambiarEstadoComision(parseInt(req.params.id), estado);
     if (!c) {
       throw new AppError(
-        'Ese estado no vale aqui, o la comision ya esta pagada o revertida',
+        'Ese estado no vale aquí, o la comisión ya está pagada o revertida',
         409, 'ESTADO_NO_PERMITIDO'
       );
     }
@@ -586,7 +644,7 @@ export async function marcarBusqueda(req, res, next) {
   try {
     await exigirGestion(req);
     const productId = parseInt(req.params.productId, 10);
-    if (!Number.isInteger(productId)) throw new AppError('Formacion no valida', 400, 'VALIDATION_ERROR');
+    if (!Number.isInteger(productId)) throw new AppError('Formación no válida', 400, 'VALIDATION_ERROR');
     await exigirFormacionMia(req, productId);
     const d = valida(busquedaDeTutorSchema, req.body || {});
     const b = await model.marcarBusquedaDeTutor({
@@ -597,7 +655,7 @@ export async function marcarBusqueda(req, res, next) {
       nota: d.nota || null,
       userId: req.user.userId,
     });
-    if (!b) throw new AppError('Esa formacion no existe', 404, 'NOT_FOUND');
+    if (!b) throw new AppError('Esa formación no existe', 404, 'NOT_FOUND');
     res.json({ success: true, data: b });
   } catch (err) { next(err); }
 }
@@ -833,6 +891,9 @@ export function avisosDeLaComprobacion(resultados, campus) {
       avisos.push(`${nombre(r.project_id)}: su correo no es usuario del campus. Queda pendiente de matrícula y no recibirá consultas de ese campus hasta que lo den de alta allí.`);
     } else if (r.estado === 'baja') {
       avisos.push(`${nombre(r.project_id)}: está de baja en el campus. No recibirá consultas de ese campus.`);
+    } else if (r.sin_cursos) {
+      // #1394: la cuenta existe, pero no da clase en ningún curso.
+      avisos.push(`${nombre(r.project_id)}: sin cursos. ${campusTutor.AVISO_SIN_CURSOS}`);
     }
   }
   return avisos;
@@ -966,7 +1027,8 @@ export async function asignarCampus(req, res, next) {
 export async function comprobarCampus(req, res, next) {
   try {
     const id = await exigirTutorGestionable(req);
-    const { resultados, campus } = await campusTutor.comprobarTutor(id);
+    // Al pulsar el botón, también sus cursos, aunque se hayan contado hace poco (#1394).
+    const { resultados, campus } = await campusTutor.comprobarTutor(id, { recontar: true });
     res.json({ success: true, data: await panelDelTutor(req, id, avisosDeLaComprobacion(resultados, campus)) });
   } catch (err) { next(err); }
 }
@@ -1045,6 +1107,13 @@ export async function miRedaccionMoodle(req, res, next) {
 export async function supervisionLista(req, res, next) {
   try {
     res.json({ success: true, data: await supervision.lista(req) });
+  } catch (err) { next(err); }
+}
+
+// GET /api/tutores/supervision/resumen-semanal — la vista previa del correo de los lunes (#877).
+export async function supervisionResumenSemanal(req, res, next) {
+  try {
+    res.json({ success: true, data: await vistaPreviaDelResumen(req) });
   } catch (err) { next(err); }
 }
 

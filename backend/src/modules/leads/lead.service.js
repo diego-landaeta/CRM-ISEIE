@@ -9,7 +9,9 @@ import * as leadProducts from './lead-products.service.js';
 import { CANAL_META_WHATSAPP, afinarWhatsappDeMeta, deducirCanal, clicsDelOrigen, utmsDeLaDireccion, navegadorDelAlta, limpiarFbp } from './canal.js';
 import { resolverPrograma } from './programa.js';
 // La campaña, el conjunto y el anuncio de Meta de cada prospecto (puerta 8, #487; gemela de CRM#806).
-import { resolverOrigenMeta, formacionDeLaPublicidad, guardarOrigenMeta } from './origen-meta.js';
+import { resolverOrigenMeta, guardarOrigenMeta } from './origen-meta.js';
+// La formación de quien entra sin ella (#1241, gemela de CRM#1625).
+import { deducirFormacion } from './formacion-deducida.js';
 import { planificarPasosDeLead, ajustarPaso } from '../proceso/proceso.model.js';
 import { cruzarConPulsacion } from '../widget/widget.pulsaciones.js';
 import { avisarGestoraDelLeadNuevo } from './aviso-gestora.js';
@@ -57,7 +59,7 @@ const utmsDeLaUrl = (url) => utmsDeLaDireccion(url);
 export async function processWebhook(slug, apiKey, leadData) {
   const project = await leadModel.findProjectBySlug(slug);
   if (!project) throw new AppError('Proyecto no encontrado', 404, 'PROJECT_NOT_FOUND');
-  if (project.webhook_api_key !== apiKey) throw new AppError('API key invalida', 401, 'INVALID_API_KEY');
+  if (project.webhook_api_key !== apiKey) throw new AppError('API key no válida', 401, 'INVALID_API_KEY');
   return _createLeadCore(project, leadData);
 }
 
@@ -128,14 +130,24 @@ async function _createLeadCore(project, leadData) {
   // migración 355), primero se busca en SU catálogo: `programa.js`.
   const programa = await resolverPrograma(project.id, leadData);
   let productoInteresId = programa?.id || null;
-  // Y si no vino ninguna, la de su publicidad de Meta: la única del conjunto o de
-  // la campaña (puerta 8). Un formulario instantáneo no trae página de la que
-  // sacarla, pero su conjunto sí suele tener su formación.
-  if (!productoInteresId && origenMeta) {
+  // Y si no vino ninguna, se deduce (#1241, gemela de CRM#1625): la asociada a su
+  // publicidad de Meta (puerta 8), el nombre de su conjunto, la ficha por la que
+  // entró o su primer WhatsApp (`formacion-deducida.js`). Aquí y no solo en el alta
+  // porque hace falta ya para saber si es reincidente. `null` = se miró y no hay.
+  let formacionDeducida;
+  if (!productoInteresId) {
     try {
-      productoInteresId = await formacionDeLaPublicidad(project.id, origenMeta);
+      formacionDeducida = await deducirFormacion(project.id, {
+        origenMeta,
+        landingUrl: leadData.landing_url || null,
+        utms: leadData,
+        customFields: leadData.custom_fields || null,
+        notas: leadData.notas || leadData.message || null,
+        telefono: leadData.telefono || null,
+      });
+      if (formacionDeducida) productoInteresId = formacionDeducida.productId;
     } catch (err) {
-      logger.warn({ err: err.message, projectId: project.id }, 'origen de Meta: no se pudo sacar la formación');
+      logger.warn({ err: err.message, projectId: project.id }, 'formación deducida: no se pudo mirar');
     }
   }
 
@@ -258,6 +270,8 @@ async function _createLeadCore(project, leadData) {
     skipRoundRobin: skipAssign,
     idempotencyKey: leadData.idempotency_key || null,
     customFields: leadData.custom_fields || null,
+    // Ya deducida arriba (o `null`: se miró y no hay): el alta no la repite.
+    formacionDeducida: formacionDeducida ?? null,
     utms: {
       utm_source: leadData.utm_source || null,
       utm_medium: leadData.utm_medium || null,
@@ -377,7 +391,7 @@ async function _createLeadCore(project, leadData) {
 export async function softDelete(leadId, { reason, motivo, userId }) {
   const validReasons = ['spam', 'test', 'duplicado_manual', 'otro'];
   if (!validReasons.includes(reason)) {
-    throw new AppError('reason invalido (spam, test, duplicado_manual, otro)', 400, 'INVALID_REASON');
+    throw new AppError('reason no válido (spam, test, duplicado_manual, otro)', 400, 'INVALID_REASON');
   }
   // Lookup datos antes del delete para incluirlos en la notif (deleted_at filtra después).
   const leadRow = await leadModel.findByIdLight(leadId);
@@ -673,8 +687,8 @@ export async function reassign(leadId, newResponsableId, userId) {
   // bandeja de alguien que no atiende prospectos no lo llama nadie.
   const { rows: destino } = await query(
     `SELECT nombre, role, COALESCE(gestor_colaboraciones, false) AS colaboraciones
-       FROM users WHERE id = $1 AND active = true`, [newResponsableId]);
-  if (!destino.length) throw new AppError('Esa persona no existe o está desactivada', 400, 'DESTINO_INVALIDO');
+       FROM users WHERE id = $1 AND active = true AND NOT ya_no_trabaja_aqui`, [newResponsableId]);
+  if (!destino.length) throw new AppError('Esa persona no existe, está desactivada o ya no trabaja aquí', 400, 'DESTINO_INVALIDO');
   const quien = destino[0];
   // El tutor redactor (CRM#708) tampoco lleva prospectos.
   if (ROLES_DE_TUTOR.includes(quien.role)) {

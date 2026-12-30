@@ -5,6 +5,7 @@ import { query } from '../config/db.js';
 import { yaSeEnvio, registrar } from './email-log.service.js';
 import { dejaPasar, porQueSeParo } from './email-freno.service.js';
 import { marcaDeLaPersona as marcaDeLaPersonaComun, remitenteDe } from './marca.service.js';
+import { textoAviso } from '../../modules/avisos-sistema/avisos.config.js';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3';
 const FROM_EMAIL = process.env.BREVO_FROM_EMAIL || 'no-reply@crm-test.local';
@@ -272,7 +273,7 @@ export async function sendWelcomeUserEmail({ nombre, email, setPasswordToken, ba
  * Aviso a la dirección VIEJA de que el correo con el que se entra al CRM ha
  * cambiado (#246). Si no lo pidió la persona, es como se entera; y si sí, sabe
  * con cuál entrar a partir de ahora. Los tutores no lo reciben mientras siga el
- * freno (`NO_ESCRIBIR_A_TUTORES`): eso lo decide quien llama.
+ * freno (`noEscribirATutores()`): eso lo decide quien llama.
  */
 /*
   LOS CORREOS DEL MCP DE CLAUDE Y EL DEL CAMBIO DE CORREO, CON LA PLANTILLA COMÚN
@@ -563,7 +564,7 @@ export async function sendMcpAlertasEmail({ para, alertas, enlace }) {
  * ningun sitio.
  */
 export async function sendTicketNuevoEmail({ ticket, autor }) {
-  const destino = String(process.env.SOPORTE_EMAIL || '').trim();
+  const destino = textoAviso('SOPORTE_EMAIL').trim();
   if (!destino) return { sent: false, reason: 'SIN_SOPORTE_EMAIL' };
 
   const base = (process.env.CRM_BASE_URL || 'http://localhost:5173/crm').replace(/\/+$/, '');
@@ -593,7 +594,7 @@ export async function sendTicketNuevoEmail({ ticket, autor }) {
       </p>
       ${campo('Que pasa', ticket.description)}
       ${campo('Pasos para reproducirlo', ticket.steps)}
-      ${campo('Que deberia pasar', ticket.expected)}
+      ${campo('Qué debería pasar', ticket.expected)}
       ${campo('Que pasa en su lugar', ticket.actual)}
       ${campo('Por que importa', ticket.whyItMatters)}
       ${ticket.url ? `<p style="margin:10px 0; font-size:13px;"><strong>Donde</strong><br><code style="background:#f3f4f6; padding:3px 6px; border-radius:4px; word-break:break-all;">${e(ticket.url)}</code></p>` : ''}

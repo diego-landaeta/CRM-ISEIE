@@ -62,7 +62,7 @@ async function tarjetaMoodle() {
   render(<IntegrationsPage />);
   const titulo = await screen.findByText('Campus (Moodle)');
   await waitFor(() => expect(api.get).toHaveBeenCalledWith('/integrations/moodle?projectId=3'));
-  return titulo.closest('.rounded-lg');
+  return titulo.closest('[data-testid="integracion-moodle"]');
 }
 
 describe('#871 · «Sin conexión: el token no vale»', () => {
@@ -127,7 +127,7 @@ describe('#871 · «Sin conexión: el token no vale»', () => {
     await waitFor(() => expect(within(tarjeta).queryByTestId('token-rechazado')).toBeNull());
     // Y lo escrito no se queda pintado.
     expect(document.body.textContent).not.toContain(TOKEN);
-  });
+  });
 
   it('al guardar y al probar, «Tus conexiones» se vuelve a leer sin recargar la página', async () => {
     const lecturas = () => api.get.mock.calls.filter(([u]) => String(u).startsWith('/integrations/conexiones')).length;
@@ -154,7 +154,7 @@ describe('#871 · el enlace del aviso lleva a Integraciones › Moodle', () => {
     try {
       await tarjetaMoodle();
       const envoltorio = await screen.findByTestId('integracion-moodle');
-      expect(envoltorio.className).toContain('ring-2');
+      expect(envoltorio.className).toContain('before:bg-primary');
       await waitFor(() => expect(scroll).toHaveBeenCalledWith('integracion-moodle', expect.anything()));
       // Y dentro, el aviso con el paso a paso: se llega y se sabe qué hacer.
       expect(within(envoltorio).getByTestId('token-rechazado')).toBeTruthy();

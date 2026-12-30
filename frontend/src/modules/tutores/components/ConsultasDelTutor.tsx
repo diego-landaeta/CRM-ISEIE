@@ -10,6 +10,7 @@ import {
   campusTutorApi, type CampusDelTutor, type CuentaMoodle, type EstadoMatricula, type PanelCampusTutor,
 } from '../api/campusTutor.api';
 import { ADMIN_PERMITIDA, AVISO_EXCEPCION_ADMIN, SOLO_DESDE_MOODLE } from '../lib/adminDelSitio';
+import { AVISO_SIN_CURSOS, textoDeCursos } from '../lib/cursosDelCampus';
 import { consultasApi, type TokenDelTutor } from '@/modules/consultas/api/consultas.api';
 
 /*
@@ -18,7 +19,8 @@ import { consultasApi, type TokenDelTutor } from '@/modules/consultas/api/consul
     · en qué campus atiende las consultas: los suyos y los de sus empresas
       enteras (una empresa cubre también los campus que se creen después);
     · si está dado de alta en el campus (Moodle) de cada uno: activa, pendiente
-      de matrícula o baja. Sin matrícula activa no recibe consultas de ese campus;
+      de matrícula o baja. Sin matrícula activa no recibe consultas de ese campus.
+      Con la cuenta activa, en cuántos cursos da clase, y «Sin cursos» si en ninguno (#1394);
     · «No disponible» (vacaciones o baja): sus consultas irán a otro tutor.
 
   Va en su propio componente para no tocar la ficha más que para montarlo.
@@ -37,8 +39,20 @@ function Matricula({ c }: { c: CampusDelTutor }) {
     baja: { texto: 'Baja en el campus', clase: 'bg-destructive-soft text-destructive-soft-foreground' },
   };
   if (!c.estado) return <span className="text-xs text-muted-foreground">Sin comprobar</span>;
-  const e = estado[c.estado];
-  return <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold ${e.clase}`}>{e.texto}</span>;
+  // #1394: la cuenta está, pero no da clase en ningún curso. No es «Matriculado».
+  const e = c.sin_cursos
+    ? { texto: 'Sin cursos', clase: 'bg-warning-soft text-warning-soft-foreground' }
+    : estado[c.estado];
+  const cursos = c.estado === 'activa' ? textoDeCursos(c) : null;
+  return (
+    <>
+      <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold ${e.clase}`}>{e.texto}</span>
+      {cursos && <span className="mt-1 block text-xs text-muted-foreground" data-testid={`cursos-${c.project_id}`}>{cursos}</span>}
+      {c.sin_cursos && (
+        <span className="mt-1 block text-xs text-warning-soft-foreground" data-testid={`sin-cursos-${c.project_id}`}>{AVISO_SIN_CURSOS}</span>
+      )}
+    </>
+  );
 }
 
 /** `data-recorrido`: lo señala el recorrido de Tutores (#619, tanda F). */
@@ -150,7 +164,7 @@ export default function ConsultasDelTutor({ tutorId, puedeGestionar, ...resto }:
     <section {...resto} className="mt-6 border-t border-border pt-4 space-y-4" aria-labelledby={`consultas-tutor-${tutorId}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id={`consultas-tutor-${tutorId}`} className="font-bold text-sm">Consultas de alumnos</h3>
+          <h3 id={`consultas-tutor-${tutorId}`} className="font-semibold text-sm">Consultas de alumnos</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             En qué campus atiende las consultas y si está dado de alta en el campus de cada uno.
             Sin matrícula en el campus no recibe consultas de ese campus.
@@ -213,7 +227,7 @@ export default function ConsultasDelTutor({ tutorId, puedeGestionar, ...resto }:
         // Una lista y no una tabla: en el móvil cada campus va en su bloque, sin
         // columnas que se salgan por la derecha.
         <div>
-          <div aria-hidden="true" className="hidden sm:grid grid-cols-[1.4fr_1fr_1.3fr_1fr] gap-3 border-b border-border py-2 text-[11px] uppercase tracking-wide font-semibold text-muted-foreground">
+          <div aria-hidden="true" className="hidden sm:grid grid-cols-[1.4fr_1fr_1.3fr_1fr] gap-3 border-b border-border py-2 text-xs font-semibold text-muted-foreground">
             <span>Campus</span><span>Por</span><span>Matrícula en el campus</span><span>Comprobado</span>
           </div>
           <ul className="divide-y divide-border" aria-label="Campus en los que atiende consultas">

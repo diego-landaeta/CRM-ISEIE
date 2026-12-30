@@ -209,6 +209,16 @@ export function zadarmaActiva(env = process.env) {
 }
 
 /**
+ * El panel de Certifex (Matrículas → Certificaciones y Diplomas, #892, gemela
+ * de CRM#1278): sin aprobar, esas pantallas no aparecen. Es el espejo de
+ * VITE_CERTIFEX_PANEL del frontal, que hasta ahora decidía esto solo, al
+ * compilar. Se aprueba con CERTIFEX_PANEL=1.
+ */
+export function certifexPanelActivo(env = process.env) {
+  return enPruebasOAprobado('CERTIFEX_PANEL', env);
+}
+
+/**
  * Cada `*_EN_PRODUCCION` con la función que dice si está encendido. Las tareas
  * programadas de un módulo lo miran en cada vuelta (`vigilar(..., { modulo })`)
  * y las rutas, en cada petición (`soloConModulo`). CRM#1276.

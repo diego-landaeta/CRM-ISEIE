@@ -39,7 +39,7 @@ import { sendEmail } from '../../shared/services/brevo.service.js';
 import {
   correo, parrafo, boton, nota, enlace, esc,
 } from '../../shared/services/email-plantilla.service.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import {
   conversacionesDe, mensajesDeConversacion, usuarioPorId, enviarMensaje, enviarComoTutor, matriculadosDe, cursosDe, MoodleError, esRolDeTutora,
 } from '../../shared/services/moodle.client.js';
@@ -411,7 +411,7 @@ export async function avisarAlTutor(consulta, texto, { nueva = true } = {}) {
   const asunto = nueva
     ? `[${d.campus}] Consulta nueva de ${consulta.alumno_nombre || 'un alumno'}`
     : `[${d.campus}] ${consulta.alumno_nombre || 'El alumno'} ha vuelto a escribir`;
-  if (NO_ESCRIBIR_A_TUTORES) {
+  if (noEscribirATutores()) {
     logger.info({ consultaId: consulta.id, tutorId: consulta.tutor_id, asunto }, 'consultas: aviso al tutor sin enviar (freno de correos a tutores)');
     return { sent: false, frenado: true };
   }

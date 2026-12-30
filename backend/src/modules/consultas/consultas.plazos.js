@@ -34,7 +34,7 @@
   «Una vez por espera»: si el alumno vuelve a escribir, la espera empieza de
   nuevo (`espera_desde`) y se vuelve a avisar.
 
-  Los correos al tutor respetan el freno (NO_ESCRIBIR_A_TUTORES, Diego 15/09):
+  Los correos al tutor respetan el freno (noEscribirATutores(), Diego 15/09):
   con él puesto no sale ninguno (se apunta en el registro). La campana no es un
   correo: esa sí llega.
 */
@@ -45,7 +45,7 @@ import { sendEmail } from '../../shared/services/brevo.service.js';
 import {
   correo, parrafo, boton, nota, enlace, esc,
 } from '../../shared/services/email-plantilla.service.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { notifyUsers } from '../notifications/notifications.service.js';
 import { AVISO_CONSULTA_FUERA_DE_PLAZO } from './consultas.avisosCorreo.js';
 import { PLAZO_HORAS } from './consultas.model.js';
@@ -163,7 +163,7 @@ async function recordarAlTutor(g, enviar, ahora) {
     destinatarios: [g.tutor_id], texto: textoCerca(g.consultas, g.campus, PLAZO_HORAS), hayNuevas: g.nuevas.length > 0, ahora,
   });
   let correoEnviado = false;
-  if (NO_ESCRIBIR_A_TUTORES) {
+  if (noEscribirATutores()) {
     logger.info({ tutorId: g.tutor_id, consultas: n }, 'consultas: recordatorio de plazo sin enviar por correo (freno de correos a tutores)');
   } else if (g.tutor_email && g.nuevas.length) {
     const { htmlContent, textContent } = correo({
@@ -405,7 +405,7 @@ export async function recordarCargas({ ahora = new Date(), enviar = sendEmail, t
       // El de la semana pasada, si no lo atendió, lo sustituye este: uno solo en la campana.
       await retirarAvisosDeCarga(Number(t.id), 'sustituido', ahora, { menos: Number(nuevo.id) });
     }
-    if (NO_ESCRIBIR_A_TUTORES) {
+    if (noEscribirATutores()) {
       r.frenados += 1;
       logger.info({ tutorId: t.id }, 'consultas: recordatorio de carga sin enviar por correo (freno de correos a tutores)');
     } else if (t.email) {

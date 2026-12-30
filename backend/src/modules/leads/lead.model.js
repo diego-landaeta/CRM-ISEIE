@@ -7,6 +7,7 @@ import { recolocarPasos } from '../../shared/utils/recolocarPasos.js';
 import { logger } from '../../shared/utils/logger.js';
 import { esRolDeGestora } from '../../shared/utils/roles.js';
 import { paisDeEntrada, sqlPaisDelLead, paisDelFormulario } from './pais.js';
+import { deducirFormacion, notaDeLaFormacion } from './formacion-deducida.js';
 import { gestoresDelReparto } from './reparto.js';
 import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
 import { SUSPENDIDO_EN_MOODLE, suspensionesListas } from './suspensiones-moodle.js';
@@ -235,7 +236,7 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
       const ll = await c.query(`SELECT id, project_id, deleted_at, nombre FROM leads WHERE id = $1`, [id]);
       if (!ll.rows[0]) throw new Error(`Lead #${id} no encontrado`);
       if (ll.rows[0].project_id !== lw.rows[0].project_id) throw new Error(`El lead #${id} es de otro proyecto`);
-      if (ll.rows[0].deleted_at) throw new Error(`El lead #${id} ya esta eliminado`);
+      if (ll.rows[0].deleted_at) throw new Error(`El lead #${id} ya está eliminado`);
       fichas[id] = ll.rows[0];
     }
 
@@ -494,7 +495,27 @@ export async function deleteProductAlias(aliasId, projectId) {
 // Si forcedResponsableId viene, valida que el user tenga acceso al proyecto
 // y está disponible; si todo OK, salta el round-robin y le asigna directo.
 // Si no viene, ejecuta round-robin tradicional.
-export async function createLeadWithRoundRobin({ projectId, nombre, email, telefono, whatsappUsuario = null, productoInteresId, notas, landingUrl, duplicadoDe, reincidente = false, esPropuesto = false, propuestoDe = null, utms, customFields, forcedResponsableId = null, skipRoundRobin = false, advanceRoundRobinAnyway = false, idempotencyKey = null, preferirGestoraDelDuplicado = false }) {
+export async function createLeadWithRoundRobin({ projectId, nombre, email, telefono, whatsappUsuario = null, productoInteresId, notas, landingUrl, duplicadoDe, reincidente = false, esPropuesto = false, propuestoDe = null, utms, customFields, forcedResponsableId = null, skipRoundRobin = false, advanceRoundRobinAnyway = false, idempotencyKey = null, preferirGestoraDelDuplicado = false, origenMeta = null, formacionDeducida = undefined }) {
+  // LA FORMACIÓN, SI NO VIENE (#1241, gemela de CRM#1625): se deduce del anuncio
+  // de Meta, de la ficha por la que entró o de su primer WhatsApp
+  // (`formacion-deducida.js`). Aquí, porque por aquí pasan todas las altas. Nunca
+  // pisa una que venga. Va ANTES de abrir la transacción (solo lee, y así no
+  // alarga el bloqueo de la rueda) y con la conexión normal: un fallo aquí no
+  // puede tumbar el alta. `_createLeadCore` la deduce antes (la necesita para
+  // saber si es reincidente) y la pasa ya hecha en `formacionDeducida` (null =
+  // se miró y no hay).
+  let deducida = formacionDeducida || null;
+  if (!productoInteresId && formacionDeducida === undefined) {
+    try {
+      deducida = await deducirFormacion(projectId, { origenMeta, landingUrl, utms, customFields, notas, telefono });
+    } catch (err) {
+      logger.warn({ err: err.message, projectId }, 'formación deducida: no se pudo mirar');
+    }
+  }
+  // La que venga manda: la deducida solo cuenta si es la que se va a guardar.
+  if (deducida && productoInteresId && Number(productoInteresId) !== Number(deducida.productId)) deducida = null;
+  if (!productoInteresId && deducida) productoInteresId = deducida.productId;
+
   const client = await getClient();
   try {
     await client.query('BEGIN');
@@ -645,7 +666,15 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
     }
 
     await client.query('COMMIT');
-    return { ...lead, responsableId, assignmentSource };
+    // Y en su historial, de dónde salió la formación: quien la vea sabe que no la
+    // eligió nadie y puede cambiarla.
+    if (deducida) {
+      await query(
+        `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha) VALUES ($1, 'nota', $2, NULL, NOW())`,
+        [lead.id, notaDeLaFormacion(deducida.regla, deducida.productId)]
+      ).catch((err) => logger.warn({ err: err.message, leadId: lead.id }, 'formación deducida: sin nota en el historial'));
+    }
+    return { ...lead, responsableId, assignmentSource, formacionDeducida: deducida };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -658,7 +687,9 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
 export async function findUserByEmail(email) {
   if (!email) return null;
   const { rows } = await query(
-    `SELECT id, email, nombre, role, active FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+    // CRM-ISEIE#1008/CRM#1401: quien ya no trabaja aquí no puede ser responsable forzado por Make.
+    `SELECT id, email, nombre, role, active FROM users
+      WHERE LOWER(email) = LOWER($1) AND NOT ya_no_trabaja_aqui LIMIT 1`,
     [email]
   );
   return rows[0] || null;
@@ -679,6 +710,7 @@ export async function findProjectUserByName(name, projectId) {
      JOIN user_projects up ON up.user_id = u.id AND up.active = true
      WHERE up.project_id = $1
        AND u.active = true
+       AND NOT u.ya_no_trabaja_aqui
        AND (u.nombre ILIKE $2 || ' %' OR u.nombre ILIKE $2 OR SPLIT_PART(u.nombre, ' ', 1) ILIKE $2)
      ORDER BY (CASE WHEN SPLIT_PART(u.nombre, ' ', 1) ILIKE $2 THEN 0 ELSE 1 END)
      LIMIT 1`,
@@ -764,7 +796,7 @@ const NO_ES_CLIENTE = (a = 'l') => `(${a}.status <> 'convertido'
  * número de parámetro libre. Devuelve la condición, sus parámetros y el
  * siguiente número libre; sin término, null.
  */
-export function condicionDeBusqueda(search, { col = '', idx }) {
+export function condicionDeBusqueda(search, { col = '', idx, conNif = false }) {
   // El termino se recorta SIEMPRE. Los nombres se pegan desde WhatsApp y vienen
   // con un espacio delante o detras; sin recortarlo el patron queda
   // "% Javier Alfonso%", que no casa con un nombre que empieza en "Javier", y la
@@ -779,6 +811,10 @@ export function condicionDeBusqueda(search, { col = '', idx }) {
     `${col}telefono ILIKE $${idx}`,
     `unaccent(COALESCE(${col}whatsapp_usuario, '')) ILIKE unaccent($${idx})`,
   ];
+  // Y el NIF, SOLO si se pide (`conNif`, 21/12/2026): con él se busca al
+  // cliente de una factura para asociarla a su venta. Por defecto no: el MCP
+  // usa esta misma búsqueda y nunca toca el NIF.
+  if (conNif) conds.push(`${col}identificacion_fiscal ILIKE $${idx}`);
   let siguiente = idx + 1;
   // Teléfonos con espacios. Solo si lo escrito es un teléfono (cifras, espacios,
   // +, guiones, paréntesis): «F-2026/123» o «Ana 3» no deben acabar buscando por
@@ -899,7 +935,7 @@ export async function contarFiltrosRapidos({ projectId, projectIds, responsableI
   return rows[0];
 }
 
-export async function findAll({ projectId, projectIds, status, pasoProceso, responsableId, unassigned, canal, paisEntrada = null, productId, search, page, limit, includeConverted, dateFrom, dateTo, sort, dir, duplicated, reincidente, conConversion, installmentStatus, qf, suspendidoMoodle }) {
+export async function findAll({ projectId, projectIds, status, pasoProceso, responsableId, unassigned, canal, paisEntrada = null, productId, search, page, limit, includeConverted, dateFrom, dateTo, sort, dir, duplicated, reincidente, conConversion, installmentStatus, qf, suspendidoMoodle, porNif = false }) {
   const conditions = [];
   const params = [];
   let paramIdx = 1;
@@ -1027,7 +1063,7 @@ export async function findAll({ projectId, projectIds, status, pasoProceso, resp
     paramIdx++;
     params.push(productId);
   }
-  const busqueda = condicionDeBusqueda(search, { col: 'l.', idx: paramIdx });
+  const busqueda = condicionDeBusqueda(search, { col: 'l.', idx: paramIdx, conNif: porNif === true });
   if (busqueda) {
     conditions.push(busqueda.sql);
     params.push(...busqueda.params);
@@ -1169,6 +1205,7 @@ export async function findAll({ projectId, projectIds, status, pasoProceso, resp
             proj.nombre AS proyecto_nombre,
             proj.slug AS proyecto_slug,
             u.nombre as responsable_nombre,
+            u.active as responsable_activo,
             lu.canal_detectado, lu.utm_source, lu.utm_campaign,
             prod.nombre as producto_interes,
             l.producto_interes_id,

@@ -21,7 +21,7 @@ const { query } = await import('../src/shared/config/db.js');
 const { list, unreadCount } = await import('../src/modules/notifications/notifications.service.js');
 const model = await import('../src/modules/consultas/consultas.model.js');
 const { revisarPlazos } = await import('../src/modules/consultas/consultas.plazos.js');
-const { NO_ESCRIBIR_A_TUTORES } = await import('../src/shared/config/frenoTutores.js');
+const { noEscribirATutores } = await import('../src/shared/config/frenoTutores.js');
 
 const { PLAZO_HORAS } = model;
 const marca = `t1254${Date.now()}`;
@@ -222,7 +222,7 @@ describe('#1254 · un aviso por tutora con todas sus consultas cerca del plazo',
     const cs = [await pasada(p, t), await pasada(p, t), await pasada(p, t)];
     const enviar = correoSimulado();
     await revisarPlazos({ projectIds: [p], enviar });
-    if (NO_ESCRIBIR_A_TUTORES) {
+    if (noEscribirATutores()) {
       expect(enviar).not.toHaveBeenCalled();
     } else {
       expect(enviar).toHaveBeenCalledTimes(1);

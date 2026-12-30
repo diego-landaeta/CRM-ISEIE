@@ -45,6 +45,9 @@ export interface Modulo {
   solo_apagar?: boolean;
   /** Sus pantallas las decide el frontal al compilar, hasta la CRM#1278. */
   pantallas_al_compilar?: boolean;
+  /** El permiso propio para cambiar este módulo (CRM#1252); null = el general. */
+  permiso?: string | null;
+  permiso_nombre?: string | null;
   cambiado_por: string | null;
   cambiado_at: string | null;
 }

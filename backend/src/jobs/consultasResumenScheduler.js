@@ -4,7 +4,7 @@ import { sendEmail } from '../shared/services/brevo.service.js';
 import {
   correo, parrafo, boton, nota, enlace, esc,
 } from '../shared/services/email-plantilla.service.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../shared/config/frenoTutores.js';
 import { sinMensajes } from '../modules/consultas/consultas.alumnos.js';
 import { cargaDe } from '../modules/consultas/consultas.carga.js';
 import { marcaDelTutor } from '../modules/consultas/consultas.plazos.js';
@@ -46,7 +46,7 @@ export async function enviarResumenes(hoy = new Date()) {
   for (const t of rows) {
     const r = await resumenDelTutor(t.id);
     if (!r) continue;
-    if (NO_ESCRIBIR_A_TUTORES) {
+    if (noEscribirATutores()) {
       frenados += 1;
       logger.info({ tutorId: t.id, sinMensajes: r.faltan.length, abiertas: r.abiertas }, 'consultas: resumen semanal sin enviar (freno de correos a tutores)');
       continue;

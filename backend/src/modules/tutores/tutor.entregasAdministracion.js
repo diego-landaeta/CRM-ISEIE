@@ -27,7 +27,7 @@
   en el CRM 360) la recuerda por (campus, tarea, alumno, fecha de entrega). Si el alumno
   vuelve a entregar, es otra entrega.
 
-  El freno de correos a tutores (NO_ESCRIBIR_A_TUTORES) no aplica aquí: no se escribe a
+  El freno de correos a tutores (noEscribirATutores()) no aplica aquí: no se escribe a
   ninguna tutora. Va detrás del mismo interruptor que el resto (PLUGIN_MOODLE_EN_PRODUCCION).
 
   GEMELA (CRM-ISEIE#457, porte de la PR CRM#834): igual que en el 360 salvo la

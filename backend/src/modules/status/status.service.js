@@ -21,7 +21,7 @@ async function runHealthChecks() {
   checks.email = process.env.BREVO_API_KEY ? 'operational' : 'degraded';
 
   // Storage (R2)
-  checks.storage = (process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID) ? 'operational' : 'degraded';
+  checks.storage = (process.env.CLOUDFLARE_R2_ACCOUNT_ID && process.env.CLOUDFLARE_R2_ACCESS_KEY) ? 'operational' : 'degraded';
 
   // IA (Claude): cualquiera de las tres claves vale, no solo la del servidor
   // (CRM#893: con la clave pegada en la web decía «degradado»).

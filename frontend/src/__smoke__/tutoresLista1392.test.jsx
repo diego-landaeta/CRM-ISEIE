@@ -54,10 +54,10 @@ describe('Tutores · lista y ventana de datos (#1392)', () => {
   it('la lista dice con una etiqueta cada cosa que le falta para cobrar', async () => {
     await abrir();
     const raul = filaDe('Raul Sin Banco');
-    expect(within(raul).getByText('falta IBAN')).toBeTruthy();
-    expect(within(raul).getByText('falta banco')).toBeTruthy();
-    expect(within(raul).queryByText('falta DNI')).toBeNull();
-    expect(within(filaDe('Carmen Completa')).queryByText(/^falta /)).toBeNull();
+    expect(within(raul).getByText('Falta IBAN')).toBeTruthy();
+    expect(within(raul).getByText('Falta banco')).toBeTruthy();
+    expect(within(raul).queryByText('Falta DNI')).toBeNull();
+    expect(within(filaDe('Carmen Completa')).queryByText(/^Falta /)).toBeNull();
     // La frase de antes del 360 ya no está: la etiqueta dice lo mismo.
     expect(screen.queryByText(/sin IBAN · no se le puede pagar/)).toBeNull();
   });
@@ -65,16 +65,16 @@ describe('Tutores · lista y ventana de datos (#1392)', () => {
   it('las etiquetas son de los colores del tema, y la del IBAN en rojo', async () => {
     await abrir();
     const raul = filaDe('Raul Sin Banco');
-    expect(within(raul).getByText('falta IBAN').className).toMatch(/bg-destructive-soft text-destructive-soft-foreground/);
-    expect(within(raul).getByText('falta banco').className).toMatch(/bg-warning-soft text-warning-soft-foreground/);
+    expect(within(raul).getByText('Falta IBAN').className).toMatch(/bg-destructive-soft text-destructive-soft-foreground/);
+    expect(within(raul).getByText('Falta banco').className).toMatch(/bg-warning-soft text-warning-soft-foreground/);
     expect(raul.innerHTML).not.toMatch(/amber-|red-\d/);
   });
 
   it('a un retirado no se le pide nada: no se le paga', async () => {
     await abrir(true);
     const rita = filaDe('Rita Retirada');
-    expect(within(rita).getByText('retirado')).toBeTruthy();
-    expect(within(rita).queryByText(/^falta /)).toBeNull();
+    expect(within(rita).getByText('Retirado')).toBeTruthy();
+    expect(within(rita).queryByText(/^Falta /)).toBeNull();
   });
 
   it('en la ficha, a quien no tiene IBAN un aviso le lleva a ponerlo', async () => {

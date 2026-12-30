@@ -8,7 +8,7 @@ import { resolveRegimenClave } from './fiscal-engine.js';
 import { comoLista } from '../../shared/utils/ambito.js';
 import { gestorasACargo } from '../../shared/utils/roles.js';
 import { tieneAccesoFacturacion } from './invoices.alcance.js';
-import { CLASE_FACTURA, SOSPECHA_DUPLICADA } from './clase.sql.js';
+import { CLASE_FACTURA, SOSPECHA_DUPLICADA, NO_ES_ABONO_DE_PROFORMA } from './clase.sql.js';
 import { recalcularCobrado } from '../conversions/cobrado.js';
 import { esDeLaGestora } from '../conversions/parteDeGestora.js';
 import { frenarSiPosibleDuplicada, vieneConfirmada, normalizarNif } from './posible-duplicada.js';
@@ -23,6 +23,9 @@ import { esFacturaEmitida, exigirNoEmitida } from './invoices.inmutable.js';
 // La fecha va en el orden del número dentro de la serie (CRM#764 / ISEIE#452, 24/11).
 import { exigirFechaEnOrden, fechaParaNumeroNuevo, fechaQueCabe } from './fecha-en-orden.js';
 import { phoneToCountryName } from '../../shared/utils/countryPrefix.js';
+// Una proforma con número cuenta como facturado, igual que en Reportes y el
+// Dashboard: una sola definición (CRM#1324 / CRM-ISEIE#938, 15/12).
+import { FACTURA_QUE_CUENTA } from '../reports/report.model.js';
 
 // Sociedad emisora de un proyecto (null si no tiene). Helper para numeración.
 async function issuerOfProject(exec, projectId) {
@@ -409,7 +412,7 @@ export async function findById(id) {
 //
 // `client`: la transacción de quien la llama (anularEmitida, CRM#793), para que
 // el abono y la marca de anulada vayan juntos o no vaya ninguno.
-export async function createRectificativa(originalId, { motivo, userId, parcial = null, overrideIssuerId = null }, { client: externo = null } = {}) {
+export async function createRectificativa(originalId, { motivo, userId, parcial = null, overrideIssuerId = null, autoAnularNormal = false }, { client: externo = null } = {}) {
   const client = externo || await getClient();
   try {
     if (!externo) await client.query('BEGIN');
@@ -420,6 +423,20 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
     if (orig.estado === 'borrador') throw new AppError('Un borrador no se rectifica: edítalo o anúlalo.', 400, 'DRAFT_CANNOT_RECTIFY');
     // Una anulada ya tiene su abono: otro la dejaría en negativo.
     if (orig.anulada_at) throw new AppError(`La factura ${orig.codigo || ''} está anulada y ya tiene su abono.`, 409, 'YA_ANULADA');
+    // Ni abonar dos veces (21/12/2026, abono 1654 de la proforma 1645): lo que
+    // queda por abonar es el total menos los abonos vivos que ya tenga, como en
+    // `anularEmitida`. Si ya no queda nada, otro abono la dejaría en negativo.
+    const { rows: [ab] } = await client.query(
+      `SELECT COALESCE(SUM(total), 0) AS abonado FROM invoices
+        WHERE rectifica_id = $1 AND tipo = 'rectificativa' AND estado <> 'cancelada'`, [originalId]);
+    const abonado = Number(ab?.abonado || 0);
+    const pendiente = Math.round((Number(orig.total || 0) + abonado) * 100) / 100;
+    if (Math.abs(abonado) > 0.005 && pendiente <= 0.005) {
+      throw new AppError(`La factura ${orig.codigo || ''} ya está abonada entera: otro abono la dejaría en negativo.`, 409, 'YA_ABONADA');
+    }
+    if (parcial != null && Math.abs(Number(parcial)) > pendiente + 0.005) {
+      throw new AppError(`El abono pasa de lo que queda por abonar de la factura ${orig.codigo || ''} (${pendiente.toFixed(2)}).`, 409, 'ABONO_SUPERA_PENDIENTE');
+    }
 
     const ano = anoEnMadrid();
     // La serie del abono se CONTINUA, no se estrena.
@@ -539,13 +556,54 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
         orig.tipo_cambio || null,
       ]
     );
+    const abono = rows[0];
+    // Una proforma abonada ENTERA queda anulada sola (21/12/2026). Una normal
+    // solo si viene de `rectificarConAutoAnulacion` (`autoAnularNormal`): una
+    // normal abonada a mano por `createRectificativa` sigue vigente hasta que
+    // alguien pulse «Anular» — no se infiere de que el abono cuadre (CRM-ISEIE#1025).
+    const quedaPorAbonar = Math.round((pendiente - Math.abs(Number(abono?.total || 0))) * 100) / 100;
+    const aplicaAuto = orig.tipo === 'proforma' || (orig.tipo === 'normal' && autoAnularNormal);
+    if (aplicaAuto && quedaPorAbonar <= 0.005) {
+      const motivoAuto = autoAnularNormal
+        ? `Anulación automática: abono íntegro ${abono.codigo}`
+        : (motivo || 'Abonada entera');
+      await client.query(
+        `UPDATE invoices
+            SET anulada_at = NOW(), anulada_por = $2, motivo_anulacion = $3,
+                anulada_abono_id = $4, updated_at = NOW()
+          WHERE id = $1 AND anulada_at IS NULL`,
+        [originalId, userId || null, motivoAuto, abono.id]);
+    }
     if (!externo) await client.query('COMMIT');
-    return rows[0];
+    return abono;
   } catch (e) {
     if (!externo) await client.query('ROLLBACK');
     throw e;
   } finally {
     if (!externo) client.release();
+  }
+}
+
+/**
+ * Como createRectificativa, pero en su propia transacción: el auto-marcado de
+ * anulada cuando el abono deja el total en 0 ya lo hace createRectificativa
+ * (para proforma y, con `autoAnularNormal`, normal), así que aquí solo se lee
+ * si quedó anulada para devolverla junto con el abono (CRM-ISEIE#1025).
+ */
+export async function rectificarConAutoAnulacion(originalId, { motivo, userId, parcial = null, overrideIssuerId = null }) {
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    const abono = await createRectificativa(originalId, { motivo, userId, parcial, overrideIssuerId, autoAnularNormal: true }, { client });
+    const { rows: [factura] } = await client.query(
+      `SELECT * FROM invoices WHERE id = $1 AND anulada_at IS NOT NULL`, [originalId]);
+    await client.query('COMMIT');
+    return { abono, factura: factura || null };
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
   }
 }
 
@@ -716,7 +774,7 @@ export async function list({ projectId, projectIds, issuerId, estado, search, fr
   // factura a nombre de su EMPRESA no salía buscando a la persona. Adriana facturó el
   // cobro de Monica Estrada (venta 701, de Fabiola) a «ETC Expert Techonology
   // Consultants SAS», y buscando «Monica» la lista quedaba vacía.
-  if (termino) { conds.push(`(LOWER(i.cliente_nombre) LIKE $${idx} OR LOWER(i.cliente_nif) LIKE $${idx} OR i.codigo LIKE $${idx} OR i.numero::text LIKE $${idx} OR LOWER(COALESCE(i.cliente_email, '')) LIKE $${idx} OR LOWER(COALESCE(l.nombre, '')) LIKE $${idx} OR LOWER(COALESCE(l.email, '')) LIKE $${idx}${idDeFicha(termino) ? ` OR l.id = ${idDeFicha(termino)}` : ''})`); params.push(`%${termino.toLowerCase()}%`); idx++; }
+  if (termino) { conds.push(`(LOWER(i.cliente_nombre) LIKE $${idx} OR LOWER(i.cliente_nif) LIKE $${idx} OR LOWER(i.codigo) LIKE $${idx} OR i.numero::text LIKE $${idx} OR LOWER(COALESCE(i.cliente_email, '')) LIKE $${idx} OR LOWER(COALESCE(l.nombre, '')) LIKE $${idx} OR LOWER(COALESCE(l.email, '')) LIKE $${idx}${idDeFicha(termino) ? ` OR l.id = ${idDeFicha(termino)}` : ''})`); params.push(`%${termino.toLowerCase()}%`); idx++; }
   if (from) { conds.push(`i.fecha_emision >= $${idx++}`); params.push(from); }
   if (to)   { conds.push(`i.fecha_emision <= $${idx++}`); params.push(to); }
   const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
@@ -815,6 +873,10 @@ export async function getStats({ projectId, projectIds, issuerId, from, to, esta
                         WHERE ${FACTURA_DE(`$${idx++}`)})`);
     params.push(personas.map(Number));
   }
+  // El total de arriba deja fuera toda proforma (`tipo <> 'proforma'`); una
+  // con número sí cuenta como facturado (ver el import de arriba), así que se
+  // suma aparte, con los mismos filtros de proyecto/sociedad/fecha/persona.
+  const condsProforma = [`${FACTURA_QUE_CUENTA} AND i.tipo = 'proforma'`, ...conds.slice(1)];
   const { rows } = await query(
     `SELECT
        COUNT(*) FILTER (WHERE estado <> 'borrador')::int AS total,
@@ -823,7 +885,9 @@ export async function getStats({ projectId, projectIds, issuerId, from, to, esta
        COUNT(*) FILTER (WHERE estado = 'enviada')::int AS enviadas,
        COUNT(*) FILTER (WHERE estado = 'pagada')::int  AS pagadas,
        COUNT(*) FILTER (WHERE estado = 'cancelada')::int AS canceladas,
-       COALESCE(SUM(total) FILTER (WHERE estado <> 'borrador'),0) AS total_facturado,
+       COALESCE(SUM(total) FILTER (WHERE estado <> 'borrador'),0)
+         + (SELECT COALESCE(SUM(i.total),0) FROM invoices i
+             WHERE ${condsProforma.join(' AND ')}) AS total_facturado,
        COALESCE(SUM(total) FILTER (WHERE estado = 'pagada'),0) AS total_cobrado,
        COALESCE(SUM(iva_importe) FILTER (WHERE estado <> 'borrador'),0) AS total_iva
      FROM invoices WHERE ${conds.join(' AND ')}`,
@@ -1147,6 +1211,7 @@ const COBRADO_DE_LA_VENTA = `GREATEST(COALESCE(c.importe_pagado, 0),
 const FACTURADO_DE_LA_VENTA = `COALESCE((SELECT SUM(i.total) FROM invoices i
           WHERE i.conversion_id = c.id
             AND i.tipo IN ('normal', 'rectificativa')
+            AND ${NO_ES_ABONO_DE_PROFORMA('i')}
             AND i.estado NOT IN ('cancelada', 'borrador')), 0)`;
 
 /** Lo que lleva cobrado y facturado una venta, para `motivoParaNoFacturarDeMas`. */
@@ -1187,11 +1252,18 @@ export async function puedeEmitirFactura(userId) {
 // Daniela»): la coordinadora de un equipo no corrige ni abona ninguna factura,
 // ni las de su equipo; eso queda para la administradora sin equipo. El resto,
 // solo las de sus prospectos.
-export async function esFacturaQueGestiona(userId, role, invoiceId) {
+//
+// `ventaDestino` (al asociarla a una venta, 21/12/2026): una factura SIN
+// cliente ni venta no es de nadie todavía, así que manda la venta a la que se
+// asocia: ha de ser una venta que lleve. El resto de facturas, como siempre.
+export async function esFacturaQueGestiona(userId, role, invoiceId, { ventaDestino = null } = {}) {
   if (role === 'superadmin') return true;
   // Con acceso a facturación (Diego, 19/11/2026), todas las de sus campus.
   if (await tieneAccesoFacturacion({ userId })) return true;
   if (role === 'admin') return (await gestorasACargo(userId)).length === 0;
+  if (ventaDestino && await esFacturaSinCliente(invoiceId)) {
+    return esVentaQueGestiona([Number(userId)], ventaDestino);
+  }
   const { rows } = await query(
     `SELECT 1 FROM invoices i
        LEFT JOIN conversions cv ON cv.id = i.conversion_id
@@ -1199,6 +1271,27 @@ export async function esFacturaQueGestiona(userId, role, invoiceId) {
       WHERE i.id = $1 AND ${FACTURA_DE('$2')}`,
     [invoiceId, [Number(userId)]]
   );
+  return rows.length > 0;
+}
+
+/** ¿La factura no tiene ni cliente ni venta? (la de un abono de proforma suelta, por ejemplo) */
+export async function esFacturaSinCliente(invoiceId) {
+  const { rows: [f] } = await query('SELECT lead_id, conversion_id FROM invoices WHERE id = $1', [invoiceId]);
+  return !!f && !f.lead_id && !f.conversion_id;
+}
+
+/**
+ * ¿Lleva alguna de `ids` la venta? Con el criterio de las ventas
+ * (conversion.acceso.js): responsable del prospecto, vendedora o en su reparto.
+ */
+export async function esVentaQueGestiona(ids, conversionId) {
+  const { rows } = await query(
+    `SELECT 1 FROM conversions c
+       LEFT JOIN leads l ON l.id = c.lead_id
+      WHERE c.id = $1
+        AND (c.vendedora_id = ANY($2::int[]) OR l.responsable_id = ANY($2::int[])
+             OR ${esDeLaGestora('c', '$2')})`,
+    [conversionId, [].concat(ids ?? []).map(Number)]);
   return rows.length > 0;
 }
 
@@ -1343,6 +1436,8 @@ export async function proformaActivaDeConversion(conversionId) {
   const { rows } = await query(
     `SELECT id, codigo FROM invoices
       WHERE conversion_id = $1 AND tipo = 'proforma' AND estado <> 'cancelada'
+        -- Una proforma abonada entera queda anulada: ya no cuenta como activa.
+        AND anulada_at IS NULL
       ORDER BY id ASC LIMIT 1`,
     [conversionId]
   );
@@ -1582,6 +1677,8 @@ async function proformaQueSeConvierte(conversionId) {
     `SELECT * FROM invoices
       WHERE conversion_id = $1 AND tipo = 'proforma'
         AND estado NOT IN ('cancelada', 'borrador') AND numero IS NOT NULL
+        -- Ni una abonada entera (anulada): su abono ya la dejó a cero.
+        AND anulada_at IS NULL
       ORDER BY id DESC LIMIT 1`,
     [conversionId]);
   return rows[0] || null;
@@ -1607,7 +1704,7 @@ export async function motivoParaNoCobrarProforma(prof, { importe, fecha }) {
   const { rows: huerfana } = await query(
     `SELECT codigo FROM invoices
       WHERE conversion_id = $1 AND payment_id IS NULL
-        AND tipo = 'normal' AND estado <> 'cancelada'
+        AND tipo = 'normal' AND estado <> 'cancelada' AND anulada_at IS NULL
         AND ABS(total - $2::numeric) < 0.01
       LIMIT 1`,
     [prof.conversion_id, importe]);
@@ -1673,11 +1770,15 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
   // Pero solo si ESTE cobro es el suyo (13/10, ver HUERFANA_ES_DE): una venta a
   // plazos tiene varios cobros del mismo importe, y la factura del pago inicial no
   // puede quedarse con la cuota de la semana siguiente.
+  //
+  // Y nunca una ANULADA (CRM#1230): al borrar el cobro de una factura anulada
+  // esta se queda sin cobro, pero ya no respalda ningun dinero; engancharle el
+  // cobro siguiente lo dejaria con una factura a cero.
   const { rows: huerfana } = await query(
     `SELECT h.* FROM invoices h
        JOIN conversion_payments cp ON cp.id = $3
       WHERE h.conversion_id = $1 AND h.payment_id IS NULL
-        AND h.tipo = 'normal' AND h.estado <> 'cancelada'
+        AND h.tipo = 'normal' AND h.estado <> 'cancelada' AND h.anulada_at IS NULL
         AND ABS(h.total - $2::numeric) < 0.01
         AND ${HUERFANA_ES_DE('h', 'cp')}
       ORDER BY h.id LIMIT 1`,
@@ -1754,8 +1855,14 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
 
   // ¿Ya hay una factura por el TOTAL de la conversión (ex-proforma o completa)?
   // No se crea otra por pago: solo se marca pagada cuando la venta queda saldada.
+  //
+  // Una ANULADA no cubre nada (CRM#1230): tras anular la factura del total y
+  // borrar su cobro, el cobro bueno se quedaba sin factura y «Generar factura»
+  // (o la factura automática) devolvía la anulada. Lo mismo en las tres
+  // consultas de abajo y en VENTA_YA_FACTURADA_LO_CUBRE.
   const { rows: facTot } = await query(
     `SELECT id, numero, estado FROM invoices WHERE conversion_id = $1 AND tipo = 'normal' AND estado <> 'cancelada'
+       AND anulada_at IS NULL
        AND total >= (SELECT importe_total FROM conversions WHERE id = $1) - 0.01 ORDER BY id DESC LIMIT 1`,
     [conversionId]);
   // Salvo que la venta ya se facture COBRO A COBRO (Diego, 20/11/2026): si alguna
@@ -1765,6 +1872,7 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
   // cuota 2, cobrada por Stripe, se quedaba sin factura y fuera de la cola.
   const { rows: porCobro } = facTot[0] ? await query(
     `SELECT 1 FROM invoices WHERE conversion_id = $1 AND tipo = 'normal' AND estado <> 'cancelada'
+       AND anulada_at IS NULL
        AND payment_id IS NOT NULL AND total < (SELECT importe_total FROM conversions WHERE id = $1) - 0.01 LIMIT 1`,
     [conversionId]) : { rows: [] };
   if (facTot[0] && !porCobro.length) {
@@ -1777,7 +1885,8 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     // no existe.
     const { rows: [cuadre] } = await query(
       `SELECT (SELECT COALESCE(sum(total), 0) FROM invoices
-                WHERE conversion_id = $1 AND tipo = 'normal' AND estado <> 'cancelada') AS facturado,
+                WHERE conversion_id = $1 AND tipo = 'normal' AND estado <> 'cancelada'
+                  AND anulada_at IS NULL) AS facturado,
               (SELECT COALESCE(sum(importe), 0) FROM conversion_payments
                 WHERE conversion_id = $1) AS cobrado`,
       [conversionId]);
@@ -2654,6 +2763,80 @@ export async function getFacturacionAlDia(projectId) {
   return rows[0] || { project_id: projectId, al_dia_hasta: null, stripe_ok_hasta: null, updated_at: null, updated_by: null };
 }
 
+
+// Facturas emitidas, normales (nunca proformas), con un abono que ya cubre
+// el total pero sin marcar anuladas (CRM-ISEIE#1025) — el hueco histórico de
+// antes de que existiera rectificarConAutoAnulacion.
+// `personas`: el mismo alcance que «Ventas sin factura», la lista hermana de
+// esta pantalla (revisión del PR #1085) — null (quien tiene facturas.emitir/
+// gestionar, o una gestora sola sin equipo) ve todas las del campus; un
+// array (su equipo, si lleva uno) las recorta con FACTURA_DE.
+export async function listFacturasConAbonoTotalSinAnular(projectId, { personas = null } = {}) {
+  const params = [projectId];
+  let condPersonas = 'TRUE';
+  if (Array.isArray(personas)) { params.push(personas.map(Number)); condPersonas = FACTURA_DE(`$${params.length}`); }
+  const { rows } = await query(
+    `SELECT i.id, i.codigo, i.total, i.fecha_emision, i.cliente_nombre,
+            (SELECT COALESCE(SUM(r.total), 0) FROM invoices r
+              WHERE r.rectifica_id = i.id AND r.tipo = 'rectificativa' AND r.estado <> 'cancelada'
+            ) AS abonado
+       FROM invoices i
+       LEFT JOIN conversions cv ON cv.id = i.conversion_id
+       LEFT JOIN leads l ON l.id = COALESCE(i.lead_id, cv.lead_id)
+      WHERE i.project_id = $1
+        AND i.tipo = 'normal'
+        AND i.anulada_at IS NULL
+        AND i.estado <> 'cancelada'
+        AND i.total > 0.005
+        AND EXISTS (SELECT 1 FROM invoices r
+              WHERE r.rectifica_id = i.id AND r.tipo = 'rectificativa' AND r.estado <> 'cancelada')
+        AND (SELECT COALESCE(SUM(r.total), 0) FROM invoices r
+              WHERE r.rectifica_id = i.id AND r.tipo = 'rectificativa' AND r.estado <> 'cancelada'
+            ) <= -i.total + 0.005
+        AND ${condPersonas}
+      ORDER BY i.fecha_emision ASC`,
+    params
+  );
+  return rows;
+}
+
+// Marca a mano una factura que ya cumple la condición de arriba (CRM-ISEIE#1025).
+// Revalida en el servidor — no se fía de lo que mandó la pantalla de revisión.
+export async function marcarAnuladaPorAbono(id, userId) {
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    const { rows: [inv] } = await client.query('SELECT * FROM invoices WHERE id = $1 FOR UPDATE', [id]);
+    if (!inv) throw new AppError('Factura no encontrada', 404, 'NOT_FOUND');
+    if (inv.tipo !== 'normal') throw new AppError('Solo se marcan facturas normales, no proformas ni abonos.', 409, 'NO_APLICA');
+    if (inv.anulada_at) throw new AppError(`La factura ${inv.codigo || ''} ya está anulada.`, 409, 'YA_ANULADA');
+    const { rows: [ultimo] } = await client.query(
+      `SELECT id, total FROM invoices
+        WHERE rectifica_id = $1 AND tipo = 'rectificativa' AND estado <> 'cancelada'
+        ORDER BY created_at DESC LIMIT 1`, [id]);
+    const { rows: [ab] } = await client.query(
+      `SELECT COALESCE(SUM(total), 0) AS abonado FROM invoices
+        WHERE rectifica_id = $1 AND tipo = 'rectificativa' AND estado <> 'cancelada'`, [id]);
+    const pendiente = Math.round((Number(inv.total || 0) + Number(ab?.abonado || 0)) * 100) / 100;
+    if (!ultimo || pendiente > 0.005) {
+      throw new AppError(`${inv.codigo || 'Esta factura'} ya no tiene un abono por el total: revisa de nuevo.`, 409, 'NO_CUMPLE');
+    }
+    const { rows: [factura] } = await client.query(
+      `UPDATE invoices
+          SET anulada_at = NOW(), anulada_por = $2,
+              motivo_anulacion = $3, anulada_abono_id = $4, updated_at = NOW()
+        WHERE id = $1 RETURNING *`,
+      [id, userId || null, 'Anulación automática: abono íntegro (marcada a mano, histórica)', ultimo.id]);
+    await client.query('COMMIT');
+    return factura;
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
 export async function setFacturacionAlDia(projectId, alDiaHasta, userId, stripeOkHasta = undefined) {
   const { rows } = await query(
     `INSERT INTO invoicing_status (project_id, al_dia_hasta, stripe_ok_hasta, updated_by, updated_at)
@@ -2756,6 +2939,8 @@ const FACTURA_HUERFANA_LO_CUBRE = `AND NOT EXISTS (
            AND h.payment_id IS NULL
            AND h.tipo = 'normal'
            AND h.estado <> 'cancelada'
+           -- Una anulada no cubre ningun cobro (CRM#1230).
+           AND h.anulada_at IS NULL
            AND ABS(h.total - cp.importe) < 0.01
            AND ${HUERFANA_ES_DE('h', 'cp')})`;
 
@@ -2776,17 +2961,21 @@ export const VENTA_YA_FACTURADA_LO_CUBRE = `AND NOT (
         NOT EXISTS (SELECT 1 FROM invoices pc
                      WHERE pc.conversion_id = cp.conversion_id
                        AND pc.tipo = 'normal' AND pc.estado <> 'cancelada'
+                       AND pc.anulada_at IS NULL
                        AND pc.payment_id IS NOT NULL
                        AND pc.total < (SELECT v2.importe_total FROM conversions v2
                                         WHERE v2.id = cp.conversion_id) - 0.01)
         AND EXISTS (SELECT 1 FROM invoices t
                  WHERE t.conversion_id = cp.conversion_id
                    AND t.tipo = 'normal' AND t.estado <> 'cancelada'
+                   -- Una anulada no cubre la venta (CRM#1230).
+                   AND t.anulada_at IS NULL
                    AND t.total >= (SELECT v.importe_total FROM conversions v
                                     WHERE v.id = cp.conversion_id) - 0.01)
         AND (SELECT COALESCE(SUM(s.total), 0) FROM invoices s
               WHERE s.conversion_id = cp.conversion_id
-                AND s.tipo = 'normal' AND s.estado <> 'cancelada') + 0.01
+                AND s.tipo = 'normal' AND s.estado <> 'cancelada'
+                AND s.anulada_at IS NULL) + 0.01
             >= (SELECT COALESCE(SUM(p.importe), 0) FROM conversion_payments p
                  WHERE p.conversion_id = cp.conversion_id))`;
 
