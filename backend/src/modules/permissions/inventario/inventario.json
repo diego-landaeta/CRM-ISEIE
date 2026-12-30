@@ -17790,6 +17790,136 @@
   "puertas": []
  },
  {
+  "id": "GET /api/revision-formularios/",
+  "tipo": "ruta",
+  "modulo": "revision-formularios",
+  "metodo": "GET",
+  "ruta": "/api/revision-formularios/",
+  "relativa": "GET /",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "forms.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/revision-formularios/revisar",
+  "tipo": "ruta",
+  "modulo": "revision-formularios",
+  "metodo": "POST",
+  "ruta": "/api/revision-formularios/revisar",
+  "relativa": "POST /revisar",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "forms.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/revision-formularios/exclusiones",
+  "tipo": "ruta",
+  "modulo": "revision-formularios",
+  "metodo": "POST",
+  "ruta": "/api/revision-formularios/exclusiones",
+  "relativa": "POST /exclusiones",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "forms.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/revision-formularios/exclusiones/:id",
+  "tipo": "ruta",
+  "modulo": "revision-formularios",
+  "metodo": "DELETE",
+  "ruta": "/api/revision-formularios/exclusiones/:id",
+  "relativa": "DELETE /exclusiones/:id",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "forms.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/revision-formularios/cruce",
+  "tipo": "ruta",
+  "modulo": "revision-formularios",
+  "metodo": "PUT",
+  "ruta": "/api/revision-formularios/cruce",
+  "relativa": "PUT /cruce",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "forms.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/ventas/",
   "tipo": "ruta",
   "modulo": "sales",

@@ -66,6 +66,7 @@ import connectorsModule from './modules/connectors/index.js';
 import webhooksSalientesModule from './modules/webhooks-salientes/index.js';
 import asignacionModule from './modules/asignacion/index.js';
 import automatizacionesModule from './modules/automatizaciones/index.js';
+import revisionFormulariosModule from './modules/revision-formularios/index.js';
 import { registrarActividad } from './shared/middleware/registrarActividad.js';
 import { senalDeLaPeticion } from './shared/services/moodle.limitador.js';
 import { startWebhooksSalientesScheduler } from './jobs/webhooksSalientesScheduler.js';
@@ -76,6 +77,7 @@ import { startBrevoBloqueadosScheduler } from './jobs/brevoBloqueadosScheduler.j
 import { startApostillasScheduler } from './jobs/apostillasScheduler.js';
 import { startAsignacionScheduler } from './jobs/asignacionScheduler.js';
 import { startAutomatizacionesScheduler } from './jobs/automatizacionesScheduler.js';
+import { startRevisionFormulariosJob } from './jobs/revisionFormulariosJob.js';
 import projectChannelsModule from './modules/project-channels/index.js';
 import installationModule from './modules/installation/index.js';
 import credentialsModule from './modules/credentials/index.js';
@@ -453,6 +455,8 @@ const MODULES = [
   asignacionModule,
   // Automatizaciones propias, en vez de Make (CRM-ISEIE#1331). Migración 417.
   automatizacionesModule,
+  // La revisión diaria de los formularios de las webs. Migración 418.
+  revisionFormulariosModule,
   projectChannelsModule,
   installationModule,
   credentialsModule,
@@ -873,6 +877,11 @@ if (process.env.NODE_ENV !== 'test') {
       startAutomatizacionesScheduler();
     } catch (err) {
       logger.error({ err }, 'Automatizaciones: los reintentos fallaron al arrancar');
+    // La revisión diaria de los formularios (apagada: REVISION_FORMULARIOS_ACTIVA).
+    try {
+      startRevisionFormulariosJob();
+    } catch (err) {
+      logger.error({ err }, 'Revisión de formularios: falló al arrancar');
     }
     // Los adjuntos de WhatsApp que se quedaron a medias con el reinicio (como en MultiCRM).
     recuperarAdjuntosDeWhatsapp();
