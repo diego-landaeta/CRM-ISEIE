@@ -337,6 +337,8 @@ const CONSULTAS = [
     }] : []);
   }],
   [(s) => s.includes('SET enviado_at = NOW() WHERE id = $1'), ([id]) => { factura(id).enviado_at = new Date(); return filas([]); }],
+  // Sin fechas puestas en «Envío de enlaces» (CRM-ISEIE#1322): todo, como siempre.
+  [(s) => s.includes('FROM facturas_colaborador_envios'), () => filas([])],
   [(s) => s.includes('f.enviado_at IS NULL AND f.subida_at IS NULL'), ([periodo]) =>
     filas(datos.facturas.filter((f) => f.periodo === periodo && !f.enviado_at && !f.subida_at && !f.anulada_at
       && (!f.caduca_at || new Date(f.caduca_at) > new Date())).sort((a, b) => a.id - b.id)
