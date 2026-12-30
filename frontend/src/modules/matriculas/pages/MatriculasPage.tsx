@@ -334,7 +334,8 @@ export default function MatriculasPage() {
           filtros={filtros} onCambio={setFiltros} cursos={cursos} campus={campusDelAmbito} />
       </div>
 
-      <div data-recorrido="admision-lista" className="overflow-hidden border-b border-border bg-card lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
+      {/* `relative`: el «Ver» para lectores de pantalla queda recortado aquí y no ensancha la página. */}
+      <div data-recorrido="admision-lista" className="relative overflow-hidden border-b border-border bg-card lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
         {loading ? <SkeletonTable rows={5} columns={6} /> : data.length === 0 ? (
           // Los textos de Diego (#199): sin filtros, cómo empezar; con filtros,
           // decirlo y dejar quitarlos.
@@ -387,7 +388,9 @@ export default function MatriculasPage() {
                         </div>
                       </td>
                       <td className="hidden whitespace-nowrap px-4 py-3 lg:table-cell">
-                        {m.gestora_nombre || <span className="text-muted-foreground">Sin gestora</span>}
+                        {m.gestora_nombre
+                          ? <div className="max-w-32 truncate xl:max-w-44" title={m.gestora_nombre}>{m.gestora_nombre}</div>
+                          : <span className="text-muted-foreground">Sin gestora</span>}
                         <div><Venta conversionId={m.conversion_id} /></div>
                       </td>
                       <td className="whitespace-nowrap px-3 lg:px-4 py-3">
