@@ -65,6 +65,16 @@ const merecePenaReintentar = (estado) => estado === null || estado === 429 || es
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Brevo quiere un objeto por dirección. Una cadena con varias separadas por comas
+ * (los avisos a administradores) la rechaza entera: «email is not valid in to».
+ */
+export function listaParaBrevo(to) {
+  if (Array.isArray(to)) return to;
+  if (typeof to !== 'string') return [{ email: to.email, name: to.name }];
+  return to.split(',').map((d) => d.trim()).filter(Boolean).map((email) => ({ email }));
+}
+
+/**
  * Manda un correo por Brevo.
  *
  * Un parametro opcional que no existia antes:
@@ -132,7 +142,7 @@ async function sendEmail({ to, subject, htmlContent, textContent, tags = [], pro
 
   const payload = {
     sender: { email: remitente, name: fromName || FROM_NAME },
-    to: Array.isArray(to) ? to : [{ email: to.email || to, name: to.name }],
+    to: listaParaBrevo(to),
     subject,
     htmlContent,
     textContent,

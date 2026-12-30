@@ -10,7 +10,7 @@ describe('el .md de la lectura de mensajes', () => {
   });
   it('usa las herramientas que existen y el horario después de las 7', () => {
     const md = instrucciones({ empresa: 'X', campus: ['Y'] });
-    for (const h of ['mis_proyectos', 'seguimiento_por_evaluar', 'guardar_evaluacion_seguimiento', CRON]) expect(md).toContain(h);
+    for (const h of ['mis_proyectos', 'seguimiento_por_evaluar', 'guardar_evaluacion_seguimiento', 'cola_por_priorizar', 'guardar_prioridades', 'Cómo se decide la prioridad', CRON]) expect(md).toContain(h);
     expect(CRON).toBe('CRON_TZ=Europe/Madrid 30 7 * * *');
   });
   it('nombre de archivo limpio', () => {
