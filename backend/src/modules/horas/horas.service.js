@@ -33,12 +33,70 @@ const apartar = (mensaje, code = 'NO_VALIDO') => new AppError(mensaje, 422, code
 /** Lo de la persona manda; lo que no tenga, lo general; y si no, lo de serie. */
 export async function ajustesEfectivos(userId) {
   const capas = [DE_SERIE, await model.ajustesDe(null), await model.ajustesDe(userId)];
-  const r = { tarifa: 0, moneda: 'EUR' };
+  const r = {};
   for (const capa of capas) {
     for (const [k, v] of Object.entries(capa || {})) if (v !== null && v !== undefined) r[k] = v;
   }
-  r.tarifa = Number(r.tarifa);
   return r;
+}
+
+/**
+ * La tarifa por hora sale de facturas de colaboradores. Con varias sociedades y
+ * tarifas distintas manda la del proyecto del tramo; si ni así, se queda sin ella.
+ */
+export async function tarifaDe(userId, projectId) {
+  const filas = await model.tarifasDe(userId);
+  let elegida = filas[0];
+  if (new Set(filas.map((f) => `${Number(f.tarifa_hora)} ${f.moneda}`)).size > 1) {
+    const sociedad = projectId ? await model.sociedadDelProyecto(projectId) : null;
+    elegida = filas.find((f) => f.issuer_id === sociedad);
+  }
+  return elegida ? { tarifa: Number(elegida.tarifa_hora), moneda: elegida.moneda } : { tarifa: null, moneda: null };
+}
+
+// ── Tareas propias ─────────────────────────────────────────────────────────
+const SIN_TAREA = () => new AppError('Esa tarea no existe.', 404, 'NOT_FOUND');
+
+async function exigirProyectoPropio(userId, role, projectId) {
+  if (!projectId) return;
+  const suyos = await model.proyectosDe(userId, role === 'superadmin');
+  if (!suyos.some((p) => p.id === projectId)) throw apartar('No tiene ese proyecto.', 'PROYECTO_AJENO');
+}
+
+export const misTareas = (quien) => model.tareasDe(quien.userId);
+
+export async function crearTarea(quien, { nombre, project_id: projectId }) {
+  await exigirProyectoPropio(quien.userId, quien.role, projectId);
+  return model.crearTarea({ userId: quien.userId, projectId: projectId || null, nombre });
+}
+
+export async function cambiarTarea(quien, id, cambios) {
+  return model.conBloqueoDePersona(quien.userId, async (db) => {
+    const t = await db.tarea(id);
+    // La de otra persona se contesta igual que la que no existe.
+    if (!t || t.user_id !== quien.userId || t.archivada_at) throw SIN_TAREA();
+    if (cambios.project_id !== undefined && cambios.project_id !== t.project_id) {
+      await exigirProyectoPropio(quien.userId, quien.role, cambios.project_id);
+    }
+    return model.cambiarTarea(id, {
+      nombre: cambios.nombre ?? t.nombre,
+      projectId: cambios.project_id === undefined ? t.project_id : cambios.project_id,
+    });
+  });
+}
+
+/** Sin horas se borra; con horas se archiva, y las horas conservan su nombre. */
+export async function quitarTarea(quien, id) {
+  return model.conBloqueoDePersona(quien.userId, async (db) => {
+    const t = await db.tarea(id);
+    if (!t || t.user_id !== quien.userId || t.archivada_at) throw SIN_TAREA();
+    if (await db.tareaConHoras(id)) {
+      await db.archivarTarea(id);
+      return { archivada: true };
+    }
+    await db.borrarTarea(id);
+    return { archivada: false };
+  });
 }
 
 // ── El contador ────────────────────────────────────────────────────────────
@@ -66,6 +124,7 @@ export async function estado(sesion, ahora = new Date()) {
   return {
     nombre: sesion.nombre,
     proyectos: await model.proyectosDe(sesion.userId, sesion.role === 'superadmin'),
+    tareas: await model.tareasDe(sesion.userId),
     hoy: await segundosHoy(sesion.userId, ahora),
     aviso_version: VERSION_AVISO,
     aviso_aceptado: await model.avisoAceptado(sesion.userId, VERSION_AVISO),
@@ -97,7 +156,6 @@ export async function guardarTramo(sesion, d, ahora = new Date()) {
   if (d.fin < d.inicio || d.fin.getTime() > ahora.getTime() + MARGEN_RELOJ_MS) {
     throw apartar('La hora del ordenador no es correcta.', 'HORA_INCORRECTA');
   }
-  const { tarifa, moneda } = await ajustesEfectivos(userId);
   try {
     await model.conBloqueoDePersona(userId, async (tramos) => {
       const previo = await tramos.porId(d.id);
@@ -113,13 +171,20 @@ export async function guardarTramo(sesion, d, ahora = new Date()) {
         return;
       }
       if (inicio.getTime() < ahora.getTime() - MAX_ATRASO_MS) throw apartar('El registro es demasiado antiguo.', 'DEMASIADO_ANTIGUO');
-      if (d.project_id) {
-        const suyos = await model.proyectosDe(userId, sesion.role === 'superadmin');
-        if (!suyos.some((p) => p.id === d.project_id)) throw apartar('No tiene ese proyecto.', 'PROYECTO_AJENO');
+      let projectId = d.project_id || null;
+      if (d.tarea_id) {
+        const tarea = await tramos.tarea(d.tarea_id);
+        // Vale si se archivó después de empezar el tramo (se envió más tarde).
+        if (!tarea || tarea.user_id !== userId || (tarea.archivada_at && new Date(tarea.archivada_at) <= inicio)) {
+          throw apartar('Esa tarea no existe o ya se quitó.', 'SIN_TAREA');
+        }
+        projectId = tarea.project_id;
+      } else {
+        await exigirProyectoPropio(userId, sesion.role, projectId);
       }
       await tramos.insertar({
-        id: d.id, userId, equipoId: sesion.equipoId, projectId: d.project_id || null, nota: d.nota,
-        inicio, fin, abierto: d.abierto, tarifa, moneda,
+        id: d.id, userId, equipoId: sesion.equipoId, projectId, tareaId: d.tarea_id || null, nota: d.nota,
+        inicio, fin, abierto: d.abierto, ...(await tarifaDe(userId, projectId)),
       });
     });
   } catch (err) {
@@ -177,8 +242,7 @@ async function exigirEnAmbito(user, userId) {
 
 export async function verTramos(user, { desde, hasta, user_id: pedido }, verAjenos) {
   const userId = pedido || user.userId;
-  if (userId !== user.userId && !verAjenos) throw NO_ENCONTRADO();
-  await exigirEnAmbito(user, userId);
+  await exigirVerDe(user, userId, verAjenos);
   // Un día de margen por cada lado y luego se filtra por el día de Madrid.
   const filas = await model.tramosEntre(userId,
     new Date(Date.parse(`${desde}T00:00:00Z`) - 86400000), new Date(Date.parse(`${hasta}T00:00:00Z`) + 2 * 86400000));
@@ -195,16 +259,29 @@ export async function verTramos(user, { desde, hasta, user_id: pedido }, verAjen
   };
 }
 
-export async function verCapturas(user, { dia, user_id: userId }) {
+/** Las propias siempre; las de otra persona piden permiso y que sea de su ámbito. */
+async function exigirVerDe(user, userId, verAjenos) {
+  if (userId !== user.userId && !verAjenos) throw NO_ENCONTRADO();
   await exigirEnAmbito(user, userId);
+}
+
+export async function verCapturas(user, { dia, user_id: pedido }, verAjenas) {
+  const userId = pedido || user.userId;
+  await exigirVerDe(user, userId, verAjenas);
   return model.capturasDelDia(userId, dia);
 }
 
+export async function verTareas(user, { user_id: pedido }, verAjenas) {
+  const userId = pedido || user.userId;
+  await exigirVerDe(user, userId, verAjenas);
+  return model.tareasDe(userId);
+}
+
 /** El archivo, para servirlo con sesión: nunca se da un enlace a R2. */
-export async function imagenDeCaptura(user, id) {
+export async function imagenDeCaptura(user, id, verAjenas) {
   const c = await model.capturaPorId(id);
   if (!c || !c.r2_key || c.imagen_borrada_at) throw NO_ENCONTRADO();
-  await exigirEnAmbito(user, c.user_id);
+  await exigirVerDe(user, c.user_id, verAjenas);
   return getFromR2(c.r2_key);
 }
 

@@ -11,9 +11,10 @@ import * as ctrl from './horas.controller.js';
 /**
  * Control de horas propio (#1329). Todo detrás de HORAS_ACTIVO: apagado, 404.
  *
- *   horas.fichar      usar el contador (rutas /contador, con la clave del equipo)
+ *   horas.fichar      usar el contador (rutas /contador, con la clave del equipo),
+ *                     sus tareas y sus capturas
  *   horas.view        ver las horas de las personas de sus empresas
- *   horas.capturas    ver sus capturas
+ *   horas.capturas    ver las capturas de esas personas
  *   horas.configurar  los ajustes y la tarifa de cada persona
  */
 function comprobarInterruptor(_req, _res, next) {
@@ -48,11 +49,19 @@ router.get('/contador/estado', ...contador, ctrl.estado);
 router.post('/contador/aceptar', ...contador, ctrl.aceptar);
 router.post('/contador/tramo', ...contador, ctrl.tramo);
 router.put('/contador/captura/:id', ...contador, ctrl.captura);
+router.get('/contador/tareas', ...contador, ctrl.misTareas);
+router.post('/contador/tareas', ...contador, ctrl.crearTarea);
+router.patch('/contador/tareas/:id', ...contador, ctrl.cambiarTarea);
+router.delete('/contador/tareas/:id', ...contador, ctrl.quitarTarea);
 
 // ── Con sesión del CRM ─────────────────────────────────────────────────────
 router.get('/tramos', verifyToken, puede('horas.view', 'horas.fichar'), comprobarInterruptor, ctrl.tramos);
-router.get('/capturas', verifyToken, puede('horas.capturas'), comprobarInterruptor, ctrl.capturas);
-router.get('/capturas/:id/imagen', verifyToken, puede('horas.capturas'), comprobarInterruptor, ctrl.imagen);
+router.get('/tareas', verifyToken, puede('horas.view', 'horas.fichar'), comprobarInterruptor, ctrl.tareas);
+router.post('/tareas', verifyToken, puede('horas.fichar'), comprobarInterruptor, ctrl.crearTarea);
+router.patch('/tareas/:id', verifyToken, puede('horas.fichar'), comprobarInterruptor, ctrl.cambiarTarea);
+router.delete('/tareas/:id', verifyToken, puede('horas.fichar'), comprobarInterruptor, ctrl.quitarTarea);
+router.get('/capturas', verifyToken, puede('horas.capturas', 'horas.fichar'), comprobarInterruptor, ctrl.capturas);
+router.get('/capturas/:id/imagen', verifyToken, puede('horas.capturas', 'horas.fichar'), comprobarInterruptor, ctrl.imagen);
 router.get('/ajustes', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.ajustes);
 router.put('/ajustes', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.guardarAjustes);
 router.get('/ajustes/personas/:userId', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.ajustesDePersona);

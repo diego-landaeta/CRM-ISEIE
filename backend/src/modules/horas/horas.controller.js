@@ -31,16 +31,31 @@ export const captura = responder(async (req) => {
   return null;
 });
 
+// ── Tareas propias ─────────────────────────────────────────────────────────
+// Las mismas para el contador (`req.horas`) y para la sesión del CRM (`req.user`).
+const quien = (req) => req.horas || req.user;
+export const misTareas = responder((req) => servicio.misTareas(quien(req)));
+export const crearTarea = responder((req) => servicio.crearTarea(quien(req), validar(v.tareaSchema, req.body || {}, 422)));
+export const cambiarTarea = responder((req) => servicio.cambiarTarea(
+  quien(req), validar(v.idSchema, req.params, 422).id, validar(v.cambioDeTareaSchema, req.body || {}, 422),
+));
+export const quitarTarea = responder((req) => servicio.quitarTarea(quien(req), validar(v.idSchema, req.params, 422).id));
+export const tareas = responder(async (req) => servicio.verTareas(
+  req.user, validar(v.tareasSchema, req.query), await tienePermiso(req, 'horas.view'),
+));
+
 // ── Con sesión del CRM ─────────────────────────────────────────────────────
 export const tramos = responder(async (req) => servicio.verTramos(
   req.user, validar(v.tramosSchema, req.query), await tienePermiso(req, 'horas.view'),
 ));
-export const capturas = responder((req) => servicio.verCapturas(req.user, validar(v.capturasSchema, req.query)));
+export const capturas = responder(async (req) => servicio.verCapturas(
+  req.user, validar(v.capturasSchema, req.query), await tienePermiso(req, 'horas.capturas'),
+));
 
 export async function imagen(req, res, next) {
   try {
     const { id } = validar(v.capturaIdSchema, req.params);
-    const archivo = await servicio.imagenDeCaptura(req.user, id);
+    const archivo = await servicio.imagenDeCaptura(req.user, id, await tienePermiso(req, 'horas.capturas'));
     res.set('Content-Type', 'image/webp');
     res.set('Cache-Control', 'private, no-store');
     archivo.body.on?.('error', next);

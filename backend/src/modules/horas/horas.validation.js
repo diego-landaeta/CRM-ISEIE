@@ -22,6 +22,7 @@ export const aceptarSchema = z.object({ version: z.coerce.number().int().positiv
 export const tramoSchema = z.object({
   id: idDeEnvio,
   project_id: id.optional().nullable(),
+  tarea_id: id.optional().nullable(),
   nota: z.string().max(500, 'La nota es demasiado larga').default(''),
   inicio: instante,
   fin: instante,
@@ -43,7 +44,13 @@ export const tramosSchema = z.object({ desde: dia, hasta: dia, user_id: id.optio
   .refine((v) => v.desde <= v.hasta, 'El periodo está al revés')
   .refine((v) => (Date.parse(v.hasta) - Date.parse(v.desde)) / 86400000 < MAX_DIAS, `Como mucho ${MAX_DIAS} días`);
 
-export const capturasSchema = z.object({ dia, user_id: id });
+export const capturasSchema = z.object({ dia, user_id: id.optional() });
+export const tareasSchema = z.object({ user_id: id.optional() });
+export const idSchema = z.object({ id });
+const nombreDeTarea = z.string().trim().min(1, 'Pon un nombre a la tarea').max(200, 'El nombre es demasiado largo');
+export const tareaSchema = z.object({ nombre: nombreDeTarea, project_id: id.optional().nullable() });
+export const cambioDeTareaSchema = z.object({ nombre: nombreDeTarea.optional(), project_id: id.optional().nullable() })
+  .refine((v) => v.nombre !== undefined || v.project_id !== undefined, 'No hay nada que cambiar');
 export const capturaIdSchema = z.object({ id: idDeEnvio });
 export const personaSchema = z.object({ userId: id });
 
@@ -57,8 +64,4 @@ export const ajustesGeneralesSchema = z.object({
   guardar_dias: z.number().int().min(1).max(365).optional(),
   dias_tras_pago: z.number().int().min(0).max(90).optional(),
 });
-export const ajustesPersonaSchema = z.object({
-  ...ajustes,
-  tarifa: z.number().min(0).max(100000).nullable().optional(),
-  moneda: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, 'Moneda no válida').nullable().optional(),
-});
+export const ajustesPersonaSchema = z.object(ajustes);

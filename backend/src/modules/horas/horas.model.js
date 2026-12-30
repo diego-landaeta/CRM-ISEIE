@@ -1,6 +1,6 @@
 import { query, getClient } from '../../shared/config/db.js';
 
-const COLUMNAS_AJUSTES = ['capturas', 'cada_min', 'pausa_min', 'guardar_dias', 'dias_tras_pago', 'tarifa', 'moneda'];
+const COLUMNAS_AJUSTES = ['capturas', 'cada_min', 'pausa_min', 'guardar_dias', 'dias_tras_pago'];
 
 // ── Equipos (la clave se guarda solo como huella) ──────────────────────────
 export async function crearEquipo({ userId, nombre, tokenHash, dias }) {
@@ -53,17 +53,62 @@ export async function proyectosDe(userId, todos) {
   return rows;
 }
 
+// ── Tareas propias ─────────────────────────────────────────────────────────
+const TAREA = 'id, user_id, project_id, nombre, archivada_at, created_at, updated_at';
+
+/** Las activas de una persona. */
+export async function tareasDe(userId) {
+  const { rows } = await query(
+    `SELECT t.id, t.nombre, t.project_id, p.nombre AS proyecto, t.created_at
+       FROM horas_tareas t LEFT JOIN projects p ON p.id = t.project_id
+      WHERE t.user_id = $1 AND t.archivada_at IS NULL
+      ORDER BY t.nombre, t.id`,
+    [userId],
+  );
+  return rows;
+}
+
+export async function crearTarea({ userId, projectId, nombre }) {
+  const { rows: [r] } = await query(
+    `INSERT INTO horas_tareas (user_id, project_id, nombre) VALUES ($1, $2, $3) RETURNING ${TAREA}`,
+    [userId, projectId, nombre],
+  );
+  return r;
+}
+
+export async function cambiarTarea(id, { projectId, nombre }) {
+  const { rows: [r] } = await query(
+    `UPDATE horas_tareas SET project_id = $2, nombre = $3, updated_at = NOW() WHERE id = $1 RETURNING ${TAREA}`,
+    [id, projectId, nombre],
+  );
+  return r;
+}
+
 // ── Tramos ─────────────────────────────────────────────────────────────────
 const consultasDeTramo = (correr) => ({
   async porId(id) {
     const { rows: [r] } = await correr('SELECT id, user_id, inicio, fin, abierto FROM horas_tramos WHERE id = $1', [id]);
     return r || null;
   },
+  async tarea(id) {
+    const { rows: [r] } = await correr(`SELECT ${TAREA} FROM horas_tareas WHERE id = $1`, [id]);
+    return r || null;
+  },
+  async tareaConHoras(id) {
+    const { rows } = await correr('SELECT 1 FROM horas_tramos WHERE tarea_id = $1 LIMIT 1', [id]);
+    return rows.length > 0;
+  },
+  async borrarTarea(id) {
+    await correr('DELETE FROM horas_tareas WHERE id = $1', [id]);
+  },
+  async archivarTarea(id) {
+    await correr('UPDATE horas_tareas SET archivada_at = NOW(), updated_at = NOW() WHERE id = $1', [id]);
+  },
   async insertar(t) {
     await correr(
-      `INSERT INTO horas_tramos (id, user_id, equipo_id, project_id, nota, inicio, fin, abierto, tarifa, moneda)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [t.id, t.userId, t.equipoId, t.projectId, t.nota, t.inicio, t.fin, t.abierto, t.tarifa, t.moneda],
+      `INSERT INTO horas_tramos (id, user_id, equipo_id, project_id, tarea_id, nota, inicio, fin, abierto, tarifa, moneda)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [t.id, t.userId, t.equipoId, t.projectId, t.tareaId, t.nota, t.inicio, t.fin, t.abierto, t.tarifa, t.moneda],
     );
   },
   async actualizar(id, { fin, abierto, nota }) {
@@ -97,13 +142,30 @@ export const tramoPorId = (id) => consultasDeTramo(query).porId(id);
 /** Los tramos de una persona que tocan ese intervalo. */
 export async function tramosEntre(userId, desde, hasta) {
   const { rows } = await query(
-    `SELECT t.id, t.inicio, t.fin, t.abierto, t.nota, t.project_id, p.nombre AS proyecto
-       FROM horas_tramos t LEFT JOIN projects p ON p.id = t.project_id
+    `SELECT t.id, t.inicio, t.fin, t.abierto, t.nota, t.project_id, p.nombre AS proyecto, t.tarea_id, ta.nombre AS tarea
+       FROM horas_tramos t LEFT JOIN projects p ON p.id = t.project_id LEFT JOIN horas_tareas ta ON ta.id = t.tarea_id
       WHERE t.user_id = $1 AND t.fin > $2 AND t.inicio < $3
       ORDER BY t.inicio`,
     [userId, desde, hasta],
   );
   return rows;
+}
+
+// ── Tarifa ─────────────────────────────────────────────────────────────────
+/** Lo acordado por hora en facturas de colaboradores, por sociedad. */
+export async function tarifasDe(userId) {
+  const { rows } = await query(
+    `SELECT ce.issuer_id, ce.tarifa_hora, ce.moneda
+       FROM colaboradores c JOIN colaborador_empresas ce ON ce.colaborador_id = c.id
+      WHERE c.user_id = $1 AND c.activo AND ce.tarifa_hora IS NOT NULL`,
+    [userId],
+  );
+  return rows;
+}
+
+export async function sociedadDelProyecto(projectId) {
+  const { rows: [r] } = await query('SELECT sociedad_emisora_id AS id FROM projects WHERE id = $1', [projectId]);
+  return r?.id ?? null;
 }
 
 // ── Capturas ───────────────────────────────────────────────────────────────
