@@ -7897,6 +7897,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/horas/tareas/proyectos",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/tareas/proyectos",
+  "relativa": "GET /tareas/proyectos",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.fichar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/horas/tareas",
   "tipo": "ruta",
   "modulo": "horas",
@@ -8009,6 +8031,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/horas/equipo",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/equipo",
+  "relativa": "GET /equipo",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/horas/ajustes",
   "tipo": "ruta",
   "modulo": "horas",
@@ -8037,6 +8081,28 @@
   "metodo": "PUT",
   "ruta": "/api/horas/ajustes",
   "relativa": "PUT /ajustes",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/ajustes/personas",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/ajustes/personas",
+  "relativa": "GET /ajustes/personas",
   "controlador": null,
   "publica": false,
   "guardias": [

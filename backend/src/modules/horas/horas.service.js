@@ -232,6 +232,14 @@ export async function guardarCaptura(sesion, d, imagen, ahora = new Date()) {
 }
 
 // ── Consultas con sesión del CRM ───────────────────────────────────────────
+/** De una lista con `user_id`, lo propio y lo de las personas de sus sociedades. */
+async function soloDelAmbito(user, filas) {
+  const ambito = await ambitoDe(user);
+  if (!ambito) return filas;
+  const dentro = await Promise.all(filas.map((f) => f.user_id === user.userId || model.personaEnAmbito(f.user_id, ambito)));
+  return filas.filter((_, i) => dentro[i]);
+}
+
 /** Lo propio siempre; lo de otra persona, solo si es de sus sociedades. */
 async function exigirEnAmbito(user, userId) {
   if (userId === user.userId) return;
@@ -239,18 +247,43 @@ async function exigirEnAmbito(user, userId) {
   if (ambito && !(await model.personaEnAmbito(userId, ambito))) throw NO_ENCONTRADO();
 }
 
+// Un día de margen por cada lado y luego se filtra por el día de Madrid.
+const intervalo = (desde, hasta) => [
+  new Date(Date.parse(`${desde}T00:00:00Z`) - 86400000), new Date(Date.parse(`${hasta}T00:00:00Z`) + 2 * 86400000),
+];
+const partesDelPeriodo = (t, desde, hasta) => repartirPorDias(t.inicio, t.fin).filter((p) => p.dia >= desde && p.dia <= hasta);
+
+/** Horas por persona y tarea en el periodo, solo de quien se puede ver. */
+export async function verEquipo(user, { desde, hasta }) {
+  const personas = new Map();
+  for (const t of await model.tramosDeTodos(...intervalo(desde, hasta))) {
+    const segundos = partesDelPeriodo(t, desde, hasta).reduce((s, p) => s + p.segundos, 0);
+    if (!segundos) continue;
+    const persona = personas.get(t.user_id) || { user_id: t.user_id, nombre: t.persona, segundos: 0, tareas: new Map() };
+    const clave = t.tarea_id ?? `sin:${t.proyecto ?? ''}`;
+    const tarea = persona.tareas.get(clave) || { tarea_id: t.tarea_id ?? null, tarea: t.tarea ?? null, proyecto: t.proyecto ?? null, segundos: 0 };
+    tarea.segundos += segundos;
+    persona.segundos += segundos;
+    persona.tareas.set(clave, tarea);
+    personas.set(t.user_id, persona);
+  }
+  const visibles = await soloDelAmbito(user, [...personas.values()]);
+  return visibles
+    .map((p) => ({ ...p, tareas: [...p.tareas.values()].sort((a, b) => b.segundos - a.segundos) }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+export const misProyectos = (quien) => model.proyectosDe(quien.userId, quien.role === 'superadmin');
+
 export async function verTramos(user, { desde, hasta, user_id: pedido }, verAjenos) {
   const userId = pedido || user.userId;
   await exigirVerDe(user, userId, verAjenos);
   // Un día de margen por cada lado y luego se filtra por el día de Madrid.
-  const filas = await model.tramosEntre(userId,
-    new Date(Date.parse(`${desde}T00:00:00Z`) - 86400000), new Date(Date.parse(`${hasta}T00:00:00Z`) + 2 * 86400000));
+  const filas = await model.tramosEntre(userId, ...intervalo(desde, hasta));
   const dias = new Map();
-  const tramos = filas.filter((t) => {
-    const partes = repartirPorDias(t.inicio, t.fin).filter((p) => p.dia >= desde && p.dia <= hasta);
-    for (const p of partes) dias.set(p.dia, (dias.get(p.dia) || 0) + p.segundos);
-    return partes.length > 0;
-  });
+  // `partes`: lo que de cada tramo cae en cada día de Madrid, para que la pantalla no calcule husos.
+  const tramos = filas.map((t) => ({ ...t, partes: partesDelPeriodo(t, desde, hasta) })).filter((t) => t.partes.length);
+  for (const p of tramos.flatMap((t) => t.partes)) dias.set(p.dia, (dias.get(p.dia) || 0) + p.segundos);
   return {
     user_id: userId,
     tramos,
@@ -293,8 +326,14 @@ export async function guardarAjustesGenerales(user, cambios) {
   return model.ajustesDe(null);
 }
 
-export async function verAjustes(user, userId = null) {
-  if (userId) await exigirEnAmbito(user, userId);
+export async function verAjustes(user) {
+  return { general: await model.ajustesDe(null), puede_generales: (await ambitoDe(user)) === null };
+}
+
+export const verPersonas = async (user) => soloDelAmbito(user, await model.personasDelContador());
+
+export async function verAjustesDePersona(user, userId) {
+  await exigirEnAmbito(user, userId);
   return model.ajustesDe(userId);
 }
 

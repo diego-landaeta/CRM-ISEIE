@@ -40,6 +40,11 @@ vi.mock('../src/modules/horas/horas.model.js', () => {
       return t;
     },
     cambiarTarea: async (id, { projectId, nombre }) => Object.assign(db.tareas.find((t) => t.id === id), { project_id: projectId, nombre }),
+    tramosDeTodos: async () => db.tramos.map((t) => ({
+      ...t, persona: db.usuarios.find((u) => u.id === t.user_id).nombre,
+      tarea: db.tareas.find((x) => x.id === t.tarea_id)?.nombre ?? null, proyecto: null,
+    })),
+    personasDelContador: async () => db.usuarios.map((u) => ({ user_id: u.id, nombre: u.nombre })),
     tarifasDe: async (userId) => db.tarifas[userId] || [],
     sociedadDelProyecto: async (id) => db.sociedadDe[id] ?? null,
     crearEquipo: async (e) => { db.equipos.push(e); return { id: db.equipos.length }; },
@@ -331,6 +336,28 @@ describe('#1329 · tareas propias', () => {
     expect(await servicio.verTareas(ADMIN_PROPIO, { user_id: 1 }, true)).toHaveLength(1);
     await expect(servicio.verTareas(ADMIN_AJENO, { user_id: 1 }, true)).rejects.toMatchObject({ statusCode: 404 });
     await expect(servicio.verTareas(BEA, { user_id: 1 }, false)).rejects.toMatchObject({ statusCode: 404 });
+  });
+});
+
+describe('#1329 · lo que piden las pantallas', () => {
+  it('«Equipo» suma por persona y tarea, solo de quien se puede ver', async () => {
+    const ana = await contador('ana@example.test');
+    const { id } = (await ana.crear('Redactar')).body.data;
+    await ana.tramo(tramo(1, 60, 10, { tarea_id: id }));
+    await ana.tramo(tramo(2, 40, 5, { tarea_id: id }));
+    await ana.tramo(tramo(3, 20, 5));
+    const periodo = { desde: '2026-07-15', hasta: '2026-07-15' };
+    const [p] = await servicio.verEquipo(ADMIN_PROPIO, periodo);
+    expect([p.nombre, p.segundos, p.tareas.map((t) => [t.tarea, t.segundos])])
+      .toEqual(['Ana', 1200, [['Redactar', 900], [null, 300]]]);
+    expect(await servicio.verEquipo(ADMIN_AJENO, periodo)).toEqual([]);
+    expect((await servicio.verTramos(ANA, periodo, false)).tramos[0].partes).toEqual([{ dia: '2026-07-15', segundos: 600 }]);
+  });
+
+  it('ajustes: dice quién puede tocar los generales y lista solo su ámbito', async () => {
+    expect((await servicio.verAjustes(ADMIN_PROPIO)).puede_generales).toBe(false);
+    expect((await servicio.verPersonas(ADMIN_PROPIO)).map((p) => p.nombre)).toEqual(['Ana', 'Bea']);
+    expect(await servicio.verPersonas(ADMIN_AJENO)).toEqual([]);
   });
 });
 

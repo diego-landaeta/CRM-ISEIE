@@ -48,6 +48,8 @@ export const tareas = responder(async (req) => servicio.verTareas(
 export const tramos = responder(async (req) => servicio.verTramos(
   req.user, validar(v.tramosSchema, req.query), await tienePermiso(req, 'horas.view'),
 ));
+export const equipo = responder((req) => servicio.verEquipo(req.user, validar(v.tramosSchema, req.query)));
+export const proyectos = responder((req) => servicio.misProyectos(req.user));
 export const capturas = responder(async (req) => servicio.verCapturas(
   req.user, validar(v.capturasSchema, req.query), await tienePermiso(req, 'horas.capturas'),
 ));
@@ -67,7 +69,8 @@ export const ajustes = responder((req) => servicio.verAjustes(req.user));
 export const guardarAjustes = responder((req) => servicio.guardarAjustesGenerales(
   req.user, validar(v.ajustesGeneralesSchema, req.body || {}),
 ));
-export const ajustesDePersona = responder((req) => servicio.verAjustes(req.user, validar(v.personaSchema, req.params).userId));
+export const personas = responder((req) => servicio.verPersonas(req.user));
+export const ajustesDePersona = responder((req) => servicio.verAjustesDePersona(req.user, validar(v.personaSchema, req.params).userId));
 export const guardarAjustesDePersona = responder((req) => servicio.guardarAjustesDePersona(
   req.user, validar(v.personaSchema, req.params).userId, validar(v.ajustesPersonaSchema, req.body || {}),
 ));

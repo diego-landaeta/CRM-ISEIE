@@ -57,13 +57,16 @@ router.delete('/contador/tareas/:id', ...contador, ctrl.quitarTarea);
 // ── Con sesión del CRM ─────────────────────────────────────────────────────
 router.get('/tramos', verifyToken, puede('horas.view', 'horas.fichar'), comprobarInterruptor, ctrl.tramos);
 router.get('/tareas', verifyToken, puede('horas.view', 'horas.fichar'), comprobarInterruptor, ctrl.tareas);
+router.get('/tareas/proyectos', verifyToken, puede('horas.fichar'), comprobarInterruptor, ctrl.proyectos);
 router.post('/tareas', verifyToken, puede('horas.fichar'), comprobarInterruptor, ctrl.crearTarea);
 router.patch('/tareas/:id', verifyToken, puede('horas.fichar'), comprobarInterruptor, ctrl.cambiarTarea);
 router.delete('/tareas/:id', verifyToken, puede('horas.fichar'), comprobarInterruptor, ctrl.quitarTarea);
 router.get('/capturas', verifyToken, puede('horas.capturas', 'horas.fichar'), comprobarInterruptor, ctrl.capturas);
 router.get('/capturas/:id/imagen', verifyToken, puede('horas.capturas', 'horas.fichar'), comprobarInterruptor, ctrl.imagen);
+router.get('/equipo', verifyToken, puede('horas.view'), comprobarInterruptor, ctrl.equipo);
 router.get('/ajustes', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.ajustes);
 router.put('/ajustes', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.guardarAjustes);
+router.get('/ajustes/personas', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.personas);
 router.get('/ajustes/personas/:userId', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.ajustesDePersona);
 router.put('/ajustes/personas/:userId', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.guardarAjustesDePersona);
 

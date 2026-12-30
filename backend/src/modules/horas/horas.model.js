@@ -161,6 +161,31 @@ export async function sociedadDelProyecto(projectId) {
   return r?.id ?? null;
 }
 
+/** Los tramos de todas las personas que tocan ese intervalo (para «Equipo»). */
+export async function tramosDeTodos(desde, hasta) {
+  const { rows } = await query(
+    `SELECT t.user_id, u.nombre AS persona, t.inicio, t.fin, t.tarea_id, ta.nombre AS tarea, p.nombre AS proyecto
+       FROM horas_tramos t JOIN users u ON u.id = t.user_id
+       LEFT JOIN projects p ON p.id = t.project_id LEFT JOIN horas_tareas ta ON ta.id = t.tarea_id
+      WHERE t.fin > $1 AND t.inicio < $2`,
+    [desde, hasta],
+  );
+  return rows;
+}
+
+/** Quién usa el contador (o puede por su rol) y quién tiene ajustes propios. */
+export async function personasDelContador() {
+  const { rows } = await query(
+    `SELECT u.id AS user_id, u.nombre, a.capturas, a.cada_min, a.pausa_min
+       FROM users u LEFT JOIN horas_ajustes a ON a.user_id = u.id
+      WHERE u.active = true
+        AND (u.role::text IN ('colaborador', 'tutor_redactor') OR a.id IS NOT NULL
+             OR EXISTS (SELECT 1 FROM horas_equipos e WHERE e.user_id = u.id))
+      ORDER BY u.nombre`,
+  );
+  return rows;
+}
+
 // ── Capturas ───────────────────────────────────────────────────────────────
 export async function capturaPorId(id) {
   const { rows: [r] } = await query(
