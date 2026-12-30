@@ -1,6 +1,6 @@
 import { ZONA_DEL_CRM } from '@/shared/lib/fechas';
 
-export const CAMPO = 'h-8 min-w-0 rounded-[7px] border border-border bg-card px-2.5 text-sm';
+export const CAMPO = 'h-8 min-w-0 rounded-[7px] border border-border bg-card px-2.5 text-[13px] outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/40';
 
 /** 5400 → «1 h 30 min». */
 export function duracion(segundos: number): string {
