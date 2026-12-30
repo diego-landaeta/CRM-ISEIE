@@ -250,7 +250,7 @@ describe('3 · Stripe por empresa y campus', () => {
     expect(stripePrestadoDe({})).toBeNull();
   });
 
-  it('«FALTA CONECTAR STRIPE», por empresa; el campus con el Stripe de otro sale conectado', () => {
+  it('«Falta conectar Stripe», por empresa; el campus con el Stripe de otro sale conectado', () => {
     permisos.lista = ['integrations.edit'];
     render(
       <MemoryRouter>

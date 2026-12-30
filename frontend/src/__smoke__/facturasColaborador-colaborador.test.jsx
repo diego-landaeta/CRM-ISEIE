@@ -52,7 +52,8 @@ describe('el colaborador y «Mi factura»', () => {
   });
 
   it('«Mi factura» está en su menú (colaborador y tutor redactor)', () => {
-    const entradas = NAV_SECTIONS.flatMap((s) => s.items);
+    // Con el menú corto (CRM-ISEIE#1030, gemela de CRM#1441), dentro de «Dinero › Facturación»: se busca también en las pestañas.
+    const entradas = NAV_SECTIONS.flatMap((s) => s.items.flatMap((i) => [i, ...(i.children || [])]));
     const mia = entradas.find((e) => e.to === '/mi-factura');
     expect(mia).toBeTruthy();
     // Desde el 11/11 también el tutor redactor sube su factura del mes (#420).

@@ -19,7 +19,14 @@ vi.mock('@/shared/hooks/useToast', () => ({ toast: avisos.toast }));
 const chat = vi.hoisted(() => ({ abrirChatCrm: vi.fn() }));
 vi.mock('@/shared/lib/abrirChatCrm', () => ({ abrirChatCrm: chat.abrirChatCrm }));
 
-import LeadInfoCard from '@/modules/leads/components/lead-detail/LeadInfoCard';
+import { useContactarDesdeLaFicha } from '@/modules/leads/hooks/useContactarDesdeLaFicha';
+
+// Rediseño (CRM-ISEIE#1030, gemela de CRM#1441): el botón va en la cabecera de la ficha
+// (y en los redondos del móvil); los dos usan este hook. Aquí, un botón con él.
+function BotonWhatsapp({ lead: l, onWhatsapp }) {
+  const c = useContactarDesdeLaFicha(l, { onWhatsapp });
+  return c.puedeWhatsapp ? <button type="button" onClick={c.abrirWhatsapp}>WhatsApp</button> : null;
+}
 
 afterEach(cleanup);
 beforeEach(() => { avisos.toast.mockReset(); chat.abrirChatCrm.mockReset(); });
@@ -28,7 +35,7 @@ const lead = { id: 7, nombre: 'Ana Test', email: 'ana@prueba.local', telefono: '
 const pintar = (props = {}, l = lead) => render(
   <MemoryRouter initialEntries={['/leads/7']}>
     <Routes>
-      <Route path="/leads/7" element={<LeadInfoCard lead={l} onUpdate={vi.fn()} {...props} />} />
+      <Route path="/leads/7" element={<BotonWhatsapp lead={l} {...props} />} />
       <Route path="/whatsapp/chat" element={<p>chat abierto</p>} />
     </Routes>
   </MemoryRouter>,

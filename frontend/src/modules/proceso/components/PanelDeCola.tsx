@@ -5,7 +5,9 @@ import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
 import Field from '@/shared/components/ui/Field';
 import { iconoDeCanal, nombreDeCanal } from '../lib/canales';
+import StatusBadge from '@/shared/components/ui/StatusBadge';
 import { tipoDeInteraccion } from '../lib/cola';
+import { diaCorto } from '../lib/cuandoToca';
 import PlantillaDelPaso from './PlantillaDelPaso';
 import HistorialCorto from './HistorialCorto';
 import type { PasoEnCola } from '../api/agenda.api';
@@ -100,6 +102,17 @@ export default function PanelDeCola({
   };
 
   const tarde = fila.dias_de_retraso > 0;
+  // Lo que la fila de la lista ya no lleva (#1030). En el repaso de fin de mes no hay
+  // fecha prevista: `fecha_prevista` es la de entrada, así que no se dice.
+  const datos: Array<[string, string]> = ([
+    ['Formación', fila.producto],
+    ['Gestora', fila.gestora],
+    ['Teléfono', fila.lead_telefono],
+    ['Correo', fila.lead_email],
+    ['Le toca', textoUrgencia ? null : diaCorto(fila.fecha_prevista)],
+    // Si va tarde, los contactos ya los dice el aviso de debajo.
+    ['Contactos', tarde && !textoUrgencia ? null : fila.contactos === 0 ? 'Ninguno todavía' : String(fila.contactos)],
+  ] as Array<[string, string | null]>).filter((d): d is [string, string] => Boolean(d[1]));
 
   return (
     <div
@@ -132,6 +145,17 @@ export default function PanelDeCola({
         </div>
 
         <div className="flex-1 space-y-tarjeta overflow-y-auto p-tarjeta">
+          <div className="space-y-2">
+            <StatusBadge status={fila.lead_estado} showIcon />
+            <dl aria-label="Sus datos" className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+              {datos.map(([nombre, valor]) => (
+                <div key={nombre} className="contents">
+                  <dt className="text-muted-foreground">{nombre}</dt>
+                  <dd className="min-w-0 break-words">{valor}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
           {textoUrgencia ? (
             <p className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-secundario">
               <Warning size={14} weight="fill" className="mt-0.5 shrink-0 text-muted-foreground" />
@@ -162,7 +186,7 @@ export default function PanelDeCola({
               hace falta: «el 5 % solo aplica en máster y diplomado». */}
           {fila.paso_nota && (
             <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Para este paso</p>
+              <p className="text-xs font-semibold text-muted-foreground">Para este paso</p>
               <p className="mt-0.5 text-normal">{fila.paso_nota}</p>
             </div>
           )}

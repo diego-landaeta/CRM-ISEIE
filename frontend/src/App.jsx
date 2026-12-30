@@ -10,6 +10,7 @@ import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import ConPermiso from '@/shared/components/layout/ConPermiso';
 import RedirigeA from '@/shared/components/RedirigeA';
 import { MARCA } from '@/shared/config/marca';
+import { EsqueletoDeLaApp } from '@/shared/components/ui/EsqueletoDePantalla';
 
 // Layout y guardas
 const AppLayout = lazy(() => import('./shared/components/layout/AppLayout'));
@@ -23,6 +24,8 @@ const SetPasswordPage = lazy(() => import('./shared/pages/SetPasswordPage'));
 const DashboardPage = lazy(() => import('./shared/pages/DashboardPage'));
 const NotFoundPage = lazy(() => import('./shared/pages/NotFoundPage'));
 const LeadsPage = lazy(() => import('./modules/leads/pages/LeadsPage'));
+// Una sola fila de pestañas en la lista: Lista · Equipo · Proceso comercial… (CRM-ISEIE#1141).
+const ProspectosLayout = lazy(() => import('./modules/leads/pages/ProspectosLayout'));
 const LeadsPipelinePage = lazy(() => import('./modules/leads/pages/LeadsPipelinePage'));
 const LeadDetailPage = lazy(() => import('./modules/leads/pages/LeadDetailPage'));
 const LeadsArchivedPage = lazy(() => import('./modules/leads/pages/LeadsArchivedPage'));
@@ -227,15 +230,9 @@ function RootRedirect() {
   return <Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />;
 }
 
-const Spinner = () => (
-  <div className="flex h-screen items-center justify-center text-muted-foreground">
-    Cargando…
-  </div>
-);
-
 function App() {
   return (
-    <Suspense fallback={<Spinner />}>
+    <Suspense fallback={<EsqueletoDeLaApp />}>
       <ScrollToTop />
       <DocumentTitle />
       <Routes>
@@ -258,7 +255,7 @@ function App() {
         {/* Privadas (con layout) */}
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/leads" element={<LeadsPage />} />
+          <Route path="/leads" element={<ProspectosLayout><LeadsPage /></ProspectosLayout>} />
           <Route path="/leads/pipeline" element={<LeadsPipelinePage />} />
           <Route path="/leads/archived" element={<LeadsArchivedPage />} />
           {/* Antes que `:id`, para que «cola» y «proceso» no se lean como ids. */}
