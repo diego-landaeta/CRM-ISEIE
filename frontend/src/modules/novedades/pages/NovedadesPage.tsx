@@ -235,9 +235,9 @@ export default function NovedadesPage() {
                 {g.items.map((it) => (
                   <article key={it.titulo} className="flex flex-col rounded-xl border border-border bg-card p-4">
                     <h3 className="text-sm font-semibold">{it.titulo}</h3>
-                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">{it.texto}</p>
+                    <p className={`mt-1.5 text-sm leading-relaxed text-muted-foreground${it.pasos?.length ? '' : ' flex-1'}`}>{it.texto}</p>
                     {!!it.pasos?.length && (
-                      <div className="mt-3 text-sm">
+                      <div className="mt-3 flex-1 text-sm">
                         <h4 className="font-semibold">Cómo se hace</h4>
                         <ol className="mt-1 list-decimal space-y-1 pl-5 leading-relaxed">
                           {it.pasos.map((p) => <li key={p}>{p}</li>)}
