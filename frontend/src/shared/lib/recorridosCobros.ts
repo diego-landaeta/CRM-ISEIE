@@ -544,7 +544,6 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   // ─── 9 · Las novedades del 18/11 (#611, tanda B; la A va en el 8): `recorridosNovedadesB.ts` ───
   ...RECORRIDOS_NOVEDADES_B,
   ...RECORRIDOS_NOVEDADES_301,
-  ...RECORRIDOS_NOVEDADES_3137,
 
   // ─── 9 · El día a día de una gestora (#619, tanda C): `recorridosGestora.ts` ───
   ...RECORRIDOS_GESTORA,
@@ -575,5 +574,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_IMPAGOS,
   // ─── 16 · Subir al campus, para las tutoras redactoras (Diego, 14/12): `recorridosSubirCampus.ts` ───
   ...RECORRIDOS_SUBIR_CAMPUS,
+  // Los de la 3.1.37 (app de WhatsApp, Claude, teléfono, envío de enlaces y prioridades de la IA).
+  ...RECORRIDOS_NOVEDADES_3137,
 };
 
