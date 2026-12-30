@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Conversation } from '../api/messages.api';
 import useOnlineUsers from '../hooks/useOnlineUsers';
 import ConversationItem from './ConversationItem';
+import NoHaCargado from '@/modules/consultas/components/NoHaCargado';
 
 interface Props {
   conversations: Conversation[];
@@ -10,9 +11,12 @@ interface Props {
   onSelect: (id: number) => void;
   onNewChat: () => void;
   loading: boolean;
+  /** Por qué no se han podido cargar; null si la última carga fue bien. */
+  fallo?: string | null;
+  onReintentar?: () => void;
 }
 
-export default function ConversationList({ conversations, activeId, onSelect, onNewChat, loading }: Props) {
+export default function ConversationList({ conversations, activeId, onSelect, onNewChat, loading, fallo = null, onReintentar }: Props) {
   const [search, setSearch] = useState('');
   const onlineUsers = useOnlineUsers();
 
@@ -52,7 +56,10 @@ export default function ConversationList({ conversations, activeId, onSelect, on
             <p className="text-xs mt-3">Cargando chats...</p>
           </div>
         )}
-        {!loading && filtered.length === 0 && (
+        {!loading && fallo && conversations.length === 0 && (
+          <NoHaCargado titulo="No se han podido cargar los chats" motivo={fallo} onReintentar={() => onReintentar?.()} />
+        )}
+        {!loading && !(fallo && conversations.length === 0) && filtered.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
             <ChatCircleText size={40} weight="thin" />
             <p className="text-xs mt-2">{search ? 'Sin resultados' : 'Sin conversaciones'}</p>

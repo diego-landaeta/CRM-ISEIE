@@ -12,7 +12,7 @@ import NewConversationDialog from '../components/NewConversationDialog';
 export default function MessagesPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { conversations, loading, refetch } = useConversations();
+  const { conversations, loading, fallo, refetch } = useConversations();
   const [activeConvId, setActiveConvId] = useState<number | null>(null);
   const [showNew, setShowNew] = useState(false);
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
@@ -87,6 +87,8 @@ export default function MessagesPage() {
           onSelect={handleSelect}
           onNewChat={() => setShowNew(true)}
           loading={loading}
+          fallo={fallo}
+          onReintentar={refetch}
         />
       </div>
 

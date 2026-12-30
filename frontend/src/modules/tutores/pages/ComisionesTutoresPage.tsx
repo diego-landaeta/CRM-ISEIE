@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Coins, ArrowsClockwise, Warning, CheckCircle, ArrowCounterClockwise, CaretRight, Envelope, Bank, Copy, PaperPlaneTilt } from '@phosphor-icons/react';
+import { Coins, ArrowsClockwise, Warning, WarningCircle, CheckCircle, ArrowCounterClockwise, CaretRight, Envelope, Bank, Copy, PaperPlaneTilt } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
@@ -90,6 +90,8 @@ export default function ComisionesTutoresPage() {
   const [ajustes, setAjustes] = useState<AjustesTutores | null>(null);
   const [abierto, setAbierto] = useState<number | null>(null);
   const [cargando, setCargando] = useState(true);
+  // El servidor no ha respondido: no es lo mismo que «ninguna comisión» (como en el 360).
+  const [fallo, setFallo] = useState(false);
   const [trabajando, setTrabajando] = useState(false);
   const [cambiando, setCambiando] = useState<number | null>(null);
   // «Avisar al tutor»: la fila de la que se abre el diálogo (CRM#165 / CRM-ISEIE#188).
@@ -97,6 +99,7 @@ export default function ComisionesTutoresPage() {
 
   const cargar = useCallback(async () => {
     setCargando(true);
+    setFallo(false);
     try {
       const finDeMes = new Date(Number(periodo.slice(0, 4)), Number(periodo.slice(5, 7)), 0)
         .toISOString().slice(0, 10);
@@ -119,6 +122,9 @@ export default function ComisionesTutoresPage() {
       setLineas(l.success ? (l.data || []) : []);
       setAjustes(a.success ? a.data : null);
       setSinFormacion(sf.success ? (sf.data || []) : []);
+    } catch {
+      setFallo(true);
+      setResumen([]); setLineas([]); setSinFormacion([]); setUltimoConComisiones(null);
     } finally { setCargando(false); }
   }, [periodo, projectId, issuerId, puede]);
 
@@ -130,6 +136,8 @@ export default function ComisionesTutoresPage() {
     base: resumen.reduce((s, r) => s + Number(r.base), 0),
     sinAtribuir: sinFormacion.reduce((s, p) => s + Number(p.importe), 0),
   }), [resumen, sinFormacion]);
+  // Sin respuesta todavía (o sin respuesta, a secas) no hay cifra: un «0,00 €» se lee como dato.
+  const sinCifras = fallo || (cargando && resumen.length === 0);
 
   async function calcular() {
     setTrabajando(true);
@@ -260,12 +268,12 @@ export default function ComisionesTutoresPage() {
       </div>
 
       <FranjaCifras etiqueta="Las comisiones del mes" recorrido="comtutores-tarjetas">
-        <CifraFranja titulo="Por pagar" cifra={euros(total.pendiente)} tono={Number(total.pendiente) > 0 ? 'aviso' : 'neutro'} />
-        <CifraFranja titulo="Ya pagado este mes" cifra={euros(total.pagada)} />
-        <CifraFranja titulo="Cobrado de sus formaciones" cifra={euros(total.base)} />
+        <CifraFranja titulo="Por pagar" cifra={sinCifras ? '—' : euros(total.pendiente)} tono={!sinCifras && Number(total.pendiente) > 0 ? 'aviso' : 'neutro'} />
+        <CifraFranja titulo="Ya pagado este mes" cifra={sinCifras ? '—' : euros(total.pagada)} />
+        <CifraFranja titulo="Cobrado de sus formaciones" cifra={sinCifras ? '—' : euros(total.base)} />
       </FranjaCifras>
 
-      {ajustes && (
+      {ajustes?.aplica_desde && (
         <p className="border-b border-border bg-card px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
           Un porcentaje de lo cobrado, no de lo vendido, desde el{' '}
           <span className="tabular-nums" title="Y nunca antes de la fecha de inicio de cada tutor">{fechaLegible(String(ajustes.aplica_desde))}</span>.
@@ -291,12 +299,16 @@ export default function ComisionesTutoresPage() {
       <div data-recorrido="comtutores-lista" className="border-b border-border bg-card">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3 lg:px-6">
           <span className="text-sm font-semibold">
-            {cargando ? 'Cargando…' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
+            {cargando ? 'Cargando…' : fallo ? 'Sin datos' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
           </span>
-          <span className="text-sm font-semibold tabular-nums">{euros(total.pendiente)}</span>
+          <span className="text-sm font-semibold tabular-nums">{sinCifras ? '—' : euros(total.pendiente)}</span>
         </div>
 
-        {!cargando && resumen.length === 0 ? (
+        {!cargando && fallo ? (
+          <EmptyState icon={WarningCircle} title="No se han podido cargar las comisiones de los tutores"
+            description="No es que no haya: el servidor no ha respondido. Vuelve a intentarlo."
+            action={<Button type="button" variant="outline" size="sm" onClick={() => cargar()}>Reintentar</Button>} />
+        ) : !cargando && resumen.length === 0 ? (
           <EmptyState icon={Coins} title={`Ninguna comisión en ${mesLegible(periodo)}`}
             description={`${ultimoConComisiones ? `La última es de ${mesLegible(ultimoConComisiones)}. ` : ''}Pulsa «Calcular» para crearlas a partir de los cobros. Si sigue vacío, revisa las formaciones y fechas de inicio de los tutores.`}
             action={ultimoConComisiones ? (
