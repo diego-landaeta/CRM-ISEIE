@@ -52,16 +52,12 @@ export default function ConversionFunnel({ stats, total }) {
                 <div className="w-32 flex-shrink-0 text-xs font-medium truncate">{stage.label}</div>
                 <div className="flex-1 h-7 bg-muted/40 rounded-md overflow-hidden relative">
                   <div
-                    className="h-full transition-all duration-300 flex items-center px-2"
+                    className="h-full transition-all duration-300"
                     style={{ width: `${widthPct}%`, background: stage.color }}
-                  >
-                    <span className="text-xs font-bold text-white drop-shadow-sm tabular-nums">
-                      {stage.count}
-                    </span>
-                  </div>
+                  />
                 </div>
-                <div className="w-12 flex-shrink-0 text-xs text-right tabular-nums text-muted-foreground">
-                  {pctOfTotal}%
+                <div className="w-24 flex-shrink-0 text-xs text-right tabular-nums text-muted-foreground">
+                  <span className="font-semibold text-foreground">{stage.count}</span> · {pctOfTotal}%
                 </div>
               </div>
             </div>
