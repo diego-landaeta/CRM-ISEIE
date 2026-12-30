@@ -24,7 +24,7 @@ export default function Pestanas<K extends string>({ pestanas, activa, onCambiar
   className?: string;
 }) {
   return (
-    <div role="tablist" aria-label={etiqueta} className={cn('flex gap-0.5 overflow-x-auto border-b border-border', className)}>
+    <div role="tablist" aria-label={etiqueta} className={cn('flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border', className)}>
       {pestanas.map((p) => {
         const on = p.clave === activa;
         return (

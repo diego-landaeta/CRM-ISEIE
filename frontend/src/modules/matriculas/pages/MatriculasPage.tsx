@@ -243,7 +243,7 @@ export default function MatriculasPage() {
         actions={enCertifex ? null : <VerRecorrido id="solicitud-admision" listo={!loading} />}
       />
 
-      <div data-recorrido="admision-pestanas" className="flex gap-0.5 overflow-x-auto border-b border-border bg-card px-2 lg:px-4 [&>button]:shrink-0">
+      <div data-recorrido="admision-pestanas" className="flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border bg-card px-2 lg:px-4 [&>button]:shrink-0">
         <button
           onClick={() => { setTab('list'); if (enCertifex) navigate('/matriculas'); }}
           className={`-mb-px flex items-center gap-1.5 whitespace-nowrap px-2.5 py-3 text-sm font-medium border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${!enCertifex && (tab === 'list' || (tab === 'webhooks' && !verEmisiones)) ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}

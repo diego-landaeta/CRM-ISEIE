@@ -80,7 +80,7 @@ export function BarraDePestanas({ tabs, sectionLabel, sectionIcon: Icon, hueco }
         // borde inferior corta por la mitad de la pantalla.
         '-mx-4 -mt-4 mb-4 lg:-mx-6 lg:-mt-6 lg:mb-5',
         // Rediseño #1441: pestañas subrayadas, pegadas a la línea de abajo.
-        'flex items-end gap-0.5 overflow-x-auto border-b border-border',
+        'flex items-end gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border',
         'bg-background px-2 sm:px-4 lg:px-6 max-lg:sin-barra',
       )}
     >
