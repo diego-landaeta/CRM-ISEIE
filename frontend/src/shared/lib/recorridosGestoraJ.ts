@@ -54,7 +54,11 @@ export const RECORRIDOS_GESTORA_J: Record<IdRecorridoGestoraJ, RecorridoGestoraJ
     titulo: 'MCP de Claude',
     // Como el menú (`tieneAccesoMcp`) y el servidor (`puedeUsarMcp`).
     permiso: 'mcp.usar',
-    pantalla: ['modules/mcp/pages/McpPage.tsx'],
+    pantalla: [
+      'modules/mcp/pages/McpPage.tsx',
+      'modules/mcp/components/ConexionesClaude.tsx',
+      'modules/mcp/components/ActividadMcp.tsx',
+    ],
     pasos: [
       {
         titulo: 'Claude y el CRM',
@@ -257,7 +261,7 @@ export const RECORRIDOS_GESTORA_J: Record<IdRecorridoGestoraJ, RecorridoGestoraJ
       {
         donde: anclaje('asignacion-como'),
         titulo: 'Cómo funciona',
-        texto: 'Qué cuenta como «activa», cómo se elige entre varias y cómo se monta en Make, paso a paso. Léelo antes de crear la primera.',
+        texto: 'Pulsa para abrirlo: qué cuenta como «activa», cómo se elige entre varias y cómo se monta en Make, paso a paso. Léelo antes de crear la primera.',
       },
       {
         donde: anclaje('asignacion-nueva'),

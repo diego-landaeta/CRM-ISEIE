@@ -41,7 +41,7 @@ export async function update(req, res, next) {
     // Anti-ciclo: si se esta cambiando parent_id, validar que el nuevo padre no sea descendiente
     if (parsed.data.parent_id !== undefined && parsed.data.parent_id !== null) {
       const cycle = await model.isDescendant(Number(req.params.id), parsed.data.parent_id);
-      if (cycle) throw new AppError('No se puede asignar como padre una categoria descendiente (ciclo)', 400, 'CYCLE_DETECTED');
+      if (cycle) throw new AppError('No se puede asignar como padre una categoría descendiente (ciclo)', 400, 'CYCLE_DETECTED');
     }
 
     const c = await model.update(Number(req.params.id), parsed.data);

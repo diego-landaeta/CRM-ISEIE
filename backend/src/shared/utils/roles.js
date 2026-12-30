@@ -213,7 +213,7 @@ export function limpiaRolesExtra(extra, principal) {
 
 /** Para los guardias: el error de siempre, en un solo sitio. */
 export function sinPermiso() {
-  return new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN');
+  return new AppError('No tienes permisos para esta acción', 403, 'FORBIDDEN');
 }
 
 

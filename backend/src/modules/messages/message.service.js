@@ -4,7 +4,7 @@ import * as model from './message.model.js';
 
 export async function getOrCreateDirectConversation(userId, participantId, leadId) {
   if (userId === participantId) {
-    throw new AppError('No puedes crear una conversacion contigo mismo', 400, 'SELF_CONVERSATION');
+    throw new AppError('No puedes crear una conversación contigo mismo', 400, 'SELF_CONVERSATION');
   }
 
   const users = await model.getActiveUsers();
@@ -52,7 +52,7 @@ export async function getOrCreateDirectConversation(userId, participantId, leadI
 
 export async function sendMessage(conversationId, userId, body, referencedLeadId) {
   const allowed = await model.isParticipant(conversationId, userId);
-  if (!allowed) throw new AppError('No eres participante de esta conversacion', 403, 'NOT_PARTICIPANT');
+  if (!allowed) throw new AppError('No eres participante de esta conversación', 403, 'NOT_PARTICIPANT');
 
   return model.insertMessage(conversationId, userId, body, referencedLeadId);
 }
@@ -63,14 +63,14 @@ export async function listConversations(userId, pagination) {
 
 export async function listMessages(conversationId, userId, pagination) {
   const allowed = await model.isParticipant(conversationId, userId);
-  if (!allowed) throw new AppError('No eres participante de esta conversacion', 403, 'NOT_PARTICIPANT');
+  if (!allowed) throw new AppError('No eres participante de esta conversación', 403, 'NOT_PARTICIPANT');
 
   return model.getMessages(conversationId, pagination);
 }
 
 export async function markRead(conversationId, userId) {
   const allowed = await model.isParticipant(conversationId, userId);
-  if (!allowed) throw new AppError('No eres participante de esta conversacion', 403, 'NOT_PARTICIPANT');
+  if (!allowed) throw new AppError('No eres participante de esta conversación', 403, 'NOT_PARTICIPANT');
 
   await model.markConversationRead(conversationId, userId);
 }

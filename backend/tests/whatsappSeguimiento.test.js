@@ -48,6 +48,12 @@ describe('seguimiento de WhatsApp: la foto del día', () => {
     await chat('vetado', { noEscribir: true, mensajes: [['c', 3]] });
     await chat('suelto', { sinLead: true, mensajes: [['c', 3]] });
     await chat('viejo', { mensajes: [['c', 24 * 10]] });
+    // Diego, 23/12/2026: un compañero dado de alta como prospecto, por su móvil o su correo.
+    await chat('companera', { mensajes: [['c', 3]] });
+    await chat('companero', { mensajes: [['c', 3]] });
+    await query("UPDATE users SET whatsapp_phone = '+34 699 111 222' WHERE id = $1", [ids.user]);
+    await query("UPDATE leads SET telefono = '699111222' WHERE id = $1", [ids.leads.companera]);
+    await query('UPDATE leads SET email = $2 WHERE id = $1', [ids.leads.companero, `GESTORA@${MARCA.toLowerCase()}.test`]);
   }, 60000);
 
   afterAll(async () => {
@@ -64,7 +70,7 @@ describe('seguimiento de WhatsApp: la foto del día', () => {
     }
   });
 
-  it('solo mira chats con prospecto vivo, sin grupos, sin «no escribir» y de esta semana', async () => {
+  it('solo mira chats con prospecto vivo, sin grupos, sin equipo, sin «no escribir» y de esta semana', async () => {
     const f = await seg.fotoDelDia(ids.user, { ahora: AHORA });
     expect(f).toEqual({ fecha: '2026-12-16', creada: true, filas: 5 });
     const { rows } = await query('SELECT conversacion_id FROM wa_seguimiento WHERE user_id = $1', [ids.user]);

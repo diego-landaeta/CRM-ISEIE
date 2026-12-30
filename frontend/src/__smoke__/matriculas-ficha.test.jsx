@@ -16,6 +16,7 @@ vi.mock('@/modules/invoices/api/invoices.api', () => ({ invoicesApi: { openPdf }
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 
 import MatriculaDetail from '@/modules/matriculas/components/MatriculaDetail';
+import { loQueFalta } from '@/modules/matriculas/lib/documentos';
 
 afterEach(cleanup);
 
@@ -133,10 +134,13 @@ describe('la ficha en panel lateral, como la de los prospectos', () => {
 
   it('documentos: miniatura, visor grande y «Reemplazar»; el aviso si no abre', async () => {
     abrir();
-    // Los cinco de Diego, todos con su botón: «Reemplazar» en los que hay y «Subir» en los que faltan.
-    expect(screen.getAllByText('Reemplazar').length).toBe(2);
-    expect(screen.getAllByText('Subir').length).toBe(3);
+    // Los cinco de Diego y el contrato (es un máster), todos con su botón: «Subir» en los que faltan y, tras «Reemplazar», «Subir otro» en los que hay.
+    expect(screen.queryByText('Subir otro')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reemplazar' }));
+    expect(screen.getAllByText('Subir otro').length).toBe(2);
+    expect(screen.getAllByText('Subir').length).toBe(4);
     expect(screen.getByLabelText('Subir DNI (detrás)')).toBeTruthy();
+    expect(screen.getByLabelText('Subir Contrato')).toBeTruthy();
     expect(screen.getByLabelText('Subir Foto')).toBeTruthy();
     expect(screen.queryByText(/llega con el formulario/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ver DNI (delante)' }));
@@ -241,9 +245,10 @@ describe('la firma, sobre papel blanco', () => {
   it('la miniatura de la firma va sobre blanco y entera; las demás, como siempre', () => {
     abrir({ ...FICHA, firma_url: '/api/matriculas/1/doc/firma?exp=1&sig=c', documentos_formato: { dni: 'imagen', firma: 'imagen' } });
     const firma = screen.getByRole('button', { name: 'Ver Firma' });
-    expect(firma.className).toContain('bg-white');
+    const miniatura = (boton) => boton.querySelector('[data-miniatura]').className;
+    expect(miniatura(firma)).toContain('bg-white');
     expect(firma.querySelector('img').className).toContain('object-contain');
-    expect(screen.getByRole('button', { name: /Ver DNI/ }).className).not.toContain('bg-white');
+    expect(miniatura(screen.getByRole('button', { name: /Ver DNI/ }))).not.toContain('bg-white');
   });
 });
 
@@ -317,5 +322,65 @@ describe('la gestora y las facturas, desde la ficha de la matrícula', () => {
     sinPermiso.unmount();
     abrirCon({ ...FICHA, lead_id: null, gestora_id: null, gestora_nombre: null }, { puedeAsignar: true });
     expect(screen.queryByRole('button', { name: /^(Cambiar|Asignar)$/ })).toBeNull();
+  });
+});
+
+describe('el contrato y los documentos de la ficha (CRM#1685)', () => {
+  const CONTRATO = { contrato_url: '/api/matriculas/1/doc/contrato?exp=1&sig=d', documentos_formato: { dni: 'imagen', contrato: 'pdf' } };
+  const abrirCon = (cambios) => {
+    const ficha = { ...FICHA, ...cambios };
+    get.mockImplementation(async () => ({ success: true, data: ficha }));
+    abrir(ficha);
+  };
+  const documentos = () => screen.getByRole('region', { name: 'Documentos' });
+
+  it('el contrato es el primero de los documentos y se abre en el visor', async () => {
+    abrirCon(CONTRATO);
+    const botones = [...documentos().querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label'));
+    expect(botones[0]).toBe('Ver Contrato');
+    fireEvent.click(screen.getByRole('button', { name: 'Ver Contrato' }));
+    const visor = await screen.findByRole('dialog', { name: 'Visor: Contrato' });
+    expect(visor.querySelector('iframe').getAttribute('src')).toContain('/crm/api/matriculas/1/doc/contrato?exp=1&sig=d');
+    expect(screen.getByRole('link', { name: /Abrir aparte/ }).getAttribute('href')).toBe('/crm/api/matriculas/1/doc/contrato?exp=1&sig=d');
+  });
+
+  it('un curso dice que no lleva contrato, sin «Falta»; se puede subir uno igual', () => {
+    abrirCon({ curso: 'Curso de Mindfulness', dni_dorso_url: '/a', foto_url: '/b', firma_url: '/c' });
+    expect(screen.getByText('Los cursos no llevan contrato.')).toBeTruthy();
+    expect(screen.queryByText('Falta')).toBeNull();
+    expect(screen.queryByLabelText('Subir Contrato')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reemplazar' }));
+    expect(screen.getByLabelText('Subir Contrato')).toBeTruthy();
+  });
+
+  it('en un máster sin contrato sí falta; si el nombre no lo dice, no se afirma', () => {
+    abrirCon({ curso: 'Máster en Logopedia', dni_dorso_url: '/a', foto_url: '/b', firma_url: '/c' });
+    expect(screen.getAllByText('Falta').length).toBe(1);
+    expect(screen.queryByText(/no llevan contrato/)).toBeNull();
+    cleanup();
+    abrirCon({ curso: 'Mindfulness', dni_dorso_url: '/a', foto_url: '/b', firma_url: '/c' });
+    expect(screen.queryByText('Falta')).toBeNull();
+    expect(screen.getByText('El contrato solo lo llevan los másteres y diplomados.')).toBeTruthy();
+  });
+
+  it('donde el navegador no enseña PDF dentro de la página (Chrome en Android), se abre aparte', async () => {
+    Object.defineProperty(navigator, 'pdfViewerEnabled', { value: false, configurable: true });
+    try {
+      abrirCon(CONTRATO);
+      fireEvent.click(screen.getByRole('button', { name: 'Ver Contrato' }));
+      const visor = await screen.findByRole('dialog', { name: 'Visor: Contrato' });
+      expect(visor.querySelector('iframe')).toBeNull();
+      expect(screen.getAllByRole('link', { name: /Abrir aparte/ }).length).toBe(1);
+    } finally { delete navigator.pdfViewerEnabled; }
+  });
+
+  it('la lista dice con palabras lo que falta, y el contrato no cuenta', () => {
+    const todos = { dni_frente: true, dni_dorso: true, foto: true, titulo: true, firma: true };
+    expect(loQueFalta(todos)).toBe('Completos');
+    expect(loQueFalta({ ...todos, dni_dorso: false })).toBe('Falta DNI (detrás)');
+    expect(loQueFalta({ ...todos, foto: false, firma: false })).toBe('Falta foto y firma');
+    expect(loQueFalta({ ...todos, dni_frente: false, dni_dorso: false })).toBe('Falta el DNI');
+    expect(loQueFalta({ dni_frente: true })).toBe('Faltan 4 de 5');
+    expect(loQueFalta({})).toBe('No ha llegado ninguno');
   });
 });

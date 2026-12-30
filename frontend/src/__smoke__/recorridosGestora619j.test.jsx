@@ -210,7 +210,8 @@ describe('Conexión y Mis preferencias, en el modelo (#619, tanda L)', () => {
   it('el de Webhooks pide justo lo que pide su entrada del menú, y los demás, lo de la suya', async () => {
     const { PERMISOS_WEBHOOKS, NAV_SECTIONS } = await import('@/shared/components/layout/Sidebar');
     expect(RECORRIDOS_GESTORA_J.webhooks.permiso).toEqual(PERMISOS_WEBHOOKS);
-    const entradas = NAV_SECTIONS.flatMap((s) => s.items || []);
+    // En el menú corto, lo que era una entrada suelta es ahora una pestaña de otra.
+    const entradas = NAV_SECTIONS.flatMap((s) => (s.items || []).flatMap((it) => (it.children ? [it, ...it.children] : [it])));
     const permisoDe = (to) => entradas.find((i) => i.to === to)?.permiso;
     expect(permisoDe('/conexion/moodle')).toBe(RECORRIDOS_GESTORA_J.moodle.permiso);
     expect(permisoDe('/conexion/conectores')).toBe(RECORRIDOS_GESTORA_J.conectores.permiso);
@@ -223,7 +224,8 @@ describe('Conexión y Mis preferencias, en el modelo (#619, tanda L)', () => {
     expect(r.pasos.length).toBeLessThanOrEqual(8);
     const codigo = r.pantalla.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    // Con el diseño nuevo, el margen lo trae la pieza `Pantalla`.
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('el botón «Recorrido» de la cabecera ofrece el de cada pantalla', () => {

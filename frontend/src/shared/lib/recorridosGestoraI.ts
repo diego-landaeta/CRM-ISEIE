@@ -45,7 +45,7 @@ import { FINAL_RECORRIDO as FINAL, anclaje } from '@/shared/lib/recorridosComun'
 /** Lo único que cambia en los textos entre los dos CRM. */
 const EN_ESTE_CRM = {
   notificaciones: 'Arriba, lo que pide que hagas algo; abajo, lo que solo hay que saber. Lo repetido va en una fila con su «×N». Pulsa una para ir a lo que avisa.',
-  tipos: 'Apaga los avisos que no quieras recibir y pulsa «Guardar». Se guarda en tu cuenta: un aviso apagado aquí también lo está en «Mis avisos por correo».',
+  tipos: 'Abre «Para hacer» o «Para saber», apaga lo que no quieras recibir y pulsa «Guardar», que sale abajo al cambiar algo. Se guarda en tu cuenta: un aviso apagado aquí también lo está en «Mis avisos por correo».',
 };
 
 export type IdRecorridoGestoraI =
@@ -75,7 +75,7 @@ export const RECORRIDOS_GESTORA_I: Record<IdRecorridoGestoraI, RecorridoGestoraI
       {
         donde: anclaje('feedback-ambito'),
         titulo: 'De quién y desde cuándo',
-        texto: 'Con un campus elegido arriba ves toda su empresa; «Solo …» lo deja en ese campus. Las fechas empiezan en «desde siempre», porque las respuestas llegan poco a poco. Si te sale «Exportar CSV», baja justo eso en una hoja, sin datos de contacto.',
+        texto: 'Con un campus elegido arriba ves toda su empresa; «Solo …» lo deja en ese campus. Las fechas empiezan en «desde siempre», porque las respuestas llegan poco a poco. Si arriba te sale «Exportar CSV», baja justo eso en una hoja, sin datos de contacto.',
       },
       {
         donde: anclaje('feedback-cifras'),
@@ -273,17 +273,17 @@ export const RECORRIDOS_GESTORA_I: Record<IdRecorridoGestoraI, RecorridoGestoraI
       {
         donde: anclaje('registro-fuentes'),
         titulo: 'De dónde',
-        texto: 'Pulsa una o varias para ver solo eso: fichas, documentos, usuarios… Una tachada es que falta su migración y no se está mirando.',
+        texto: 'Al lado, un botón por cada sitio: fichas, documentos, usuarios… Pulsa uno o varios para ver solo eso. Uno tachado es que falta su migración y no se está mirando.',
       },
       {
         donde: anclaje('registro-lista'),
         titulo: 'Cada suceso',
-        texto: 'Cuándo, dónde, quién y qué pasó; lo que falló, en rojo. La «i» abre el detalle y la flecha lleva a la ficha. Se ven los más recientes primero.',
+        texto: 'Cuándo, dónde, quién y qué pasó; lo que falló lleva un aspa roja. La «i» abre el detalle y la flecha lleva a la ficha. Se ven los más recientes primero.',
       },
       {
         donde: anclaje('registro-descargar'),
         titulo: 'Actualizar y descargar',
-        texto: '«Actualizar» lo vuelve a leer. «Descargar CSV» baja lo que ves, con los filtros puestos: si hay más de los que caben, afina o descárgalo.',
+        texto: 'La flecha circular lo vuelve a leer. «Descargar CSV» baja lo que ves, con los filtros puestos: si hay más de los que caben, afina o descárgalo.',
       },
       {
         titulo: 'Y listo',

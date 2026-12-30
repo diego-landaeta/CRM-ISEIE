@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { X, ArrowSquareOut } from '@phosphor-icons/react';
+import { useCallback, useEffect, useId, useState } from 'react';
+import { ArrowSquareOut } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
-import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
+import { Button } from '@/shared/components/ui/button';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import { toast } from '@/shared/hooks/useToast';
 
 /*
@@ -51,14 +55,12 @@ export default function DisputaGestionDialog({ disputa, onClose, onCambio }: {
   /** Para que la lista refresque responsable, «respondida» y notas al cerrar. */
   onCambio: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
   const tituloId = useId();
   const [d, setD] = useState<Detalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [nota, setNota] = useState('');
   const [cambio, setCambio] = useState(false);
-  useModalAccesible(ref, { onClose: () => cerrar(), bloqueado: guardando });
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -106,26 +108,15 @@ export default function DisputaGestionDialog({ disputa, onClose, onCambio }: {
   const cliente = disputa.customer_name || disputa.customer_email || 'Cliente sin nombre';
 
   return (
-    <div className="fixed inset-0 !m-0 z-[80] flex items-end sm:items-center justify-center sm:p-4">
-      <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={() => !guardando && cerrar()} />
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId}
-        className="relative bg-card sm:rounded-lg border border-border w-full max-w-lg max-h-[92vh] flex flex-col">
-        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-border">
-          <div className="min-w-0">
-            <h2 id={tituloId} className="text-base font-semibold">Disputa de {cliente}</h2>
-            <p className="text-xs text-muted-foreground">{disputa.importe} · {disputa.proyecto}</p>
-            <a href={disputa.stripe_url} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-0.5">
-              Responderla en Stripe <ArrowSquareOut size={11} weight="bold" />
-            </a>
-          </div>
-          <button type="button" onClick={cerrar} disabled={guardando} aria-label="Cerrar"
-            className="p-1 rounded-md hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40">
-            <X size={16} weight="bold" />
-          </button>
-        </div>
-
-        <div className="overflow-y-auto px-4 py-3 space-y-4">
+    <Dialogo open onClose={cerrar} bloqueado={guardando} ancho="lg" titulo={`Disputa de ${cliente}`} cancelar={false}
+      ayuda={(
+        <>
+          {disputa.importe} · {disputa.proyecto}
+          <a href={disputa.stripe_url} target="_blank" rel="noopener noreferrer" className="mt-0.5 flex w-fit items-center gap-1 text-primary hover:underline">
+            Responderla en Stripe <ArrowSquareOut size={12} weight="bold" />
+          </a>
+        </>
+      )}>
           {error && (
             <div role="alert" className="border border-destructive/40 bg-destructive-soft text-destructive-soft-foreground rounded-md p-3 text-sm flex flex-wrap items-center gap-2">
               <span>{error}</span>
@@ -136,15 +127,14 @@ export default function DisputaGestionDialog({ disputa, onClose, onCambio }: {
 
           {d && (
             <>
-              <label className="block text-sm">
-                <span className="font-medium">La lleva</span>
-                <select value={d.responsable_id ?? ''} disabled={guardando} data-autofocus
+              <Field label="La lleva" htmlFor={`${tituloId}-lleva`}>
+                <select id={`${tituloId}-lleva`} value={d.responsable_id ?? ''} disabled={guardando} data-autofocus
                   onChange={(e) => cambiar({ responsableId: e.target.value ? Number(e.target.value) : null }, 'cambiar quién la lleva')}
-                  className="mt-1 block w-full h-9 rounded-md border border-border bg-card px-2 text-sm">
+                  className={inputClass}>
                   <option value="">Nadie todavía</option>
                   {d.candidatos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                 </select>
-              </label>
+              </Field>
 
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" checked={Boolean(d.respondida_at)} disabled={guardando}
@@ -156,18 +146,14 @@ export default function DisputaGestionDialog({ disputa, onClose, onCambio }: {
                 </span>
               </label>
 
-              <div>
-                <label htmlFor={`${tituloId}-nota`} className="text-sm font-medium">Nota interna</label>
+              <Field label="Nota interna" htmlFor={`${tituloId}-nota`}>
                 <textarea id={`${tituloId}-nota`} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} rows={3}
                   placeholder="Qué se ha hecho, qué falta, con quién se ha hablado…"
-                  className="mt-1 block w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm" />
-                <div className="flex justify-end mt-1.5">
-                  <button type="button" onClick={anotar} disabled={guardando || !nota.trim()}
-                    className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
-                    {guardando ? 'Guardando…' : 'Añadir nota'}
-                  </button>
+                  className={cn(inputClass, 'h-auto resize-none py-2')} />
+                <div className="mt-2 flex justify-end">
+                  <Button onClick={anotar} disabled={guardando || !nota.trim()}>{guardando ? 'Guardando…' : 'Añadir nota'}</Button>
                 </div>
-              </div>
+              </Field>
 
               <section aria-labelledby={`${tituloId}-hist`}>
                 <h3 id={`${tituloId}-hist`} className="text-sm font-semibold mb-1.5">Historial</h3>
@@ -178,7 +164,7 @@ export default function DisputaGestionDialog({ disputa, onClose, onCambio }: {
                       {d.historial.map((e) => (
                         <li key={e.id} className="border-l-2 border-border pl-2">
                           <p className={e.tipo === 'nota' ? 'whitespace-pre-wrap break-words' : 'text-muted-foreground'}>{textoDelEvento(e)}</p>
-                          <p className="text-[11px] text-muted-foreground">{e.quien || 'Alguien que ya no está'} · {cuando(e.created_at)}</p>
+                          <p className="text-xs text-muted-foreground">{e.quien || 'Alguien que ya no está'} · {cuando(e.created_at)}</p>
                         </li>
                       ))}
                     </ol>
@@ -186,8 +172,6 @@ export default function DisputaGestionDialog({ disputa, onClose, onCambio }: {
               </section>
             </>
           )}
-        </div>
-      </div>
-    </div>
+    </Dialogo>
   );
 }

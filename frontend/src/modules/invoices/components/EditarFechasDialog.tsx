@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
-import { CalendarBlank, WarningCircle } from '@phosphor-icons/react';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { Button } from '@/shared/components/ui/button';
+import { inputClass } from '@/shared/lib/ui';
 import AvisoFechaEnOrden, { motivoFueraDeOrden, sugerenciaDeFecha, type MargenFecha } from './AvisoFechaEnOrden';
 
 const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : '');
@@ -92,72 +95,56 @@ export default function EditarFechasDialog({ invoice, onClose, onSaved }: { invo
   }
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="cambiar-fecha-titulo"
-        className="bg-card rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-        <div className="p-4 border-b border-border">
-          <h3 id="cambiar-fecha-titulo" className="font-semibold text-base">Cambiar fecha — Factura Nº {invoice.codigo || ''}</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">Solo la fecha de emisión y/o de pago. No pide el DNI ni toca importes ni conceptos.</p>
-        </div>
-        <div className="p-4 space-y-3 text-sm">
-          <div>
-            <label htmlFor="cambiar-fecha-emision" className="text-[11px] text-muted-foreground">Fecha de emisión</label>
-            <input id="cambiar-fecha-emision" type="date" value={fechaEmision} onChange={(e) => { setFechaEmision(e.target.value); setError(null); }}
-              className="w-full h-9 px-2 rounded border border-border bg-background text-sm" />
-            {!chocaConAnterior && (
-              <div className="mt-1.5"><AvisoFechaEnOrden margen={margen} fecha={fechaEmision} original={d10(invoice.fecha_emision)} onUsarFecha={setFechaEmision} /></div>
-            )}
-            {chocaConAnterior && !ofertaVigente && margen?.desde && (
-              <p role="status" className="mt-1.5 rounded-md border border-warning/40 bg-warning-soft p-2 text-xs text-warning-soft-foreground">
-                La {margen.desde.codigo}, anterior en la serie, es del {ddmmaaaa(margen.desde.fecha)}. Pulsa «Guardar fecha»:
-                te diremos qué facturas anteriores habría que mover a esta fecha para que la serie siga en orden.
-              </p>
-            )}
+    <Dialogo open onClose={onClose} bloqueado={working}
+      titulo={`Cambiar fecha — Factura Nº ${invoice.codigo || ''}`}
+      ayuda="Solo la fecha de emisión y/o de pago. No pide el DNI ni toca importes ni conceptos."
+      accion={{
+        texto: working && !ofertaVigente ? 'Guardando…' : 'Guardar fecha',
+        onClick: () => guardar(false),
+        disabled: working || (!fechaEmision && !fechaPago) || bloqueada || !!ofertaVigente,
+      }}>
+      <Field label="Fecha de emisión" htmlFor="cambiar-fecha-emision">
+        <input id="cambiar-fecha-emision" type="date" data-autofocus value={fechaEmision} onChange={(e) => { setFechaEmision(e.target.value); setError(null); }}
+          className={inputClass} />
+        {!chocaConAnterior && (
+          <div className="mt-1.5">
+            <AvisoFechaEnOrden margen={margen} fecha={fechaEmision} original={d10(invoice.fecha_emision)} onUsarFecha={setFechaEmision} />
           </div>
-          <div>
-            <label htmlFor="cambiar-fecha-pago" className="text-[11px] text-muted-foreground">Fecha de pago</label>
-            <input id="cambiar-fecha-pago" type="date" value={fechaPago} onChange={(e) => setFechaPago(e.target.value)}
-              className="w-full h-9 px-2 rounded border border-border bg-background text-sm" />
-          </div>
+        )}
+        {chocaConAnterior && !ofertaVigente && margen?.desde && (
+          <p role="status" className="mt-1.5 rounded-md border border-warning/40 bg-warning-soft p-2 text-xs text-warning-soft-foreground">
+            La {margen.desde.codigo}, anterior en la serie, es del {ddmmaaaa(margen.desde.fecha)}. Pulsa «Guardar fecha»:
+            te diremos qué facturas anteriores habría que mover a esta fecha para que la serie siga en orden.
+          </p>
+        )}
+      </Field>
+      <Field label="Fecha de pago" htmlFor="cambiar-fecha-pago">
+        <input id="cambiar-fecha-pago" type="date" value={fechaPago} onChange={(e) => setFechaPago(e.target.value)} className={inputClass} />
+      </Field>
 
-          {ofertaVigente && (
-            <div role="alert" className="rounded-md border border-warning/40 bg-warning-soft p-3 text-xs text-warning-soft-foreground space-y-2">
-              <p>
-                Para ponerle el <strong>{ddmmaaaa(fechaEmision)}</strong>, {listaDeCodigos(ofertaVigente.lista)}{' '}
-                {ofertaVigente.lista.length === 1 ? 'tiene' : 'tienen'} que ir también a esa fecha
-                ({ofertaVigente.lista.map((a) => `${a.codigo}: ${ddmmaaaa(a.fecha)}`).join(' · ')}).
-                En una serie fiscal el número y la fecha van en orden.
-              </p>
-              {ajenas.length > 0 ? (
-                <p className="font-semibold">
-                  No puedes cambiar {listaDeCodigos(ajenas)}: no {ajenas.length === 1 ? 'es' : 'son'} de tu cartera o de tus campus
-                  {ajenas.some((a) => a.gestora) ? ` (la lleva ${ajenas.map((a) => a.gestora).filter(Boolean).join(', ')})` : ''}.
-                  Pide a quien la lleva o a un administrador del campus que le cambie la fecha; después, cambia la tuya.
-                </p>
-              ) : (
-                <button type="button" onClick={() => guardar(true)} disabled={working}
-                  className="w-full h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-                  {working ? 'Cambiando…' : `Cambiar también ${listaDeCodigos(ofertaVigente.lista)} a esa fecha`}
-                </button>
-              )}
-            </div>
-          )}
-
-          {error && (
-            <div role="alert" className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
-              <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
-              <p>{error}</p>
-            </div>
+      {ofertaVigente && (
+        <div role="alert" className="space-y-2 rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning-soft-foreground">
+          <p>
+            Para ponerle el <strong className="font-medium">{ddmmaaaa(fechaEmision)}</strong>, {listaDeCodigos(ofertaVigente.lista)}{' '}
+            {ofertaVigente.lista.length === 1 ? 'tiene' : 'tienen'} que ir también a esa fecha
+            ({ofertaVigente.lista.map((a) => `${a.codigo}: ${ddmmaaaa(a.fecha)}`).join(' · ')}).
+            En una serie fiscal el número y la fecha van en orden.
+          </p>
+          {ajenas.length > 0 ? (
+            <p className="font-medium">
+              No puedes cambiar {listaDeCodigos(ajenas)}: no {ajenas.length === 1 ? 'es' : 'son'} de tu cartera o de tus campus
+              {ajenas.some((a) => a.gestora) ? ` (la lleva ${ajenas.map((a) => a.gestora).filter(Boolean).join(', ')})` : ''}.
+              Pide a quien la lleva o a un administrador del campus que le cambie la fecha; después, cambia la tuya.
+            </p>
+          ) : (
+            <Button type="button" onClick={() => guardar(true)} disabled={working} className="h-auto min-h-8 w-full whitespace-normal py-1.5">
+              {working ? 'Cambiando…' : `Cambiar también ${listaDeCodigos(ofertaVigente.lista)} a esa fecha`}
+            </Button>
           )}
         </div>
-        <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
-          <button onClick={() => guardar(false)} disabled={working || (!fechaEmision && !fechaPago) || bloqueada || !!ofertaVigente}
-            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
-            <CalendarBlank size={14} weight="bold" /> {working && !ofertaVigente ? 'Guardando…' : 'Guardar fecha'}
-          </button>
-        </div>
-      </div>
-    </div>
+      )}
+
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    </Dialogo>
   );
 }

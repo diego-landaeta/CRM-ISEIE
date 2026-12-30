@@ -65,6 +65,17 @@ beforeEach(() => {
   permisos.mapa = { 'monitask.view': true, 'monitask.configurar': true };
 });
 
+describe('la tarjeta, a quien no la configura', () => {
+  it('con Monitask encendido no pide su estado (el servidor contesta 403) ni sale', async () => {
+    permisos.mapa = { 'monitask.view': true };
+    sesion.user = { funciones: { monitask: true } };
+    const { container } = render(<MemoryRouter><MonitaskCard /></MemoryRouter>);
+    await Promise.resolve();
+    expect(get.mock.calls.filter(([u]) => String(u).includes('/monitask/estado'))).toHaveLength(0);
+    expect(container.innerHTML).toBe('');
+  });
+});
+
 describe('qué dice el servidor', () => {
   it('lo que diga /auth/me; si no dice nada (servidor anterior), como antes: solo en pruebas', () => {
     expect(funcionEncendida({ funciones: { monitask: true } }, 'monitask')).toBe(true);

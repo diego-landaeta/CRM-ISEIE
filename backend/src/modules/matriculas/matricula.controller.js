@@ -4,16 +4,18 @@ import { createSchema, updateSchema, setEstadoSchema } from './matricula.validat
 import { AppError } from '../../shared/utils/AppError.js';
 import { saveLocal, getLocal, deleteLocal } from '../../shared/services/localStorage.service.js';
 import { urlFirmada, firmaValida } from '../../shared/utils/firmaDeDocumento.js';
+import { contratoAlMomento } from './admision.contratos.js';
 import { proyectosDelAmbito, veTodoElCrm, campusDeLaPersona } from '../../shared/utils/ambito.js';
 
 /**
  * Los documentos de una matrícula y sus columnas. Los cinco de Diego (#199):
  * «DNI por las dos caras, foto, título, firma» (el DNI de detrás y la foto,
- * desde la migración 212).
+ * desde la migración 212) y el contrato, que mandan los másteres y diplomados
+ * (28/12/2026, migración 409).
  */
-const TIPOS_DOC = ['dni', 'dni_dorso', 'foto', 'titulo', 'firma'];
-const CLAVE = { dni: 'dni_doc_key', dni_dorso: 'dni_dorso_key', foto: 'foto_key', titulo: 'titulo_doc_key', firma: 'firma_key' };
-const URL_DOC = { dni: 'dni_doc_url', dni_dorso: 'dni_dorso_url', foto: 'foto_url', titulo: 'titulo_doc_url', firma: 'firma_url' };
+const TIPOS_DOC = ['dni', 'dni_dorso', 'foto', 'titulo', 'firma', 'contrato'];
+const CLAVE = { dni: 'dni_doc_key', dni_dorso: 'dni_dorso_key', foto: 'foto_key', titulo: 'titulo_doc_key', firma: 'firma_key', contrato: 'contrato_key' };
+const URL_DOC = { dni: 'dni_doc_url', dni_dorso: 'dni_dorso_url', foto: 'foto_url', titulo: 'titulo_doc_url', firma: 'firma_url', contrato: 'contrato_url' };
 
 /**
  * La ficha tal como la pinta la pantalla: con su prospecto, sus documentos
@@ -24,7 +26,22 @@ const URL_DOC = { dni: 'dni_doc_url', dni_dorso: 'dni_dorso_url', foto: 'foto_ur
  */
 async function fichaCompleta(id, yaLeida = null) {
   const m = yaLeida || await model.findById(id);
-  return { ...conContrato(conDocumentosFirmados(m)), historial: await model.historial(id) };
+  return { ...sinArchivosEnTexto(conContrato(conDocumentosFirmados(m))), historial: await model.historial(id) };
+}
+
+/**
+ * La ficha, sin los archivos grandes que van en texto dentro del envío (DNI, título,
+ * CV…): eran hasta 20 MB cada vez que se abría, y la pantalla no los usa. En la base
+ * siguen. La firma, que pesa poco, va tal cual llegó (Diego, 01/10).
+ */
+const ARCHIVO_GRANDE = 100_000;
+function sinArchivosEnTexto(m) {
+  const { contrato_generado: _interno, ...ficha } = m;
+  if (ficha.datos_admision && typeof ficha.datos_admision === 'object') {
+    ficha.datos_admision = Object.fromEntries(Object.entries(ficha.datos_admision)
+      .map(([k, v]) => [k, typeof v === 'string' && v.length > ARCHIVO_GRANDE && /^data:[^,]{1,100};base64,/i.test(v) ? '📎' : v]));
+  }
+  return ficha;
 }
 
 /**
@@ -48,7 +65,7 @@ function conContrato(m) {
  * firma de Elementor): en la lista serían megas que nadie mira.
  */
 function filaDeLaLista(m) {
-  const { datos_admision: _enLaFicha, ...fila } = conContrato(conQueDocumentos(conDocumentosFirmados(m)));
+  const { datos_admision: _enLaFicha, contrato_generado: _interno, ...fila } = conContrato(conQueDocumentos(conDocumentosFirmados(m)));
   return fila;
 }
 
@@ -65,7 +82,7 @@ async function esDeMiAmbito(req, projectId) {
  */
 async function matriculaDeMiAmbito(req) {
   const m = await model.findById(parseInt(req.params.id));
-  if (!m) throw new AppError('Matricula no encontrada', 404, 'NOT_FOUND');
+  if (!m) throw new AppError('Matrícula no encontrada', 404, 'NOT_FOUND');
   if (!(await esDeMiAmbito(req, m.project_id))) throw new AppError('No tienes acceso a esa matrícula', 403, 'FORBIDDEN');
   return m;
 }
@@ -118,7 +135,7 @@ export async function create(req, res, next) {
     if (!(await esDeMiAmbito(req, parsed.data.project_id))) throw new AppError('No tienes acceso a ese campus', 403, 'FORBIDDEN');
     if (parsed.data.conversion_id) {
       const exists = await model.findByConversion(parsed.data.conversion_id);
-      if (exists) throw new AppError('Ya existe matricula para esta conversion', 409, 'DUPLICATE');
+      if (exists) throw new AppError('Ya existe matrícula para esta conversión', 409, 'DUPLICATE');
     }
     const created = await model.create({ ...parsed.data, user_id: req.user?.userId || null });
     res.status(201).json({ success: true, data: created });
@@ -131,7 +148,7 @@ export async function update(req, res, next) {
     if (!parsed.success) throw new AppError('Datos invalidos', 400, 'VALIDATION_ERROR');
     await matriculaDeMiAmbito(req);
     const updated = await model.update(parseInt(req.params.id), parsed.data);
-    if (!updated) throw new AppError('Matricula no encontrada', 404, 'NOT_FOUND');
+    if (!updated) throw new AppError('Matrícula no encontrada', 404, 'NOT_FOUND');
     res.json({ success: true, data: await fichaCompleta(updated.id) });
   } catch (err) { next(err); }
 }
@@ -159,7 +176,7 @@ export async function setEstado(req, res, next) {
     // quién y, si es un rechazo, el motivo (#199).
     const updated = await model.conTransaccion(async (db) => {
       const fila = await model.setEstado(parseInt(req.params.id), parsed.data.estado, req.user.userId, parsed.data.motivo_rechazo, db);
-      if (!fila) throw new AppError('Matricula no encontrada', 404, 'NOT_FOUND');
+      if (!fila) throw new AppError('Matrícula no encontrada', 404, 'NOT_FOUND');
       await model.registrarEvento({
         matriculaId: fila.id, evento: 'estado', estado: parsed.data.estado,
         motivo: parsed.data.estado === 'rechazada' ? parsed.data.motivo_rechazo : null, userId: req.user.userId, db,
@@ -195,6 +212,11 @@ function conDocumentosFirmados(m) {
       formatos[tipo] = /\.pdf$/i.test(m[claves[tipo]]) ? 'pdf' : 'imagen';
     }
   }
+  // El contrato que se monta al abrirlo no tiene archivo, y se ve igual que los demás.
+  if (m.contrato_generado && !m.contrato_key) {
+    salida.contrato_url = urlFirmada(m.id, 'contrato');
+    formatos.contrato = 'pdf';
+  }
   salida.documentos_formato = formatos;
   return salida;
 }
@@ -209,7 +231,7 @@ function conQueDocumentos(m) {
     ...m,
     documentos: {
       dni_frente: !!m.dni_doc_key, dni_dorso: !!m.dni_dorso_key, foto: !!m.foto_key,
-      titulo: !!m.titulo_doc_key, firma: !!m.firma_key,
+      titulo: !!m.titulo_doc_key, firma: !!m.firma_key, contrato: !!(m.contrato_key || m.contrato_generado),
     },
   };
 }
@@ -217,7 +239,7 @@ function conQueDocumentos(m) {
 export async function uploadDoc(req, res, next) {
   try {
     const tipo = req.params.tipo;
-    if (!TIPOS_DOC.includes(tipo)) throw new AppError('Tipo invalido', 400, 'INVALID_TYPE');
+    if (!TIPOS_DOC.includes(tipo)) throw new AppError('Tipo no válido', 400, 'INVALID_TYPE');
     if (!req.file) throw new AppError('Archivo requerido', 400, 'FILE_REQUIRED');
     const m = await matriculaDeMiAmbito(req);
     const ext = (req.file.originalname.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -266,15 +288,19 @@ export async function uploadDoc(req, res, next) {
 export async function getDoc(req, res, next) {
   try {
     const tipo = req.params.tipo;
-    if (!TIPOS_DOC.includes(tipo)) throw new AppError('Tipo invalido', 400, 'INVALID_TYPE');
+    if (!TIPOS_DOC.includes(tipo)) throw new AppError('Tipo no válido', 400, 'INVALID_TYPE');
     const id = parseInt(req.params.id);
     if (!firmaValida({ id, tipo, exp: req.query.exp, sig: req.query.sig })) {
       // El mismo 403 tanto si la firma falta, como si esta mal, como si ha
       // caducado: decir cual de las tres es ayuda a quien lo esta probando.
-      throw new AppError('Enlace no valido o caducado', 403, 'FIRMA_INVALIDA');
+      throw new AppError('Enlace no válido o caducado', 403, 'FIRMA_INVALIDA');
     }
     const m = await model.findById(id);
     const keyMap = CLAVE;
+    if (tipo === 'contrato' && m && !m.contrato_key && m.contrato_generado) {
+      res.setHeader('Content-Type', 'application/pdf');
+      return res.send(await contratoAlMomento(m));
+    }
     if (!m || !m[keyMap[tipo]]) return res.status(404).end();
     const ext = m[keyMap[tipo]].split('.').pop().toLowerCase();
     const mime = ext === 'pdf' ? 'application/pdf' : (ext === 'png' ? 'image/png' : (ext === 'webp' ? 'image/webp' : 'image/jpeg'));
