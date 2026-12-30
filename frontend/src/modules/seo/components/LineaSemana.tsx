@@ -54,7 +54,7 @@ export function LineaSemana({ semana }: { semana: Semana | null }) {
         <>
           <span className="text-muted-foreground">·</span>
           <span>
-            posición media <span className="tabular-nums font-semibold">{dec(a.posicion)}</span>
+            Posición media <span className="tabular-nums font-semibold">{dec(a.posicion)}</span>
             <Cambio valor={v?.posicion} enPuntos menosEsMejor />
           </span>
         </>

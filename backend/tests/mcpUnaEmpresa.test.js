@@ -36,6 +36,13 @@ describe('un Claude, una empresa', () => {
     expect(porEvaluar).not.toHaveBeenCalled();
     expect(guardarEvaluaciones).not.toHaveBeenCalled();
   });
+  it('las prioridades de la Cola llevan el mismo candado', async () => {
+    const dos = ambito(campus(1, 10), campus(2, 20));
+    for (const n of ['cola_por_priorizar', 'guardar_prioridades']) {
+      const h = HERRAMIENTAS_IA.find((x) => x.nombre === n);
+      await expect(intenta(h, dos, { prioridades: [{ lead_id: 1, nivel: 'alta', puesto: 1, motivo: 'x' }] })).rejects.toMatchObject({ code: 'MCP_UNA_EMPRESA' });
+    }
+  });
   it('un campus sin empresa no se cuela', async () => {
     await expect(intenta(leer, ambito(campus(1, 10), campus(3, null)))).rejects.toMatchObject({ code: 'MCP_UNA_EMPRESA' });
   });

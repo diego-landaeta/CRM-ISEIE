@@ -155,7 +155,7 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
       {datos && (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold text-muted-foreground">Siempre</p>
+            <p className="text-xs font-semibold text-muted-foreground">Siempre</p>
             <ul className="space-y-1.5" data-testid="moodle-roles-siempre">
               {datos.siempre.map((r) => (
                 <li key={r.rol} className="flex items-start gap-2 text-sm">
@@ -170,7 +170,7 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
           </div>
 
           <fieldset className="space-y-1.5" disabled={bloqueado} title={puedeEditar ? undefined : SIN_PERMISO}>
-            <legend className="text-[11px] font-semibold text-muted-foreground mb-1.5">Añadidos en este campus</legend>
+            <legend className="text-xs font-semibold text-muted-foreground mb-1.5">Añadidos en este campus</legend>
             {opciones.map((r) => (
               <Casilla key={r.rol} id={`moodle-rol-${r.rol}-${projectId}`}
                 marcada={marcados.includes(r.rol)} deshabilitada={bloqueado}
@@ -180,7 +180,7 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
           </fieldset>
 
           <form onSubmit={anadirOtro} className="space-y-1">
-            <label htmlFor={`moodle-rol-nuevo-${projectId}`} className="text-[11px] font-semibold text-muted-foreground block">
+            <label htmlFor={`moodle-rol-nuevo-${projectId}`} className="text-xs font-semibold text-muted-foreground block">
               Otro rol (su nombre corto en Moodle)
             </label>
             <div className="flex gap-2 max-w-sm">
@@ -190,7 +190,7 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
                 aria-invalid={errorNuevo ? true : undefined}
                 aria-describedby={errorNuevo ? `moodle-rol-nuevo-error-${projectId}` : undefined} />
               <button type="submit" disabled={bloqueado || !nuevo.trim()}
-                className="inline-flex flex-shrink-0 items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted disabled:opacity-50">
+                className="inline-flex flex-shrink-0 items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted disabled:opacity-50">
                 <Plus size={12} weight="bold" aria-hidden="true" /> Añadir
               </button>
             </div>

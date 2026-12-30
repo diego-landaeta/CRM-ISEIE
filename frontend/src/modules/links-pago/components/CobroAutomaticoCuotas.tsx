@@ -14,7 +14,7 @@ import { verCobroAutomatico, cambiarCobroAutomatico, type CobroAutomatico, type 
 */
 
 export function dinero(n: unknown) {
-  return `${Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  return `${Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' as unknown as boolean, minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 }
 export function fechaCorta(d: string | null | undefined) {
   if (!d) return 'sin fecha';
