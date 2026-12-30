@@ -262,6 +262,12 @@ export const SECCIONES = [
         ],
       },
       {
+        // Manda datos de compradores (con hash) fuera del CRM y guarda un token: de serie, solo el superadmin.
+        clave: 'compras_meta', nombre: 'Enviar las compras a Meta', acciones: [
+          a('gestionar', 'Enviar las compras a Meta', 'Por campus, conectar el píxel, encender o apagar el envío de las compras cobradas, ver qué ha salido y reenviar las fallidas.', NADIE),
+        ],
+      },
+      {
         // CRM-ISEIE#899 (gemela de CRM#36): lo que pasa en Google antes de la visita (búsquedas, posiciones, indexación).
         clave: 'search_console', nombre: 'Search Console', acciones: [
           a('view', 'Ver Tráfico orgánico', 'Clics, impresiones, posición, búsquedas y páginas de Google, y qué páginas de formación no están indexadas.', yPM(ADMIN_SOPORTE)),
