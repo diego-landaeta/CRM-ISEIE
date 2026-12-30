@@ -9,6 +9,10 @@ import EditConversionDialog from './EditConversionDialog';
 import { Plus, Receipt, CreditCard, Trash, CheckCircle, ArrowCounterClockwise, PencilSimple, Warning, UserMinus, X } from '@phosphor-icons/react';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import InvoiceButton from '@/modules/invoices/components/InvoiceButton';
 import EmitirBorradorDialog from '@/modules/invoices/components/EmitirBorradorDialog';
 import { invoicesApi, type Invoice } from '@/modules/invoices/api/invoices.api';
@@ -299,13 +303,42 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
 
             return (
               <div key={c.id} className="py-5 last:pb-1">
-                {/* Gemela de CRM#917: en el móvil la fila de botones baja debajo del programa y salta de
-                    línea, para no sacar la página de la pantalla; en el PC va a la derecha.
-                    CRM-ISEIE#1066: el nombre del curso guarda un ancho mínimo para que no lo aplasten.
-                    A la vista, lo de cobrar; lo demás de la venta, en su «⋮». */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-4">
-                  <div className="min-w-0 sm:flex-1 sm:min-w-[12rem]">
-                    <h3 className="text-base font-semibold">{c.producto_contratado}</h3>
+                {/* El curso y su «⋮» en la primera línea; el estado, debajo; y lo de cobrar, en su fila.
+                    Con todo en una línea, el «⋮» se caía solo a otra en cuanto el panel era estrecho. */}
+                <div className="mb-4 space-y-3">
+                  <div className="min-w-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="min-w-0 text-base font-semibold [overflow-wrap:anywhere]">{c.producto_contratado}</h3>
+                      {canManage && (
+                        <MenuAcciones flotante etiqueta={`Más acciones de ${c.producto_contratado || 'la venta'}`}>
+                          <OpcionMenu icono={<PencilSimple size={16} />} onClick={() => setEditDialogConv(c)}
+                            title="Editar datos de la conversión (producto, importe, fechas, método)">
+                            Editar
+                          </OpcionMenu>
+                          <OpcionMenu icono={<UserMinus size={16} />} onClick={() => setBajaConv(c)}
+                            title={c.baja_fecha ? 'Ver, cambiar o deshacer la baja del alumno' : 'Dar de baja al alumno: deja el curso o no pagará más'}>
+                            {c.baja_fecha ? 'Baja' : 'Dar de baja'}
+                          </OpcionMenu>
+                          {Number(c.importe_pagado) > 0 && (
+                            <OpcionMenu icono={<ArrowCounterClockwise size={16} />} onClick={() => setRefundDialogConv(c)}
+                              title="Registrar devolución (fase de prueba)">
+                              Devolver (prueba)
+                            </OpcionMenu>
+                          )}
+                          <SeparadorMenu />
+                          {porQueNoBorrar ? (
+                            <AccionNoPermitida porque={porQueNoBorrar} ariaLabel="Eliminar (no disponible)" testId="borrar-venta-no-permitido" className={OPCION}>
+                              <Trash size={16} />
+                              Eliminar
+                            </AccionNoPermitida>
+                          ) : (
+                            <OpcionMenu icono={<Trash size={16} />} onClick={() => handleDeleteConversion(c.id)} title="Eliminar">
+                              Eliminar
+                            </OpcionMenu>
+                          )}
+                        </MenuAcciones>
+                      )}
+                    </div>
                     {/* El estado, delante de la fecha: el título se queda con su línea entera. */}
                     <div className="mt-1 text-sm text-muted-foreground [&>*]:mr-2">
                       {pagado && <Badge variant="exito">Pagado</Badge>}
@@ -329,7 +362,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                     </div>
                   </div>
                   {canManage && (
-                    <div className="flex flex-wrap items-center gap-1.5 sm:justify-end sm:max-w-[65%]">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {!pagado && (
                         <button
                           onClick={() => setPaymentDialogConv(c)}
@@ -360,38 +393,11 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       >
                         {sinPlan ? 'Crear plan de cuotas' : c.metodo_pago === 'fraccionado' ? 'Cuotas' : 'Fraccionar'}
                       </button>
-                      <MenuAcciones flotante etiqueta={`Más acciones de ${c.producto_contratado || 'la venta'}`}>
-                        <OpcionMenu icono={<PencilSimple size={16} />} onClick={() => setEditDialogConv(c)}
-                          title="Editar datos de la conversión (producto, importe, fechas, método)">
-                          Editar
-                        </OpcionMenu>
-                        <OpcionMenu icono={<UserMinus size={16} />} onClick={() => setBajaConv(c)}
-                          title={c.baja_fecha ? 'Ver, cambiar o deshacer la baja del alumno' : 'Dar de baja al alumno: deja el curso o no pagará más'}>
-                          {c.baja_fecha ? 'Baja' : 'Dar de baja'}
-                        </OpcionMenu>
-                        {Number(c.importe_pagado) > 0 && (
-                          <OpcionMenu icono={<ArrowCounterClockwise size={16} />} onClick={() => setRefundDialogConv(c)}
-                            title="Registrar devolución (fase de prueba)">
-                            Devolver (prueba)
-                          </OpcionMenu>
-                        )}
-                        <SeparadorMenu />
-                        {porQueNoBorrar ? (
-                          <AccionNoPermitida porque={porQueNoBorrar} ariaLabel="Eliminar (no disponible)" testId="borrar-venta-no-permitido" className={OPCION}>
-                            <Trash size={16} />
-                            Eliminar
-                          </AccionNoPermitida>
-                        ) : (
-                          <OpcionMenu icono={<Trash size={16} />} onClick={() => handleDeleteConversion(c.id)} title="Eliminar">
-                            Eliminar
-                          </OpcionMenu>
-                        )}
-                      </MenuAcciones>
                     </div>
                   )}
                   {/* Sin poder gestionarla: no se esconde, sale apagado y dice por qué (gemela de CRM#1341). */}
                   {!canManage && porQueNo && (
-                    <div className="flex flex-wrap gap-1.5 sm:justify-end sm:max-w-[65%]" data-testid="venta-acciones-no-permitidas">
+                    <div className="flex flex-wrap gap-1.5" data-testid="venta-acciones-no-permitidas">
                       <AccionNoPermitida porque={porQueNo} testId="editar-venta-no-permitido"
                         className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] border border-border bg-card text-foreground text-sm font-medium">
                         <PencilSimple size={14} />
@@ -548,68 +554,44 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
       <ConfirmDialog open={pendingPayment !== null} title="¿Eliminar pago?" message="Se recalculará el total de la conversión." onConfirm={doDeletePayment} onCancel={() => setPendingPayment(null)} />
       {/* Dialog eliminar conversión con motivo obligatorio para auditoría */}
       {pendingConversion !== null && (
-        <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center p-4" onClick={() => setPendingConversion(null)}>
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div role="dialog" className="relative bg-card rounded-lg border border-border w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
-            <h4 className="font-semibold text-base mb-1">Eliminar compra</h4>
-            <p className="text-xs text-muted-foreground mb-4">
-              Se eliminarán todos sus pagos. Esta acción no se puede deshacer, pero quedará un registro en el historial del lead con el motivo. Si tiene facturas sin anular o comisiones ya pagadas, no se podrá eliminar.
-            </p>
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1.5 block">Motivo *</label>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { value: 'duplicada', label: 'Duplicada' },
-                    { value: 'error_carga', label: 'Error al cargar' },
-                    { value: 'anulacion_cliente', label: 'Anulación cliente' },
-                    { value: 'otro', label: 'Otro' },
-                  ].map((r) => (
-                    <button key={r.value} type="button"
-                      onClick={() => setDeleteReason(r.value)}
-                      className={`h-9 rounded-md border text-xs font-medium ${deleteReason === r.value ? 'bg-destructive text-white border-destructive' : 'border-border bg-card hover:bg-muted'}`}
-                    >{r.label}</button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1.5 block">
-                  Detalle {deleteReason === 'otro' ? '*' : '(opcional)'}
-                </label>
-                <textarea
-                  value={deleteMotivo}
-                  onChange={(e) => setDeleteMotivo(e.target.value)}
-                  rows={2}
-                  placeholder={deleteReason === 'duplicada' ? 'Ej: misma compra cargada 2 veces por error' : 'Detalle del motivo...'}
-                  className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm resize-none"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 mt-5">
-              <button onClick={() => setPendingConversion(null)}
-                className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
-                Cancelar
-              </button>
-              <button onClick={doDeleteConversion}
-                className="h-8 px-4 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 inline-flex items-center gap-1">
-                <Trash size={14} weight="bold" /> Eliminar
-              </button>
+        <Dialogo open onClose={() => setPendingConversion(null)} focoEnCancelar titulo="Eliminar compra"
+          accion={{ texto: 'Eliminar', onClick: doDeleteConversion, tono: 'peligro' }}>
+          <p className="text-sm text-muted-foreground">
+            Se eliminarán todos sus pagos. Esta acción no se puede deshacer, pero quedará un registro en el historial del lead con el motivo. Si tiene facturas sin anular o comisiones ya pagadas, no se podrá eliminar.
+          </p>
+          <div>
+            <p id="motivo-eliminar-compra" className="mb-1.5 px-1 text-sm font-medium">Motivo</p>
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-labelledby="motivo-eliminar-compra">
+              {[
+                { value: 'duplicada', label: 'Duplicada' },
+                { value: 'error_carga', label: 'Error al cargar' },
+                { value: 'anulacion_cliente', label: 'Anulación cliente' },
+                { value: 'otro', label: 'Otro' },
+              ].map((r) => (
+                <button key={r.value} type="button" aria-pressed={deleteReason === r.value}
+                  onClick={() => setDeleteReason(r.value)}
+                  className={cn('h-8 rounded-md border text-sm', deleteReason === r.value ? 'border-foreground/30 bg-muted font-medium' : 'border-border bg-card text-muted-foreground hover:bg-muted/50')}
+                >{r.label}</button>
+              ))}
             </div>
           </div>
-        </div>
+          <Field label={deleteReason === 'otro' ? 'Detalle' : 'Detalle (opcional)'} required={deleteReason === 'otro'} htmlFor="detalle-eliminar-compra">
+            <textarea
+              id="detalle-eliminar-compra"
+              value={deleteMotivo}
+              onChange={(e) => setDeleteMotivo(e.target.value)}
+              rows={2}
+              placeholder={deleteReason === 'duplicada' ? 'Ej: misma compra cargada 2 veces por error' : 'Detalle del motivo…'}
+              className={cn(inputClass, 'h-auto resize-none py-2')}
+            />
+          </Field>
+        </Dialogo>
       )}
       {bajaConv && (
-        <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center p-4" onClick={() => setBajaConv(null)}>
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div role="dialog" aria-modal="true" aria-label={`Baja del alumno: ${bajaConv.producto_contratado}`}
-            className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={() => setBajaConv(null)} aria-label="Cerrar"
-              className="absolute right-2 top-2 z-10 p-1.5 rounded-md text-muted-foreground hover:bg-muted">
-              <X size={16} weight="bold" />
-            </button>
-            <BajaAlumnoCard conversionId={bajaConv.id} producto={bajaConv.producto_contratado} onCambio={() => load()} />
-          </div>
-        </div>
+        <Dialogo open onClose={() => setBajaConv(null)} ancho="lg" titulo="Baja del alumno" ayuda={bajaConv.producto_contratado}
+          etiqueta={`Baja del alumno: ${bajaConv.producto_contratado}`} cancelar="Cerrar">
+          <BajaAlumnoCard conversionId={bajaConv.id} enDialogo onCambio={() => load()} />
+        </Dialogo>
       )}
       <InstallmentsDialog
         conversion={installmentsDialogConv}

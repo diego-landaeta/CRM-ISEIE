@@ -48,8 +48,12 @@ describe('ConversionsTab · dar de baja desde la ficha (CRM-ISEIE#1066)', () => 
     fireEvent.click(await screen.findByRole('menuitem', { name: /Dar de baja/ }));
     expect(screen.getByRole('dialog', { name: /Baja del alumno: Curso de prueba/ })).toBeInTheDocument();
     expect(screen.getByTestId('tarjeta-baja')).toHaveTextContent('baja de la venta 77');
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByTestId('tarjeta-baja')).not.toBeInTheDocument();
+    // La X de arriba y «Cerrar» del pie: los dos cierran.
+    for (const cual of [0, 1]) {
+      if (cual) fireEvent.click(screen.getByRole('menuitem', { name: /Dar de baja/ }));
+      fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[cual]);
+      expect(screen.queryByTestId('tarjeta-baja')).not.toBeInTheDocument();
+    }
   });
 
   it('Escape cierra el diálogo', async () => {

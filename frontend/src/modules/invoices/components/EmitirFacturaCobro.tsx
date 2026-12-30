@@ -35,7 +35,7 @@ type CobroEnCola = {
 type FacturaDeVenta = { id: number; codigo: string | null; payment_id: number | null; tipo: string; estado: string };
 type Respuesta = { project_id: number; cobros: CobroEnCola[]; facturas: FacturaDeVenta[]; puede_emitir?: boolean };
 
-const euros = (n: unknown) => `${Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const euros = (n: unknown) => `${Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' as unknown as boolean, minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const fechaCorta = (s: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
