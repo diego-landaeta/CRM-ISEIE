@@ -10,6 +10,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Button } from '@/shared/components/ui/button';
 import CorreoAlumnoDialog from '../components/CorreoAlumnoDialog';
+import SuspensionManualAjustes from '../components/SuspensionManualAjustes';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import {
   impagosApi, resumenCompleto, errorDe, type Resumen, type AjusteCampus, type Modo, type CuotaImpago, type Suspension,
@@ -309,6 +310,7 @@ export default function ImpagosPage() {
 
       <ComoFunciona />
 
+      <SuspensionManualAjustes />
       {ajustes && (
         <section className="border-b border-border bg-card" aria-labelledby="impagos-ajustes" data-recorrido="impagos-campus">
           <div className="px-4 lg:px-6 py-3 flex flex-wrap items-center gap-2">

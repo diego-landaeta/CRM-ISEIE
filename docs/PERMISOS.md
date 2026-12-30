@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1119 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
+1124 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -920,6 +920,11 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | cursos | `GET /api/moodle/contenido/cursos` | (no existía) | (ruta nueva) | `moodle.subir_contenido` |
 | curso | `GET /api/moodle/contenido/cursos/:id` | (no existía) | (ruta nueva) | `moodle.subir_contenido` |
 | subir | `POST /api/moodle/contenido/cursos/:id/secciones/:seccion` | (no existía) | (ruta nueva) | `moodle.subir_contenido` |
+| verAjustes | `GET /api/moodle/suspension/ajustes` | (no existía) | (ruta nueva) | `moodle.suspender_ajustes` |
+| guardarAjuste | `PUT /api/moodle/suspension/ajustes/:projectId` | (no existía) | (ruta nueva) | `moodle.suspender_ajustes` |
+| ver | `GET /api/moodle/suspension/alumnos/:leadId` | (no existía) | (ruta nueva) | `moodle.suspender` |
+| suspender | `POST /api/moodle/suspension/alumnos/:leadId` | (no existía) | (ruta nueva) | `moodle.suspender` |
+| reactivar | `POST /api/moodle/suspension/alumnos/:leadId/reactivar` | (no existía) | (ruta nueva) | `moodle.suspender` |
 | conectar | `POST /api/moodle/campus/:id/conexion` | (no existía) | (ruta nueva) | `moodle.conectar` |
 | desconectar | `DELETE /api/moodle/campus/:id/conexion` | (no existía) | (ruta nueva) | `moodle.conectar` |
 
@@ -2039,6 +2044,8 @@ lo que pide para tener sentido (editar pide ver).
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
 |---|---|---|---|---|
 | Ver el Moodle de los campus | `moodle.view` | Los cursos, alumnos y recursos del Moodle de cada campus. Solo lectura. | Admin, Project manager |  |
+| Suspender y reactivar a un alumno | `moodle.suspender` | Desde su ficha, suspender la cuenta de un alumno en el Moodle de su campus, con un motivo, y volver a activarla. No borra nada. Solo donde esté encendido en el campus. | Admin, Soporte |  |
+| Encender la suspensión a mano | `moodle.suspender_ajustes` | Por campus, permitir (o no) que se suspenda a un alumno desde su ficha. | solo superadmin |  |
 | Conectar un Moodle | `moodle.conectar` | Guardar o quitar el token de un campus. | solo superadmin | `moodle.view` |
 | Unir productos con cursos de Moodle | `moodle.cursos_producto` | Elegir, cambiar o quitar el curso de Moodle de cada producto de sus campus. | Admin, Soporte |  |
 | Crear cursos en Moodle | `moodle.crear_cursos` | Crear o actualizar en el Moodle de sus campus el curso de una formación, con una sección por módulo. | Admin, Soporte |  |
