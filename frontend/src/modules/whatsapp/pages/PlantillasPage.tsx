@@ -13,6 +13,7 @@ import { PASOS_DE_PLANTILLAS, VISTO_PLANTILLAS } from '../components/tourDePlant
 import { whatsappApi, type PlantillaWhatsapp } from '../api/whatsapp.api';
 import usePermission from '@/shared/hooks/usePermission';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Button } from '@/shared/components/ui/button';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 
@@ -106,13 +107,16 @@ export default function PlantillasWhatsappPage() {
   const [busca, setBusca] = useState('');
   const [copiada, setCopiada] = useState<number | null>(null);
 
+  const [fallo, setFallo] = useState(false);
   const cargar = useCallback(async () => {
     if (!projectId && !issuerId) return;
     setCargando(true);
+    setFallo(false);
     try {
       const r = await whatsappApi.plantillas(projectId, issuerId);
       setLista(r.success ? (r.data || []) : []);
       setBorrador({});
+    } catch { setFallo(true);
     } finally { setCargando(false); }
   }, [projectId, issuerId]);
 
@@ -292,7 +296,9 @@ export default function PlantillasWhatsappPage() {
 
           {cargando && <div className="h-40 animate-pulse bg-muted/40" aria-busy="true" aria-label="Cargando las plantillas" />}
 
-          {!cargando && cuantas === 0 && (
+          {!cargando && fallo && <NoSeHaPodidoLeer que="las plantillas" onReintentar={cargar} />}
+
+          {!cargando && !fallo && cuantas === 0 && (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">
               {busca.trim()
                 ? 'No hay ninguna que diga eso.'
@@ -398,7 +404,9 @@ export default function PlantillasWhatsappPage() {
 
           {cargando && <div className="h-40 animate-pulse bg-muted/40" aria-busy="true" aria-label="Cargando las plantillas" />}
 
-          {!cargando && lista.length === 0 && !nueva && (
+          {!cargando && fallo && <NoSeHaPodidoLeer que="las plantillas" onReintentar={cargar} />}
+
+          {!cargando && !fallo && lista.length === 0 && !nueva && (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">
               Este proyecto no tiene plantillas todavía.
             </p>

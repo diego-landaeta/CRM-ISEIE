@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Buildings, Trash, TextAlignLeft, TextAlignCenter, TextAlignRight, TextB } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import Chip from '@/shared/components/ui/Chip';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Pantalla } from '@/shared/components/ui/Seccion';
@@ -125,6 +126,7 @@ export default function InvoiceTemplateEditorPage() {
   const initRef = useRef(false);
   const dragRef = useRef<{ id: string; mode: 'move' | 'resize'; startX: number; startY: number; ox: number; oy: number; ow: number; oh: number } | null>(null);
 
+  const [fallo, setFallo] = useState(false);
   const load = useCallback(async () => {
     if (!pid) return;
     const [t, i] = await Promise.all([
@@ -141,7 +143,8 @@ export default function InvoiceTemplateEditorPage() {
       if (def) editTemplate(def); else newTemplate();
     }
   }, [pid]);
-  useEffect(() => { load(); }, [load]);
+  const cargar = useCallback(() => { setFallo(false); load().catch(() => setFallo(true)); }, [load]);
+  useEffect(() => { cargar(); }, [cargar]);
 
   function newTemplate(preset: 'estandar' | 'extranjero' | 'minimal' = 'estandar') {
     setCurrent(null); setIssuerId(null); setEsDefault(false); setSelectedId(null);
@@ -229,6 +232,8 @@ export default function InvoiceTemplateEditorPage() {
           <Button onClick={save} disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</Button>
         )}
       />
+
+      {fallo && <NoSeHaPodidoLeer que="las plantillas" onReintentar={cargar} />}
 
       {/* La plantilla abierta: su nombre, a quién se aplica y si es la de siempre. */}
       <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
