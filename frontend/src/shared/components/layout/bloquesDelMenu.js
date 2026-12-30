@@ -97,6 +97,7 @@ export const REUBICACIONES = [
   ['Principal › WhatsApp', 'Hoy › WhatsApp'],
   // «Mi factura» va con las demás facturas.
   ['Equipo de Desarrollo › Mi factura', 'Dinero › Facturación › Mi factura'],
+  ['Equipo de Desarrollo › Horas', 'Hoy › Horas'],
   ['Equipo de Desarrollo', 'Hoy › Tareas'],
   ['Sistema › Incidencias', 'Hoy › Tareas › Incidencias'],
   // COMERCIAL.

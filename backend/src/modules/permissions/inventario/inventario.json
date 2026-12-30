@@ -7731,6 +7731,460 @@
   "puertas": []
  },
  {
+  "id": "POST /api/horas/contador/entrar",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "POST",
+  "ruta": "/api/horas/contador/entrar",
+  "relativa": "POST /contador/entrar",
+  "controlador": null,
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/horas/contador/salir",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "POST",
+  "ruta": "/api/horas/contador/salir",
+  "relativa": "POST /contador/salir",
+  "controlador": null,
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/contador/estado",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/contador/estado",
+  "relativa": "GET /contador/estado",
+  "controlador": null,
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/horas/contador/aceptar",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "POST",
+  "ruta": "/api/horas/contador/aceptar",
+  "relativa": "POST /contador/aceptar",
+  "controlador": null,
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/horas/contador/tramo",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "POST",
+  "ruta": "/api/horas/contador/tramo",
+  "relativa": "POST /contador/tramo",
+  "controlador": null,
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/horas/contador/captura/:id",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "PUT",
+  "ruta": "/api/horas/contador/captura/:id",
+  "relativa": "PUT /contador/captura/:id",
+  "controlador": null,
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/contador/tareas",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/contador/tareas",
+  "relativa": "GET /contador/tareas",
+  "controlador": null,
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/horas/contador/tareas",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "POST",
+  "ruta": "/api/horas/contador/tareas",
+  "relativa": "POST /contador/tareas",
+  "controlador": null,
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/horas/contador/tareas/:id",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "PATCH",
+  "ruta": "/api/horas/contador/tareas/:id",
+  "relativa": "PATCH /contador/tareas/:id",
+  "controlador": null,
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/horas/contador/tareas/:id",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "DELETE",
+  "ruta": "/api/horas/contador/tareas/:id",
+  "relativa": "DELETE /contador/tareas/:id",
+  "controlador": null,
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/tramos",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/tramos",
+  "relativa": "GET /tramos",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.view",
+     "horas.fichar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/tareas",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/tareas",
+  "relativa": "GET /tareas",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.view",
+     "horas.fichar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/tareas/proyectos",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/tareas/proyectos",
+  "relativa": "GET /tareas/proyectos",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.fichar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/horas/tareas",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "POST",
+  "ruta": "/api/horas/tareas",
+  "relativa": "POST /tareas",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.fichar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/horas/tareas/:id",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "PATCH",
+  "ruta": "/api/horas/tareas/:id",
+  "relativa": "PATCH /tareas/:id",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.fichar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/horas/tareas/:id",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "DELETE",
+  "ruta": "/api/horas/tareas/:id",
+  "relativa": "DELETE /tareas/:id",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.fichar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/capturas",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/capturas",
+  "relativa": "GET /capturas",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.capturas",
+     "horas.fichar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/capturas/:id/imagen",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/capturas/:id/imagen",
+  "relativa": "GET /capturas/:id/imagen",
+  "controlador": "imagen",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.capturas",
+     "horas.fichar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/equipo",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/equipo",
+  "relativa": "GET /equipo",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/borrado/ensayo",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/borrado/ensayo",
+  "relativa": "GET /borrado/ensayo",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/ajustes",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/ajustes",
+  "relativa": "GET /ajustes",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/horas/ajustes",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "PUT",
+  "ruta": "/api/horas/ajustes",
+  "relativa": "PUT /ajustes",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/ajustes/personas",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/ajustes/personas",
+  "relativa": "GET /ajustes/personas",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/ajustes/personas/:userId",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/ajustes/personas/:userId",
+  "relativa": "GET /ajustes/personas/:userId",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/horas/ajustes/personas/:userId",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "PUT",
+  "ruta": "/api/horas/ajustes/personas/:userId",
+  "relativa": "PUT /ajustes/personas/:userId",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/ia-analisis/preguntar",
   "tipo": "ruta",
   "modulo": "ia-analisis",
