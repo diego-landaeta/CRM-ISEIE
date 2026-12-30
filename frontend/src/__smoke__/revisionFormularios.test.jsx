@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
 /* La revisión diaria de los formularios, al pie de Webhooks › Prospectos. */
-const h = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), del: vi.fn(), toast: vi.fn() }));
+const h = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), del: vi.fn(), toast: vi.fn(), puede: vi.fn() }));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: h.puede }) }));
 vi.mock('@/shared/api/client', () => ({ default: { get: h.get, post: h.post, put: h.put, delete: h.del } }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: h.toast }));
 
@@ -15,13 +16,26 @@ const con = (extra = {}) => ({ success: true, data: { ...DATOS, ...extra } });
 const pintar = () => render(<RevisionDiaria projectId={3} formularios={[{ id: 15, nombre: 'Web' }]} />);
 
 afterEach(cleanup);
-beforeEach(() => { vi.clearAllMocks(); h.get.mockResolvedValue(con()); });
+beforeEach(() => { vi.clearAllMocks(); h.puede.mockReturnValue(true); h.get.mockResolvedValue(con()); });
 
 describe('Revisión diaria de los formularios', () => {
   it('apagada, lo dice', async () => {
     h.get.mockResolvedValue(con({ encendida: false }));
     pintar();
     expect(await screen.findByText(/^Apagada: no revisa ni avisa/)).toBeTruthy();
+  });
+
+  it('apagada, quien no puede encenderla no ve nada; encendida, sí', async () => {
+    h.puede.mockReturnValue(false);
+    h.get.mockResolvedValue(con({ encendida: false }));
+    const { container } = pintar();
+    await waitFor(() => expect(h.get).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(container.textContent).toBe('');
+    cleanup();
+    h.get.mockResolvedValue(con());
+    pintar();
+    expect(await screen.findByText('Revisión diaria')).toBeTruthy();
   });
 
   it('una pasada fallida no dice que todo ha entrado bien', async () => {

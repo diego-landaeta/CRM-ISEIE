@@ -5,6 +5,7 @@ import Select from '@/shared/components/ui/Select';
 import { Button } from '@/shared/components/ui/button';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
+import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import CruceDialogo from './CruceDialogo';
 import { cuando, fraseDe, revisionApi, type Hallazgo, type Revision, type TipoExclusion } from '../lib/revision';
@@ -22,6 +23,9 @@ export default function RevisionDiaria({ projectId, formularios }: {
   projectId: number;
   formularios: Array<{ id: number; nombre: string }>;
 }) {
+  // Apagada, solo la ve quien puede encenderla: a los demás no les cambia la pantalla.
+  const { can } = usePermission();
+  const puedeEncender = can('tareas_programadas.edit');
   const [datos, setDatos] = useState<Revision | null>(null);
   const [fallo, setFallo] = useState(false);
   const [ahora, setAhora] = useState<Hallazgo[] | null>(null);
@@ -58,14 +62,14 @@ export default function RevisionDiaria({ projectId, formularios }: {
     if (r.data) setDatos(r.data);
   });
 
-  if (fallo) {
+  if (fallo && puedeEncender) {
     return (
       <Seccion titulo="Revisión diaria">
         <p className="text-sm">No se ha podido leer la revisión. <Button variant="outline" onClick={cargar}>Reintentar</Button></p>
       </Seccion>
     );
   }
-  if (!datos) return null;
+  if (!datos || (!datos.encendida && !puedeEncender)) return null;
 
   const { ultima, cruce } = datos;
   const lista = ahora ?? ultima?.hallazgos ?? [];
