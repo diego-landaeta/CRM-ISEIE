@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1113 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
+1119 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -497,6 +497,10 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | (anónima) | `POST /api/facturas-colaborador/colaboradores/:id/baja` | sesión · checkPermission(facturas_colaborador.gestionar) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.gestionar` |
 | (anónima) | `POST /api/facturas-colaborador/colaboradores/:id/alta` | sesión · checkPermission(facturas_colaborador.gestionar) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.gestionar` |
 | (anónima) | `GET /api/facturas-colaborador/colaboradores/:id/registro` | sesión · checkPermission(facturas_colaborador.gestionar) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.gestionar` |
+| (anónima) | `GET /api/facturas-colaborador/envio` | (no existía) | (ruta nueva) | `facturas_colaborador.gestionar` |
+| (anónima) | `PUT /api/facturas-colaborador/envio/fecha` | (no existía) | (ruta nueva) | `facturas_colaborador.gestionar` |
+| (anónima) | `PUT /api/facturas-colaborador/envio/persona` | (no existía) | (ruta nueva) | `facturas_colaborador.gestionar` |
+| (anónima) | `POST /api/facturas-colaborador/envio/ahora` | (no existía) | (ruta nueva) | `facturas_colaborador.gestionar` |
 | (anónima) | `GET /api/facturas-colaborador/mes` | sesión · checkPermission(facturas_colaborador.ver_todas) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.ver_todas` |
 | (anónima) | `GET /api/facturas-colaborador/facturas` | sesión · checkPermission(facturas_colaborador.ver_todas) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.ver_todas` |
 | (anónima) | `GET /api/facturas-colaborador/coste-por-campus` | sesión · checkPermission(facturas_colaborador.ver_todas) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.ver_todas` |
@@ -938,6 +942,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | pdf | `GET /api/novedades/:version/pdf` | sesión | superadmin, admin, gestor, soporte, project_manager, tutor | `novedades.view` |
 | envios | `GET /api/novedades/:version/envios` | sesión · roleGuard(superadmin, soporte, admin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `novedades.envios` |
 | enviar | `POST /api/novedades/:version/enviar` | sesión · roleGuard(superadmin, soporte) +superadmin +soporte por el atajo | superadmin, soporte | `novedades.enviar` |
+| programada | `GET /api/novedades/:version/programada` | (no existía) | (ruta nueva) | `novedades.enviar` |
+| programar | `PUT /api/novedades/:version/programada` | (no existía) | (ruta nueva) | `novedades.enviar` |
 
 ## payroll
 
