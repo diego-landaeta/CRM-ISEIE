@@ -139,9 +139,9 @@ export default function AyudaPage() {
           <Paso n={5} titulo="En el móvil: Ajustes → Dispositivos vinculados">
             <span className="flex items-center gap-1.5 flex-wrap">
               <DeviceMobile size={14} /> Abre WhatsApp
-              <span className="text-muted-foreground/60">→</span> Ajustes
-              <span className="text-muted-foreground/60">→</span> <strong>Dispositivos vinculados</strong>
-              <span className="text-muted-foreground/60">→</span> <strong>Vincular un dispositivo</strong>
+              <span className="text-tenue">→</span> Ajustes
+              <span className="text-tenue">→</span> <strong>Dispositivos vinculados</strong>
+              <span className="text-tenue">→</span> <strong>Vincular un dispositivo</strong>
             </span>
             <span className="block mt-1">Apunta la cámara al código de la pantalla.</span>
             <CaminoEnElMovil />
