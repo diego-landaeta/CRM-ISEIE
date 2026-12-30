@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1119 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
+1122 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -102,6 +102,14 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 |---|---|---|---|---|
 | verAvisos | `GET /api/avisos-sistema/` | (no existía) | (ruta nueva) | `avisos_sistema.view` |
 | guardarAvisos | `PUT /api/avisos-sistema/` | (no existía) | (ruta nueva) | `avisos_sistema.edit` |
+
+## campanas-control
+
+| Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
+|---|---|---|---|---|
+| ver | `GET /api/campanas-control/:projectId` | (no existía) | (ruta nueva) | `campanas_control.cambiar` |
+| guardarAjustes | `PUT /api/campanas-control/:projectId/ajustes` | (no existía) | (ruta nueva) | `campanas_control.ajustes` |
+| cambiar | `POST /api/campanas-control/:projectId/cambios` | (no existía) | (ruta nueva) | `campanas_control.cambiar` |
 
 ## certifex
 
@@ -1716,6 +1724,13 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver Meta Ads | `meta_ads.view` | Cuentas, campañas, anuncios y su rendimiento. | Admin, Soporte, Project manager |  |
 | Conectar y sincronizar Meta Ads | `meta_ads.edit` | Conectar cuentas, sincronizarlas y asociar campañas a productos. | Admin, Soporte | `meta_ads.view` |
+
+### Pausar y activar campañas
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Pausar y activar campañas | `campanas_control.cambiar` | Desde Meta Ads, pausar o activar una campaña de verdad en la plataforma. Solo donde esté encendido en el campus; queda apuntado quién y cuándo. | solo superadmin |  |
+| Encender el control de campañas | `campanas_control.ajustes` | Por campus, permitir (o no) que desde el CRM se pausen y activen campañas. | solo superadmin | `campanas_control.cambiar` |
 
 ### Google Analytics
 

@@ -1018,6 +1018,72 @@
   "puertas": []
  },
  {
+  "id": "GET /api/campanas-control/:projectId",
+  "tipo": "ruta",
+  "modulo": "campanas-control",
+  "metodo": "GET",
+  "ruta": "/api/campanas-control/:projectId",
+  "relativa": "GET /:projectId",
+  "controlador": "ver",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "campanas_control.cambiar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/campanas-control/:projectId/ajustes",
+  "tipo": "ruta",
+  "modulo": "campanas-control",
+  "metodo": "PUT",
+  "ruta": "/api/campanas-control/:projectId/ajustes",
+  "relativa": "PUT /:projectId/ajustes",
+  "controlador": "guardarAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "campanas_control.ajustes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/campanas-control/:projectId/cambios",
+  "tipo": "ruta",
+  "modulo": "campanas-control",
+  "metodo": "POST",
+  "ruta": "/api/campanas-control/:projectId/cambios",
+  "relativa": "POST /:projectId/cambios",
+  "controlador": "cambiar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "campanas_control.cambiar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/certifex/consultas",
   "tipo": "ruta",
   "modulo": "certifex",
