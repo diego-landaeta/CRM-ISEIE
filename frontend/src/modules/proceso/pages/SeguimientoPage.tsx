@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowCounterClockwise, DownloadSimple, WarningCircle } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Pantalla } from '@/shared/components/ui/Seccion';
@@ -149,9 +150,11 @@ export default function SeguimientoPage() {
   // TODOS sus ids --la misma formacion en varios campus son varios ids--.
   const [productos, setProductos] = useState<FormacionDeLaLista[]>([]);
 
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(0);
   useEffect(() => {
     let vivo = true;
-    setCargando(true);
+    setCargando(true); setFallo(false);
     Promise.all([
       traerSeguimiento({
         projectId: elegido, projectIds,
@@ -173,9 +176,9 @@ export default function SeguimientoPage() {
       setTotalPaginas(b.totalPaginas);
       setResumen(r);
       setMarcados([]);
-    }).finally(() => { if (vivo) setCargando(false); });
+    }).catch(() => { if (vivo) setFallo(true); }).finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
-  }, [elegido, projectIds, buscaLenta, producto, estado, bloque, soloSinContactar, pagina]);
+  }, [elegido, projectIds, buscaLenta, producto, estado, bloque, soloSinContactar, pagina, intento]);
 
   // Ya viene filtrado del servidor: aqui no se vuelve a filtrar, o el recuento
   // de arriba y la lista dirian cosas distintas.
@@ -530,7 +533,7 @@ export default function SeguimientoPage() {
         <div aria-busy="true" aria-label="Cargando el repaso">
           {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 animate-pulse border-b border-border/60 bg-muted/40" />)}
         </div>
-      ) : visibles.length === 0 ? (
+      ) : fallo ? <NoSeHaPodidoLeer que="los prospectos del repaso" onReintentar={() => setIntento((n) => n + 1)} /> : visibles.length === 0 ? (
         <EmptyState
           icon={ArrowCounterClockwise}
           title="No hay nadie que repasar"
