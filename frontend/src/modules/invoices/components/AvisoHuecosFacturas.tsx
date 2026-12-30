@@ -57,23 +57,23 @@ export default function AvisoHuecosFacturas({ projectId }: { projectId?: number 
     .join(' · ');
 
   return (
-    <div className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-3 sm:p-4" data-recorrido="facturas-huecos">
+    <div className="rounded-lg border border-warning/30 bg-warning-soft p-3 sm:p-4" data-recorrido="facturas-huecos">
       <div className="flex items-start gap-3">
-        <WarningCircle size={20} weight="fill" className="text-amber-600 dark:text-amber-400 flex-none mt-0.5" />
+        <WarningCircle size={20} weight="fill" className="text-warning-soft-foreground flex-none mt-0.5" />
         <div className="min-w-0">
           {/* «falta la 2026/0339» (CRM-ISEIE#1065): el número, a la vista en el título. */}
-          <p className="font-semibold text-amber-900 dark:text-amber-200 text-sm">
+          <p className="font-semibold text-warning-soft-foreground text-sm">
             {n === 1
               ? <>Falta la <span className="tabular-nums">{lista}</span> en la serie {datos.serie}</>
               : `Faltan ${n} facturas por emitir en la serie ${datos.serie}`}
           </p>
           {/* Con uno solo ya va en el título: no se repite. */}
           {n > 1 && (
-            <p className="text-sm text-amber-800 dark:text-amber-300 mt-1">
+            <p className="text-sm text-warning-soft-foreground mt-1">
               No existen estos números: <b className="tabular-nums break-words">{lista}</b>
             </p>
           )}
-          <p className="text-xs text-amber-700 dark:text-amber-400 mt-1.5">
+          <p className="text-xs text-warning-soft-foreground mt-1.5">
             Una serie fiscal no debería tener huecos. O falta cargar esas facturas,
             o alguien numeró a mano saltándose un número, o se borraron cuando aún se
             podía. Desde el 18/11 una factura emitida no se borra: se anula con su motivo.
@@ -81,11 +81,11 @@ export default function AvisoHuecosFacturas({ projectId }: { projectId?: number 
           {anuladas.length > 0 && <ListaDeAnuladas serie={datos.serie} anuladas={anuladas} dentro />}
           <div className="mt-2 flex flex-wrap gap-2">
             <Link to="/accounting/facturas/nueva"
-              className="inline-flex items-center h-7 px-2.5 rounded border border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40">
+              className="inline-flex items-center h-7 px-2.5 rounded border border-warning/50 text-warning-soft-foreground text-xs font-semibold hover:bg-warning-soft">
               {n === 1 ? 'Emitir la que falta' : 'Emitir las que faltan'}
             </Link>
             <button type="button" onClick={() => setVuelta((v) => v + 1)} disabled={mirando}
-              className="inline-flex items-center gap-1 h-7 px-2.5 rounded border border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40 disabled:opacity-60">
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded border border-warning/50 text-warning-soft-foreground text-xs font-semibold hover:bg-warning-soft disabled:opacity-60">
               <ArrowClockwise size={12} weight="bold" className={mirando ? 'animate-spin' : undefined} />
               {mirando ? 'Mirando…' : 'Refrescar'}
             </button>

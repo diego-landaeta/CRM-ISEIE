@@ -97,7 +97,7 @@ export default function ExportDialog({ open, onClose, scope, title = 'Exportar',
       <div className="bg-card border border-border rounded-2xl shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between px-5 py-4 border-b border-border">
           <div>
-            <h2 className="font-semibold text-lg flex items-center gap-2"><Download size={18} weight="duotone" className="text-primary" /> {title}</h2>
+            <h2 className="font-semibold text-lg flex items-center gap-2">{title}</h2>
             <p className="text-xs text-muted-foreground mt-1">{rows.length} fila{rows.length === 1 ? '' : 's'} disponibles.</p>
           </div>
           <button onClick={onClose} aria-label="Cerrar" className="text-muted-foreground hover:text-foreground">
@@ -108,7 +108,7 @@ export default function ExportDialog({ open, onClose, scope, title = 'Exportar',
         <div className="px-5 py-4 space-y-4">
           {scope}
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Formato</div>
+            <div className="text-xs font-bold text-muted-foreground mb-2">Formato</div>
             <div className="grid grid-cols-3 gap-2">
               {(['csv', 'tsv', 'json'] as Format[]).map((f) => (
                 <button
@@ -128,7 +128,7 @@ export default function ExportDialog({ open, onClose, scope, title = 'Exportar',
           {columns.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Columnas</div>
+                <div className="text-xs font-bold text-muted-foreground">Columnas</div>
                 <div className="flex items-center gap-2 text-xs">
                   <button onClick={() => setSelected(Object.fromEntries(columns.map((c) => [c.key, true])))} className="text-primary hover:underline">Todas</button>
                   <span className="text-muted-foreground/40">·</span>
@@ -145,7 +145,7 @@ export default function ExportDialog({ open, onClose, scope, title = 'Exportar',
                       className="w-4 h-4"
                     />
                     <span className="flex-1">{c.label}</span>
-                    <span className="text-[10px] text-muted-foreground/60 font-mono">{c.key}</span>
+                    <span className="text-[11px] text-muted-foreground/60 font-mono">{c.key}</span>
                   </label>
                 ))}
               </div>
@@ -163,7 +163,7 @@ export default function ExportDialog({ open, onClose, scope, title = 'Exportar',
             type="button"
             onClick={download}
             disabled={rows.length === 0 || visibleCount === 0}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             <Download size={13} weight="bold" />
             Descargar {format.toUpperCase()}

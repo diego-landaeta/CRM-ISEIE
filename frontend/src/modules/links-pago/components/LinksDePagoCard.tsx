@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LinkSimple, Plus, Copy, XCircle } from '@phosphor-icons/react';
+import { Plus, Copy, XCircle } from '@phosphor-icons/react';
 import PromptDialog from '@/shared/components/ui/PromptDialog';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
+import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -43,7 +44,7 @@ export const ESTADOS: Record<EstadoLink, { texto: string; tono: string }> = {
 
 export function dinero(n: unknown, moneda: string) {
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: moneda || 'EUR' }).format(Number(n || 0));
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: moneda || 'EUR' }).format(Number(n || 0));
   } catch {
     return `${Number(n || 0).toFixed(2)} ${moneda}`;
   }
@@ -116,17 +117,15 @@ export default function LinksDePagoCard({ leadId, conversionId, conRecorrido = f
   return (
     <div className="bg-card p-5 rounded-lg border border-border" data-recorrido="links-pago">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <h3 className="font-semibold flex items-center gap-2">
-          <LinkSimple size={16} weight="regular" aria-hidden="true" /> Links de pago
-          {SOLO_EN_PRUEBAS && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning-soft text-warning-soft-foreground">PRUEBAS</span>
-          )}
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          Links de pago
+          {SOLO_EN_PRUEBAS && <EtiquetaEnPruebas />}
         </h3>
         <span className="flex flex-wrap items-center gap-2">
           {conRecorrido && <VerRecorrido id="link-de-pago" listo={!cargando} compacto />}
           {puedeCrear && (
             <button type="button" onClick={() => setCreando(true)} data-recorrido="links-crear"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40">
               <Plus size={14} weight="bold" aria-hidden="true" /> Crear link de pago
             </button>
           )}
@@ -145,7 +144,7 @@ export default function LinksDePagoCard({ leadId, conversionId, conRecorrido = f
             const est = ESTADOS[l.estado] || ESTADOS.creado;
             return (
               <li key={l.id} className="py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-                <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${est.tono}`}>{est.texto}</span>
+                <span className={`whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${est.tono}`}>{est.texto}</span>
                 <span className="font-semibold tabular-nums">{dinero(l.importe, l.moneda)}</span>
                 {Number(l.descuento_pct) > 0 && (
                   <span className="text-xs text-muted-foreground">−{Number(l.descuento_pct)} %</span>
@@ -153,7 +152,7 @@ export default function LinksDePagoCard({ leadId, conversionId, conRecorrido = f
                 <span className="text-xs text-muted-foreground truncate max-w-[220px]" title={l.product_nombre || ''}>{l.product_nombre || '—'}</span>
                 {!conversionId && (l.conversion_id
                   ? <Link to={`/ventas/${l.conversion_id}`} className="text-xs underline">Venta n.º {l.conversion_id}</Link>
-                  : <span className="text-xs text-muted-foreground">sin venta</span>)}
+                  : <span className="text-xs text-muted-foreground">Sin venta</span>)}
                 <span className="text-xs text-muted-foreground basis-full sm:basis-auto">
                   {l.creado_por_nombre || '—'} · {cuando(l.created_at)}
                   {vivo && l.caduca_el && <> · caduca {cuando(l.caduca_el)}</>}

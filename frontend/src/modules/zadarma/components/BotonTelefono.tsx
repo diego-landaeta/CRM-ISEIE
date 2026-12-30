@@ -8,12 +8,14 @@ interface Props {
   /** En el menú lateral va ancho y con su nombre: el icono de la cabecera no se encontraba (Diego, 23/12). */
   enMenu?: boolean;
   plegado?: boolean;
+  /** En el «Más» del móvil: una fila como las demás, con las clases del menú. */
+  claseFila?: string;
   /** En el móvil, cierra el menú al abrir el teléfono. */
   onAbrir?: () => void;
 }
 
 /** «Teléfono», en la cabecera y en el menú: escribir un número y llamar. Solo para quien tiene extensión de Zadarma en algún campus. */
-export default function BotonTelefono({ enMenu = false, plegado = false, onAbrir }: Props) {
+export default function BotonTelefono({ enMenu = false, plegado = false, claseFila, onAbrir }: Props) {
   const { can } = usePermission();
   const permiso = can('zadarma.llamar');
   const [puede, setPuede] = useState(false);
@@ -24,10 +26,18 @@ export default function BotonTelefono({ enMenu = false, plegado = false, onAbrir
     return () => { vivo = false; };
   }, [permiso]);
   if (!puede) return null;
+  if (claseFila) {
+    return (
+      <button type="button" onClick={() => { abrirTelefono(); onAbrir?.(); }} aria-label="Llamar por teléfono" className={`${claseFila} w-full text-left`}>
+        <Phone size={16} weight="regular" className="flex-shrink-0 text-tenue" />
+        <span className="truncate">Teléfono</span>
+      </button>
+    );
+  }
   if (enMenu) {
     return (
       <button type="button" onClick={() => { abrirTelefono(); onAbrir?.(); }} aria-label="Llamar por teléfono" title="Llamar a un número"
-        className={`mb-4 flex h-9 w-full flex-shrink-0 items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-medium text-foreground transition-colors hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${plegado ? 'justify-center' : 'px-3'}`}>
+        className={`mb-2.5 flex h-8 w-full flex-shrink-0 items-center gap-2 rounded-md border border-border bg-lienzo text-sm font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${plegado ? 'justify-center' : 'px-[9px]'}`}>
         <Phone size={16} weight="fill" className="flex-shrink-0 text-primary" />
         {!plegado && <span className="truncate">Teléfono</span>}
       </button>
