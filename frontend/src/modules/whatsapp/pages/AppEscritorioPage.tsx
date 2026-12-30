@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Desktop, DownloadSimple, CheckCircle, WarningCircle, Clock, Prohibit } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import {
@@ -71,14 +72,15 @@ export default function AppEscritorioPage() {
   };
 
   return (
-    <div className="space-y-4 pb-8 max-w-4xl">
+    <div className="space-y-4 pb-8 max-w-4xl [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title={(<span className="flex items-center gap-2"><Desktop size={20} /> App de escritorio</span>) as unknown as string}
-        subtitle="Conecta tu WhatsApp con el CRM desde tu ordenador"
+        subtitle="Obligatoria para todo el equipo comercial: instálala y vincula el WhatsApp del trabajo"
+        actions={<VerRecorrido id="app-whatsapp" />}
       />
 
       {mia && (
-        <div className="border-b border-border py-5 flex flex-wrap gap-x-8 gap-y-2 text-[14px]">
+        <div data-recorrido="app-wa-estado" className="border-b border-border py-5 flex flex-wrap gap-x-8 gap-y-2 text-[14px]">
           <div><div className="text-xs text-muted-foreground">Tu app</div><Salud e={mia} /></div>
           {mia.numero && <div><div className="text-xs text-muted-foreground">WhatsApp</div>+{mia.numero}</div>}
           {mia.equipo && <div><div className="text-xs text-muted-foreground">Ordenador</div>{mia.equipo}</div>}
@@ -95,7 +97,7 @@ export default function AppEscritorioPage() {
         </div>
       )}
 
-      <section className="border-b border-border py-5 space-y-3">
+      <section data-recorrido="app-wa-descargar" className="border-b border-border py-5 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">1.</span> Descarga e instala la app</h2>
         <p className="text-[14px] text-muted-foreground">
           Solo para Windows. Se instala sin permisos de administrador, arranca sola con el ordenador y se queda junto al reloj.
@@ -109,7 +111,7 @@ export default function AppEscritorioPage() {
         )}
       </section>
 
-      <section className="border-b border-border py-5 space-y-3">
+      <section data-recorrido="app-wa-sesion" className="border-b border-border py-5 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">2.</span> Inicia sesión en la app</h2>
         <p className="text-[14px] text-muted-foreground">
           Elige tu CRM y entra con <b>el mismo correo y contraseña</b> que usas aquí. La app queda unida a tu perfil.
@@ -129,7 +131,7 @@ export default function AppEscritorioPage() {
         )}
       </section>
 
-      <section className="border-b border-border py-5 space-y-3">
+      <section data-recorrido="app-wa-qr" className="border-b border-border py-5 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">3.</span> Escanea el QR con tu móvil</h2>
         <ol className="list-decimal pl-5 text-[14px] text-muted-foreground space-y-1">
           <li>En la app, lee el aviso, marca <b>Acepto</b> y pulsa <b>Conectar</b>: sale un código QR.</li>
@@ -142,7 +144,7 @@ export default function AppEscritorioPage() {
       </section>
 
       {supervisa && (
-        <section className="border-b border-border py-5 space-y-3">
+        <section data-recorrido="app-wa-equipo" className="border-b border-border py-5 space-y-3">
           <h2 className="font-semibold">Cómo va la de cada persona</h2>
           {!equipo ? (
             <p className="text-[14px] text-muted-foreground">Cargando…</p>

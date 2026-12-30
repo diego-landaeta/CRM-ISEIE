@@ -6,6 +6,7 @@ import { puede } from '../../shared/middleware/permissions.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import * as ctrl from './facturas-colaborador.controller.js';
 import * as facturas from './facturas.controller.js';
+import * as envio from './envio-mes.controller.js';
 import * as avisos from './avisos.controller.js';
 import { TOPE_BYTES } from './facturas.service.js';
 
@@ -86,6 +87,13 @@ router.patch('/colaboradores/:id', verifyToken, puede('facturas_colaborador.gest
 router.post('/colaboradores/:id/baja', verifyToken, puede('facturas_colaborador.gestionar'), ctrl.darDeBaja);
 router.post('/colaboradores/:id/alta', verifyToken, puede('facturas_colaborador.gestionar'), ctrl.volverDeAlta);
 router.get('/colaboradores/:id/registro', verifyToken, puede('facturas_colaborador.gestionar'), ctrl.registro);
+
+// ─── El envío del mes: cuándo sale, a quién y «Enviar ahora» ───
+
+router.get('/envio', verifyToken, puede('facturas_colaborador.gestionar'), envio.ver);
+router.put('/envio/fecha', verifyToken, puede('facturas_colaborador.gestionar'), envio.programar);
+router.put('/envio/persona', verifyToken, puede('facturas_colaborador.gestionar'), envio.dejarFuera);
+router.post('/envio/ahora', verifyToken, puede('facturas_colaborador.gestionar'), limite(20), envio.enviarAhora);
 
 // ─── Administración: las facturas del mes ───
 
