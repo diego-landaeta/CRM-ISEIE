@@ -34,7 +34,7 @@ export default function BotonTelefono({ enMenu = false, plegado = false, onAbrir
     );
   }
   return (
-    <button type="button" onClick={() => abrirTelefono()} aria-label="Teléfono" title="Teléfono: llamar a un número"
+    <button type="button" onClick={() => abrirTelefono()} data-recorrido="telefono-boton" aria-label="Teléfono" title="Teléfono: llamar a un número"
       className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <Phone size={17} weight="regular" />
     </button>

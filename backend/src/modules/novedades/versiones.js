@@ -16,10 +16,260 @@ const LISTA = [
     "version": "3.1.37",
     "fecha": "2026-12-30",
     "titulo": "Versión 3.1.37",
-    "intro": "Los envíos se programan desde el CRM: tú eliges el día, la hora y a quién le llegan los enlaces de facturas y la nota de cada versión.",
+    "intro": "Todo lo nuevo del CRM, junto: la app de WhatsApp obligatoria, a quién atender primero, las llamadas con Zadarma, Claude por empresa, los impagos y las facturas de colaboradores. Con el «cómo se hace» de cada cosa.",
     "grupos": [
       {
-        "titulo": "Facturas de colaboradores",
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "Instala ya la app de WhatsApp: es obligatoria",
+            "texto": "Es para todo el equipo comercial. Descárgala en tu ordenador con Windows, entra con tu correo y contraseña del CRM y escanea el código QR con el WhatsApp del trabajo, nunca el personal. Las conversaciones se guardan en el CRM y las veis tú y quien supervisa WhatsApp.",
+            "captura": "app-whatsapp.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/whatsapp/app-escritorio",
+            "boton": "Descargar la app",
+            "pasos": [
+              "Entra en WhatsApp › App de escritorio y pulsa «Descargar para Windows».",
+              "Abre el archivo e instálala. No pide permisos de administrador.",
+              "En la app, elige tu CRM y entra con tu correo y contraseña del CRM.",
+              "Marca «Acepto» y pulsa «Conectar»: sale un código QR.",
+              "En el móvil del trabajo: WhatsApp › Dispositivos vinculados › Vincular un dispositivo, y apunta al código.",
+              "Cuando ponga «Conectado», ya está."
+            ],
+            "recorrido": "app-whatsapp"
+          },
+          {
+            "titulo": "Tus pendientes de WhatsApp, cada mañana",
+            "texto": "En la Cola del día sale a quién toca escribir hoy, en qué se quedó cada conversación y qué puedes decirle. El CRM no envía nada: lo decides tú.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads/cola",
+            "boton": "Ir a la Cola del día",
+            "pasos": [
+              "Abre la Cola del día.",
+              "Despliega el WhatsApp de hoy: a quién contestar y a quién volver a escribir.",
+              "Abre la conversación, revisa la propuesta y escríbele tú."
+            ],
+            "recorrido": "prioridades-ia"
+          },
+          {
+            "titulo": "Canal «Meta · WhatsApp»",
+            "texto": "Quien escribe por WhatsApp desde un anuncio de Meta entra con su propio canal. Los prospectos de antes se quedan como estaban.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/prospectos",
+            "boton": "Ir a Prospectos"
+          }
+        ]
+      },
+      {
+        "titulo": "Cola del día",
+        "items": [
+          {
+            "titulo": "Prioridades según la IA: a quién atender primero",
+            "texto": "La Cola del día se abre por «Prioridades según la IA»: a quién atender primero, por qué y qué hacer, y debajo los demás en orden. Al apuntar el contacto, esa persona sale de la lista. La cola de siempre, con sus filtros, está al lado, en «Toda la cola». Las tres primeras salen también en el Dashboard, y cada mañana te llega el resumen por correo. Aparece cuando tu empresa tiene Claude conectado. Es una propuesta: tú decides a quién llamas.",
+            "captura": "prioridades-ia.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads/cola",
+            "boton": "Ir a la Cola del día",
+            "pasos": [
+              "Abre la Cola del día: sale la pestaña «Prioridades según la IA».",
+              "Empieza por la primera persona y pulsa «Atender».",
+              "Llámala o escríbele, y apunta el contacto: sale de la lista.",
+              "Sigue con las de prioridad alta, luego media y baja."
+            ],
+            "recorrido": "prioridades-ia"
+          }
+        ]
+      },
+      {
+        "titulo": "Llamadas con Zadarma",
+        "items": [
+          {
+            "titulo": "Llama desde el CRM y la llamada queda a tu nombre",
+            "texto": "En la ficha del prospecto, pulsa «Zadarma». Al colgar, la llamada sale en tu historial: «Teléfono» › «Historial».",
+            "captura": "tus-llamadas.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads",
+            "boton": "Ir a tus prospectos",
+            "pasos": [
+              "Abre la ficha del prospecto y pulsa «Zadarma», junto a su teléfono.",
+              "La primera vez, acepta el permiso del micrófono.",
+              "Habla desde el ordenador y cuelga al terminar.",
+              "Para otro número, pulsa «Teléfono», escríbelo y llama."
+            ],
+            "recorrido": "telefono"
+          },
+          {
+            "titulo": "¿Llamas desde otra aplicación? Apúntala en la ficha",
+            "texto": "Regístrala en la ficha del prospecto antes de media hora. El CRM la pone a tu nombre en unos 10 minutos. Si no la apuntas, queda sin nombre y no cuenta en tus informes.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads",
+            "boton": "Ir a tus prospectos",
+            "pasos": [
+              "Al colgar, abre la ficha del prospecto.",
+              "Pulsa «Registrar interacción», elige llamada y guarda. Tienes media hora."
+            ],
+            "recorrido": "telefono"
+          },
+          {
+            "titulo": "Aviso de llamada perdida",
+            "texto": "Si un prospecto tuyo llama y nadie lo coge, te llega un aviso a la campana. Púlsalo para abrir su ficha y devolverle la llamada.",
+            "captura": "llamada-perdida.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": null,
+            "pasos": [
+              "Pulsa la campana y abre el aviso.",
+              "En la ficha, pulsa «Zadarma» para devolverle la llamada."
+            ]
+          },
+          {
+            "titulo": "Cada llamada, con su comercial",
+            "texto": "Las que se hacen fuera del botón del CRM pasan a nombre de quien las apuntó en la ficha. Si las apuntaron dos personas, quedan sin asignar.",
+            "roles": [
+              "superadmin"
+            ],
+            "ruta": null
+          }
+        ]
+      },
+      {
+        "titulo": "Claude",
+        "items": [
+          {
+            "titulo": "Conecta Claude con tu empresa",
+            "texto": "Lo hace una sola persona por empresa, la que tiene el permiso; si no lo tienes, no hace falta que hagas nada. La pantalla te lleva paso a paso: elige la empresa, crea la conexión, descarga las instrucciones y programa la tarea. Cada mañana, Claude lee los chats de WhatsApp y la cola de esa empresa, y deja en la Cola del día los pendientes y las prioridades de cada gestora. Los criterios vienen en las instrucciones y puedes cambiarlos. No envía mensajes ni reparte prospectos.",
+            "captura": "conectar-claude.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/conexion/lectura-mensajes",
+            "boton": "Ir a Lectura de mensajes con IA",
+            "pasos": [
+              "Entra en Conexión › Lectura de mensajes con IA y elige la empresa.",
+              "Pulsa «Crear la URL» y cópiala. Solo se ve una vez: no la compartas.",
+              "En Claude › Ajustes › Conectores, pulsa «Agregar conector personalizado» y pégala.",
+              "Vuelve al CRM y autoriza la conexión en Conexión › MCP.",
+              "Descarga las instrucciones.",
+              "En Claude Code › Tareas programadas, crea una tarea con esas instrucciones y el horario que te da la pantalla.",
+              "Al día siguiente, mira el paso 5 de la pantalla: dice cuántos chats ha leído."
+            ],
+            "recorrido": "lectura-mensajes"
+          }
+        ]
+      },
+      {
+        "titulo": "Impagos",
+        "items": [
+          {
+            "titulo": "Los avisos de impago llegan también a administración",
+            "texto": "Cuando una cuota vence, se suspende o se reactiva un acceso, lo reciben la comercial y el correo de facturación de la empresa.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/accounting/impagos",
+            "boton": "Ir a Impagos",
+            "recorrido": "impagos"
+          },
+          {
+            "titulo": "Botón «Suspender ahora» en la ficha",
+            "captura": "suspender-ahora.jpg",
+            "texto": "Para las cuotas vencidas de antes. Si la cuenta ya estaba suspendida en Moodle, se apunta y se avisa cuando pague.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/impagos",
+            "boton": "Ir a Impagos",
+            "pasos": [
+              "Abre la ficha del alumno y busca «Pagos y acceso al campus».",
+              "En la cuota vencida, pulsa «Suspender ahora» y confirma.",
+              "Cuando pague, recupera el acceso solo."
+            ],
+            "recorrido": "impagos"
+          }
+        ]
+      },
+      {
+        "titulo": "Ventas y alumnos",
+        "items": [
+          {
+            "titulo": "Una venta con suscripción ya no sale vencida por error",
+            "texto": "Si Stripe la cobra cada mes y va al día, no sale en rojo. Cuando le falta el plan de cuotas, la ficha lo dice.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/ventas",
+            "boton": "Ir a Ventas"
+          },
+          {
+            "titulo": "Si el plan de cuotas no carga, se dice",
+            "texto": "Antes parecía que no había plan y se podía crear otro encima. Ahora avisa y deja reintentar.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/ventas",
+            "boton": "Ir a Ventas"
+          },
+          {
+            "titulo": "Consultas avisa cuando no puede cargar",
+            "texto": "Antes ponía «Nada pendiente» aunque hubiera fallado la carga. Ahora lo dice y tiene el botón «Reintentar».",
+            "captura": "consultas-no-cargan.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "tutor"
+            ],
+            "ruta": "/consultas",
+            "boton": "Ir a Consultas"
+          },
+          {
+            "titulo": "El contrato se monta al abrirlo también con la firma de la web",
+            "texto": "El CRM no reconocía la firma tal como la manda el formulario y guardaba el PDF entero. Ahora guarda solo los datos y la firma. En la ficha se ve igual.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/matriculas",
+            "boton": "Ir a Solicitud de admisión"
+          }
+        ]
+      },
+      {
+        "titulo": "Facturas",
         "items": [
           {
             "titulo": "Elige cuándo salen los enlaces y a quién",
@@ -30,12 +280,29 @@ const LISTA = [
               "admin"
             ],
             "ruta": "/accounting/facturas-colaboradores?vista=envio",
-            "boton": "Ir a Envío de enlaces"
+            "boton": "Ir a Envío de enlaces",
+            "pasos": [
+              "Entra en Facturas de colaboradores › «Envío de enlaces».",
+              "Revisa la lista de cada empresa.",
+              "Para cambiar el día, pulsa «Cambiar fecha», elígelo y dale a «Guardar fecha».",
+              "Si alguien no debe recibirlo, pulsa «Este mes no» en su fila.",
+              "Para mandarlo ya, pulsa «Enviar ahora» y confirma la lista."
+            ],
+            "recorrido": "envio-enlaces"
+          },
+          {
+            "titulo": "El correo de «Facturación pausada» llega a todos",
+            "texto": "Cuando la auditoría para la facturación, el correo llega a cada administrador. También los avisos de Google Ads y Meta cuando caduca la conexión.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
           }
         ]
       },
       {
-        "titulo": "Novedades",
+        "titulo": "Para administración",
         "items": [
           {
             "titulo": "La nota de cada versión, a la hora que quieras",
@@ -45,7 +312,40 @@ const LISTA = [
               "superadmin"
             ],
             "ruta": "/novedades",
-            "boton": "Ir a Novedades"
+            "boton": "Ir a Novedades",
+            "pasos": [
+              "Entra en Novedades y elige la versión.",
+              "Pulsa «Mandar prueba» y revisa el correo que te llega.",
+              "Elige a quién va, el día y la hora, y pulsa «Programar».",
+              "Si cambias de idea, pulsa «Cancelar el envío»."
+            ],
+            "recorrido": "novedades"
+          },
+          {
+            "titulo": "El profesorado se lee bien",
+            "texto": "En los productos salían símbolos raros en lugar de tildes y comillas. Al editar un producto, solo se guarda lo que cambias.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ]
+          },
+          {
+            "titulo": "Moodle avisa si un campus rechaza la conexión",
+            "texto": "Sale «Con error» en Integraciones, y ya no anuncia un próximo intento que no iba a funcionar.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/integrations",
+            "boton": "Ir a Integraciones"
+          },
+          {
+            "titulo": "Recorridos guiados nuevos",
+            "texto": "El botón «Ver recorrido» está ahora también en Historial de tareas, Configurar tablero, Reportes, PayPal y banco, y Novedades.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ]
           }
         ]
       }
