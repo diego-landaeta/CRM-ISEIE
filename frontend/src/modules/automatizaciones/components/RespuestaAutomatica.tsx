@@ -5,6 +5,7 @@ import Segmentado from '@/shared/components/ui/Segmentado';
 import Dialogo from '@/shared/components/ui/Dialogo';
 import Casilla from '@/shared/components/ui/Casilla';
 import { Button } from '@/shared/components/ui/button';
+import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { nombreDelPais } from '@/shared/lib/paises';
 import { automatizacionesApi, type Condiciones, type Modo, type Pantalla, type Regla } from '../api/automatizaciones.api';
@@ -15,7 +16,8 @@ import SimularDialogo from './SimularDialogo';
 /**
  * «Respuesta automática» (CRM#1714): el correo que recibe quien rellena un
  * formulario, desde el CRM y no desde Make. Va en Email, encima de las
- * secuencias. Quien no tiene el permiso no la ve (lo corta el servidor).
+ * secuencias. Quien no tiene el permiso no la ve ni se le pide
+ * nada al servidor.
  */
 
 const MODOS: Array<{ clave: Modo; texto: string; title: string }> = [
@@ -50,6 +52,11 @@ function cuentas(r: Regla): string {
 }
 
 export default function RespuestaAutomatica({ projectId }: { projectId: number }) {
+  const { can } = usePermission();
+  return can('automatizaciones.view') ? <Reglas projectId={projectId} /> : null;
+}
+
+function Reglas({ projectId }: { projectId: number }) {
   const [datos, setDatos] = useState<Pantalla | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState<Regla | 'nueva' | null>(null);
