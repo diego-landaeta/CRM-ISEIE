@@ -293,6 +293,8 @@ export async function colaDelDia({
   productoIds = null,
   // En vez de la lista, las formaciones que tiene la gente de la lista.
   soloFormaciones = false,
+  // Solo los que la IA ha puesto en orden, y en ese orden (ver prioridad-ia.js).
+  prioridadIA = false,
 }) {
   const par = [];
   let i = 1;
@@ -420,14 +422,20 @@ export async function colaDelDia({
             COALESCE(s.avisa_plazas, false) AS avisa_plazas,
             -- Cuantos hay EN TOTAL con este filtro. La ventana se evalua antes
             -- del LIMIT, asi que es el de verdad y no el de la pagina.
-            count(*) OVER ()::int AS total_filas
+            count(*) OVER ()::int AS total_filas,
+            (CURRENT_DATE - (SELECT ${ENTRADA}::date FROM leads l WHERE l.id = q.lead_id)) AS dias_desde_entrada,
+            pi.nivel AS ia_nivel, pi.puesto AS ia_puesto, pi.motivo AS ia_motivo, pi.que_hacer AS ia_que_hacer, pi.fecha::text AS ia_fecha
        FROM pendientes q
        LEFT JOIN commercial_steps s ON s.id = q.step_id
        LEFT JOIN projects pr ON pr.id = q.project_id
        LEFT JOIN users u ON u.id = q.responsable_id
        LEFT JOIN products p ON p.id = q.producto_interes_id
-      WHERE q.pos = 1 ${pDesde} ${pTramoDesde}
-      ORDER BY q.fecha_prevista, q.orden, q.lead_id
+       -- La de la última vuelta de Claude, y solo si la sigue llevando la misma
+       -- persona. Pasados tres días (un fin de semana) ya no dice nada.
+       LEFT JOIN lead_prioridad_ia pi ON pi.lead_id = q.lead_id AND pi.user_id = q.responsable_id
+             AND pi.fecha >= CURRENT_DATE - 3
+      WHERE q.pos = 1 ${pDesde} ${pTramoDesde} ${prioridadIA ? 'AND pi.lead_id IS NOT NULL' : ''}
+      ORDER BY ${prioridadIA ? "array_position(ARRAY['alta','media','baja'], pi.nivel::text), pi.puesto," : ''} q.fecha_prevista, q.orden, q.lead_id
       LIMIT ${pLimite} OFFSET ${pSalto}`,
     par
   );
@@ -435,6 +443,7 @@ export async function colaDelDia({
     filas: rows.map(({ total_filas, ...r }) => ({
       ...r,
       dias_de_retraso: Number(r.dias_de_retraso),
+      dias_desde_entrada: Number(r.dias_desde_entrada),
     })),
     // Sin filas no hay ventana que leer, y entonces el total es cero.
     total: rows.length ? Number(rows[0].total_filas) : 0,

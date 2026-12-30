@@ -1,5 +1,6 @@
-import { X } from '@phosphor-icons/react';
 import { formatDateNumeric } from '@/shared/lib/format';
+import { Button } from '@/shared/components/ui/button';
+import { Plegado, FilaPendiente } from './Plegado';
 import type { Invoice } from '../api/invoices.api';
 
 export type FacturaPendienteAnular = Pick<Invoice, 'id' | 'codigo' | 'total' | 'fecha_emision' | 'cliente_nombre'> & { abonado: number | string };
@@ -21,47 +22,23 @@ export default function FacturasPorRevisar({ items, onMarcar }: {
 }) {
   if (items.length === 0) return null;
   return (
-    <div className="bg-amber-50/60 dark:bg-amber-950/10 border border-amber-200 dark:border-amber-900/40 rounded-lg overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-amber-200 dark:border-amber-900/40 flex items-center gap-2">
-        <X size={15} weight="bold" className="text-amber-600" />
-        <span className="font-semibold text-sm">Facturas por revisar</span>
-        <span className="text-[11px] text-muted-foreground">· {items.length} factura{items.length !== 1 ? 's' : ''} con un abono por el total, sin marcar anulada{items.length !== 1 ? 's' : ''}</span>
-      </div>
-      <p className="px-4 py-2 text-[11px] leading-snug text-muted-foreground border-b border-amber-200 dark:border-amber-900/40">
-        El abono ya cubre el total de la factura, pero quedó sin marcar «Anulada». Revísala y, si procede, márcala a mano.
+    <Plegado testid="facturas-por-revisar" titulo="Facturas por revisar" cuantos={items.length}
+      importe={fmt(items.reduce((s, f) => s + Number(f.total || 0), 0))}>
+      <p className="px-4 pb-2 text-sm text-muted-foreground lg:px-6">
+        Un abono cubre el total, pero la factura no quedó marcada «Anulada». Revísala y, si procede, márcala.
       </p>
-      <div className="overflow-x-auto">
-        <table className="w-full text-[13px]">
-          <thead className="bg-amber-100/40 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-900/40">
-            <tr>
-              <th className="px-3 py-2 text-left text-xs text-muted-foreground">Fecha</th>
-              <th className="px-3 py-2 text-left text-xs text-muted-foreground">Factura</th>
-              <th className="px-3 py-2 text-left text-xs text-muted-foreground">Cliente</th>
-              <th className="px-3 py-2 text-right text-xs text-muted-foreground">Total</th>
-              <th className="px-3 py-2 text-right text-xs text-muted-foreground">Abonado</th>
-              <th className="px-3 py-2 text-right text-xs text-muted-foreground">Acción</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((f) => (
-              <tr key={f.id} className="border-b border-amber-100 dark:border-amber-900/20 last:border-0">
-                <td className="px-3 py-2">{fmtDate(f.fecha_emision)}</td>
-                <td className="px-3 py-2 font-medium">{f.codigo || `#${f.id}`}</td>
-                <td className="px-3 py-2">{f.cliente_nombre}</td>
-                <td className="px-3 py-2 text-right tabular-nums font-semibold">{fmt(Number(f.total))}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{fmt(Number(f.abonado))}</td>
-                <td className="px-3 py-2 text-right">
-                  <button onClick={() => onMarcar(f.id, f.codigo)}
-                    title="Marcar esta factura como Anulada: ya tiene un abono por el total"
-                    className="h-7 px-2 rounded border border-destructive/40 text-[11px] text-destructive hover:bg-destructive-soft inline-flex items-center gap-1">
-                    <X size={11} weight="bold" /> Marcar como Anulada
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <ul>
+        {items.map((f) => (
+          <FilaPendiente key={f.id} nombre={f.codigo || `#${f.id}`}
+            detalle={[fmtDate(f.fecha_emision), f.cliente_nombre, `Abonado ${fmt(Number(f.abonado))}`].filter(Boolean).join(' · ')}
+            importe={fmt(Number(f.total))}>
+            <Button variant="outline" size="sm" onClick={() => onMarcar(f.id, f.codigo)}
+              title="Marcar esta factura como Anulada: ya tiene un abono por el total">
+              Marcar como Anulada
+            </Button>
+          </FilaPendiente>
+        ))}
+      </ul>
+    </Plegado>
   );
 }

@@ -27,10 +27,10 @@ describe('Las cuatro cifras de Prospectos', () => {
 
   it('avisa cuando hay prospectos que no trabaja nadie, y calla cuando no los hay', () => {
     const { rerender } = render(<CifrasProspectos stats={STATS} urgencias={URGENCIAS} />);
-    expect(screen.getByText('no los trabaja nadie')).toBeInTheDocument();
+    expect(screen.getByText('No los trabaja nadie')).toBeInTheDocument();
 
     rerender(<CifrasProspectos stats={{ ...STATS, sin_asignar: 0 }} urgencias={URGENCIAS} />);
-    expect(screen.getByText('todos tienen gestora')).toBeInTheDocument();
+    expect(screen.getByText('Todos tienen gestora')).toBeInTheDocument();
   });
 
   it('sin prospectos no pinta una fila de ceros', () => {
