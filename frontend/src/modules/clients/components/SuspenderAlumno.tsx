@@ -13,7 +13,12 @@ const deError = (err: unknown) => (err as { data?: { error?: string } })?.data?.
  * está encendido y los que ya tienen una suspensión hecha desde aquí (para poder
  * reactivarla aunque luego se apague).
  */
-export default function SuspenderAlumno({ leadId, onCambio }: { leadId: number | string; onCambio?: () => void }) {
+export default function SuspenderAlumno({ leadId, onCambio, onSuspendida }: {
+  leadId: number | string;
+  onCambio?: () => void;
+  /** Si consta suspendida desde aquí: el aviso de Moodle llega después, y mientras la ficha no puede decir «Al día». */
+  onSuspendida?: (si: boolean) => void;
+}) {
   const { can } = usePermission();
   const puede = can('moodle.suspender');
   const [campus, setCampus] = useState<CampusDelAlumno[]>([]);
@@ -27,6 +32,9 @@ export default function SuspenderAlumno({ leadId, onCambio }: { leadId: number |
     try { setCampus(await suspenderAlumnoApi.ver(leadId)); } catch { setCampus([]); }
   }, [puede, leadId]);
   useEffect(() => { setCampus([]); cargar(); }, [cargar]);
+
+  const suspendida = campus.some((c) => c.suspension);
+  useEffect(() => { onSuspendida?.(suspendida); }, [onSuspendida, suspendida]);
 
   const visibles = campus.filter((c) => c.encendido || c.suspension);
   if (!puede || !visibles.length) return null;
@@ -61,7 +69,7 @@ export default function SuspenderAlumno({ leadId, onCambio }: { leadId: number |
       <ul className="divide-y divide-border/60">
         {visibles.map((c) => (
           <li key={c.projectId} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm">
-            <span className="min-w-0 grow">
+            <span className="min-w-0 basis-0 grow [overflow-wrap:anywhere]">
               {c.campus}
               {c.suspension && (
                 <span className="block text-xs text-muted-foreground">

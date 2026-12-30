@@ -53,8 +53,10 @@ describe('Suspender su acceso', () => {
   it('la suspendida desde aquí se reactiva, aunque el campus esté apagado', async () => {
     p.api.ver.mockResolvedValue([campus({ encendido: false, suspension: { motivo: 'Lo pide el alumno', desde: '2026-12-30T10:00:00Z', por: null } })]);
     p.api.reactivar.mockResolvedValue({ estado: 'reactivada' });
-    render(<SuspenderAlumno leadId={1} />);
+    const onSuspendida = vi.fn();
+    render(<SuspenderAlumno leadId={1} onSuspendida={onSuspendida} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Reactivar' }));
+    expect(onSuspendida).toHaveBeenLastCalledWith(true);
     fireEvent.click(ultimo('Reactivar'));
     await waitFor(() => expect(p.api.reactivar).toHaveBeenCalledWith(1, 3));
   });
