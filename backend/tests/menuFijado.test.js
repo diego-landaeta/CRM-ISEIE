@@ -5,7 +5,7 @@ const query = vi.hoisted(() => vi.fn());
 vi.mock('../src/shared/config/db.js', () => ({ query, default: { query } }));
 const { guardarMenuFijado, leerMenuFijado, menuFijadoValido } = await import('../src/modules/users/menu-fijado.js');
 
-beforeEach(() => query.mockReset().mockResolvedValue({ rows: [] }));
+beforeEach(() => { query.mockReset().mockResolvedValue({ rows: [] }); });
 
 describe('menu_fijado', () => {
   it('acepta direcciones del CRM, sin repetir', () => {

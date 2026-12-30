@@ -48,7 +48,7 @@ import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 import { reagruparMenu } from './bloquesDelMenu';
 import { MARCA } from '@/shared/config/marca';
 import BotonRecorrido from './BotonRecorrido';
-import { BotonFijar, FilaDelMenu, nombreFijada, resolverFijadas, useMenuFijado } from './MenuFijado';
+import { BotonFijar, FilaDelMenu, nombreDeLaEntrada, nombreFijada, resolverFijadas, useMenuFijado } from './MenuFijado';
 import BotonAtajos, { useAtajos } from './BotonAtajos';
 import Portal from '@/shared/components/ui/portal';
 import useEsPC from '@/shared/hooks/useEsPC';
@@ -1149,7 +1149,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
         key={`${e.seccion.label}›${e.item.label}`}
         to={destino}
         icon={e.item.icon || e.paginas[0]?.icon}
-        label={e.item.label}
+        label={nombreDeLaEntrada(e)}
         comingSoon={unica ? (unica.comingSoon || !isBetaAllowed(unica.to)) : false}
         badge={n > 0 ? n : undefined}
         cuentaDeAccion={accion}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 /*
@@ -12,7 +12,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('@/shared/api/client', () => ({ default: { patch } }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 
-const { FilaDelMenu, nombreFijada, resolverFijadas, useMenuFijado } = await import('@/shared/components/layout/MenuFijado');
+const { FilaDelMenu, nombreDeLaEntrada, nombreFijada, resolverFijadas, useMenuFijado } = await import('@/shared/components/layout/MenuFijado');
 const { NAV_SECTIONS } = await import('@/shared/components/layout/Sidebar');
 
 const VENTAS = { seccion: { label: 'Comercial' }, item: { label: 'Ventas', children: [] }, paginas: [{ label: 'Ventas', to: '/v' }, { label: 'Conversiones', to: '/v/c' }] };
@@ -29,6 +29,7 @@ function Menu({ entrada, ...resto }) {
 }
 const pintar = (props) => render(<MemoryRouter><Menu {...props} /></MemoryRouter>);
 
+afterEach(cleanup);
 beforeEach(() => {
   localStorage.clear();
   patch.mockReset().mockResolvedValue({ success: true });
@@ -75,6 +76,12 @@ describe('menú: a la vista y fijado arriba', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Quitar «Links de pago» de arriba' }));
     expect(screen.getByTestId('fijadas').textContent).toBe('');
     await waitFor(() => expect(screen.getByTestId('fijadas').textContent).toBe('/links-pago'));
+  });
+
+  it('quien solo tiene su factura lee «Mi factura», no «Facturación»', () => {
+    const e = { seccion: { label: 'Dinero' }, item: { label: 'Facturación', children: [] }, paginas: [{ label: 'Mi factura', to: '/mi-factura' }] };
+    expect(nombreDeLaEntrada(e)).toBe('Mi factura');
+    expect(nombreDeLaEntrada(VENTAS)).toBe('Ventas');
   });
 
   it('solo sale fijado lo que esa persona ve en su menú', () => {
