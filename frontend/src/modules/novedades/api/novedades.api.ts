@@ -5,6 +5,8 @@ export type Novedad = {
   ruta: string | null; boton?: string | null;
   /** Id de su recorrido guiado: «Ver recorrido» lo abre en su pantalla (3.0.0). */
   recorrido?: string | null;
+  /** «Cómo se hace», paso a paso (3.1.37). */
+  pasos?: string[];
 };
 export type Version = {
   version: string; fecha: string; titulo: string; intro: string;

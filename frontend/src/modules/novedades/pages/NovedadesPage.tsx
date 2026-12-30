@@ -9,8 +9,9 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /** La pantalla del recorrido (la suya, sin «:id»); si no tiene, la de la novedad. */
 const recorridoDe = (id: string) => (RECORRIDOS_COBROS as Record<string, RecorridoCobros | undefined>)[id];
+// Si la novedad ya apunta a esa pantalla, manda su ruta: lleva la pestaña (`?vista=envio`).
 const pantallaDelRecorrido = (id: string, ruta: string) =>
-  recorridoDe(id)?.rutas.find((r) => !r.includes(':')) || RECORRIDOS_DE_PANTALLA[id] || ruta;
+  (recorridoDe(id)?.rutas.includes(ruta.split('?')[0]) && ruta) || recorridoDe(id)?.rutas.find((r) => !r.includes(':')) || RECORRIDOS_DE_PANTALLA[id] || ruta;
 import PageHeader from '@/shared/components/ui/PageHeader';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import { Button } from '@/shared/components/ui/button';
@@ -25,6 +26,7 @@ import {
   type Novedades, type Envio,
 } from '../api/novedades.api';
 import { PARA_OPCIONES } from '../para';
+import EnviarNota from '../components/EnviarNota';
 
 /**
  * Novedades: todo lo que trae cada versión (Diego, 28/09: «que tenga su
@@ -39,8 +41,7 @@ import { PARA_OPCIONES } from '../para';
  * ofrecemos una puerta cerrada).
  *
  * Quien dirige el CRM (superadmin/soporte) puede además mandárselo a sí mismo
- * de prueba o al equipo; en producción, el envío al equipo sale solo al
- * arrancar la versión nueva, una vez.
+ * de prueba y al equipo, en el momento o a una hora (`EnviarNota`). Una vez por versión.
  */
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -62,7 +63,7 @@ export default function NovedadesPage() {
   const [version, setVersion] = useState<string | null>(null);
   const [envios, setEnvios] = useState<Envio[]>([]);
   const [correo, setCorreo] = useState('');
-  const [yendo, setYendo] = useState<null | 'pdf' | 'prueba' | 'equipo'>(null);
+  const [yendo, setYendo] = useState<null | 'pdf' | 'prueba'>(null);
   // «Para…»: el PDF y la prueba, como los recibiría ese rol. Solo quien dirige o administra elige.
   const [para, setPara] = useState('');
   const eligePara = roles.some((r) => ['superadmin', 'soporte', 'admin'].includes(r));
@@ -112,15 +113,14 @@ export default function NovedadesPage() {
     } finally { setYendo(null); }
   }
 
-  async function mandar(alcance: 'prueba' | 'equipo') {
+  async function mandarPrueba() {
     if (!v) return;
-    if (alcance === 'equipo' && !window.confirm(`Se manda la versión ${v.version} a TODO el equipo: aviso en la campana y correo con el PDF. Solo se puede hacer una vez. ¿Seguro?`)) return;
-    setYendo(alcance);
+    setYendo('prueba');
     try {
-      const r = await enviarNovedades(v.version, { alcance, correo: alcance === 'prueba' ? correo.trim() || null : null, para: alcance === 'prueba' ? para || null : null });
+      const r = await enviarNovedades(v.version, { alcance: 'prueba', correo: correo.trim() || null, para: para || null });
       toast({
-        title: alcance === 'prueba' ? `Prueba: correo ${r?.correo || '¿?'}` : `Mandado a ${r?.personas} personas`,
-        description: alcance === 'prueba' ? `A ${r?.a}, como la recibe: ${r?.para || 'tu rol'}. También tienes el aviso en la campana.` : `${r?.correos} correos enviados, cada uno con lo de su rol.`,
+        title: `Prueba: correo ${r?.correo || '¿?'}`,
+        description: `A ${r?.a}, como la recibe: ${r?.para || 'tu rol'}. También tienes el aviso en la campana.`,
       });
       setEnvios(await traerEnvios(v.version));
     } catch (e) {
@@ -191,19 +191,17 @@ export default function NovedadesPage() {
                 <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} aria-label="Correo para la prueba"
                   className={cn(inputClass, 'h-9 mt-1 w-72 max-w-full')} />
               </label>
-              <Button variant="outline" onClick={() => mandar('prueba')} disabled={!!yendo || !correo.trim()}>
+              <Button variant="outline" onClick={mandarPrueba} disabled={!!yendo || !correo.trim()}>
                 <PaperPlaneTilt size={14} aria-hidden="true" /> {yendo === 'prueba' ? 'Mandando…' : 'Mandar prueba'}
               </Button>
             </div>
-            <div className="text-right">
+            <div>
               {alEquipo ? (
                 <p className="text-sm text-muted-foreground">
                   Mandada al equipo el {cuando(alEquipo.created_at)}: {alEquipo.personas} personas, {alEquipo.correos} correos.
                 </p>
               ) : (
-                <Button onClick={() => mandar('equipo')} disabled={!!yendo}>
-                  <PaperPlaneTilt size={14} weight="bold" aria-hidden="true" /> {yendo === 'equipo' ? 'Mandando…' : 'Enviar a todo el equipo'}
-                </Button>
+                <EnviarNota version={v.version} alMandar={() => { void traerEnvios(v.version).then(setEnvios); }} />
               )}
               <p className="mt-1 text-xs text-muted-foreground">Cada persona recibe solo lo de su rol, con las capturas. Una vez por versión.</p>
             </div>
@@ -244,7 +242,15 @@ export default function NovedadesPage() {
                 {g.items.map((it) => (
                   <article key={it.titulo} className="flex flex-col border-b border-border/60 px-4 py-3 last:border-b-0 lg:px-6">
                     <h3 className="text-sm font-medium">{it.titulo}</h3>
-                    <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">{it.texto}</p>
+                    <p className={`mt-1 text-sm leading-relaxed text-muted-foreground${it.pasos?.length ? '' : ' flex-1'}`}>{it.texto}</p>
+                    {!!it.pasos?.length && (
+                      <div className="mt-2 flex-1 text-sm">
+                        <h4 className="font-medium">Cómo se hace</h4>
+                        <ol className="mt-1 list-decimal space-y-1 pl-5 leading-relaxed text-muted-foreground">
+                          {it.pasos.map((p) => <li key={p}>{p}</li>)}
+                        </ol>
+                      </div>
+                    )}
                     {it.ruta && leToca(it.roles) && (
                       <div className="mt-2 flex flex-wrap gap-2">
                         <Button asChild variant="outline" size="sm">

@@ -5,6 +5,7 @@ import { CaretDown, CaretUp,
 import Iniciales from '@/shared/components/ui/Iniciales';
 import { getEstado, pedirTelefono, marcar, getLinea, seguirLinea, type CampusZadarma } from '../api/zadarma.api';
 import HistorialDeLlamadas from './HistorialDeLlamadas';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { EVENTO_TELEFONO, type PeticionDeLlamada } from '../lib/telefono';
 
 /*
@@ -279,6 +280,7 @@ export default function TelefonoZadarma() {
             <span className="truncate">{!actual && lista.length === 0 && !error ? 'Cargando…' : error && fase === 'conectando' ? 'Sin conectar' : estado}</span>
           </p>
         </div>
+        {!enLlamada && <VerRecorrido id="telefono" compacto />}
         <button type="button" onClick={() => setPlegado((v) => !v)} aria-expanded={!plegado} className={deIcono}
           aria-label={plegado ? 'Desplegar el teléfono' : 'Plegar el teléfono'} title={plegado ? 'Desplegar' : 'Plegar'}>
           {plegado ? <CaretUp size={16} /> : <CaretDown size={16} />}

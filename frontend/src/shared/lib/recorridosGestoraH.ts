@@ -267,7 +267,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('novedades-envio'),
         titulo: 'Mandarla',
-        texto: '«Mandar prueba» te la envía a ti. «Enviar a todo el equipo» manda el aviso y el correo una sola vez; en producción sale sola al subir la versión.',
+        texto: '«Mandar prueba» te la envía a ti. Después elige a quién va, pon el día y la hora y pulsa «Programar»: sale sola. «Enviar ahora» la manda en el momento. Una vez por versión.',
       },
       {
         donde: anclaje('novedades-indice'),
