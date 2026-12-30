@@ -4,6 +4,8 @@ import { applyMapping } from './mapeo.js';
 import { recibirAdmision } from '../matriculas/admision.service.js';
 import { conArchivos } from '../matriculas/admision.archivos.js';
 import * as leadModel from '../leads/lead.model.js';
+import { apuntarOrigenMeta, completarOrigen } from '../leads/origen-meta.js';
+import { clicsDelOrigen, deducirCanal, direccionConRastro, recortarUtm, tienePistaDeOrigen, utmsDeLaDireccion } from '../leads/canal.js';
 import { duplicadoParaAlta, apuntarReenvio, avisarDuplicado } from '../leads/duplicado-en-alta.js';
 import { avisarGestoraDelLeadNuevo } from '../leads/aviso-gestora.js';
 import { alEntrarProspecto } from '../automatizaciones/automatizaciones.service.js';
@@ -23,6 +25,24 @@ async function comprobarCampus(req, projectId) {
   if (!mios.includes(Number(projectId))) {
     throw new AppError('Ese campus no es tuyo: solo puedes usar los campus en los que estás.', 403, 'FORBIDDEN');
   }
+}
+
+/**
+ * De dónde viene un prospecto que entra por token. Antes solo se guardaban tres UTM,
+ * y solo si venían sueltas: `utm_term` y `utm_content` (el conjunto y el anuncio de
+ * Meta) se perdían, igual que las pegadas a la dirección. El canal, solo si hay
+ * alguna pista: sin ella se queda vacío, como hasta ahora.
+ */
+export function origenDelToken(mapped = {}) {
+  const entrada = direccionConRastro(mapped.landing_url, mapped.referrer);
+  const deLaUrl = utmsDeLaDireccion(entrada);
+  const texto = (v) => (v === undefined || v === null || typeof v === 'object' ? null : String(v).trim() || null);
+  const o = { landing_url: texto(mapped.landing_url), referrer: texto(mapped.referrer) };
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+    o[k] = recortarUtm(k, texto(mapped[k])) || deLaUrl[k] || null;
+  }
+  const pistas = { ...o, landing_url: entrada, gclid: texto(mapped.gclid), fbclid: texto(mapped.fbclid), ttclid: texto(mapped.ttclid) };
+  return { ...o, ...clicsDelOrigen(pistas), canal_detectado: tienePistaDeOrigen(pistas) || pistas.fbclid ? deducirCanal(pistas) : null };
 }
 
 /** El token, si existe y esta persona puede con él. */
@@ -155,9 +175,11 @@ export async function publicReceive(req, res, next) {
       const dup = await duplicadoParaAlta({ projectId: tok.project_id, email: mapped.email, telefono: mapped.telefono, productoInteresId });
       if (dup.reenvio) {
         const ya = await apuntarReenvio(dup, { notas: mapped.notas, origen: 'webhook con token' });
+        await completarOrigen(tok.project_id, ya.id, { ...(req.body || {}), ...mapped });
         return res.status(200).json({ success: true, data: { lead_id: ya.id, action: 'resent' } });
       }
       const porActividad = await decidirFormulario(tok.project_id);
+      const origen = origenDelToken(mapped);
       const lead = await leadModel.createLeadWithRoundRobin({
         projectId: tok.project_id,
         forcedResponsableId: porActividad?.elegida?.id || null,
@@ -170,9 +192,15 @@ export async function publicReceive(req, res, next) {
         preferirGestoraDelDuplicado: true, // si ya tiene ficha aquí, su gestora (14/12)
         reincidente: dup.reincidente,
         landingUrl: mapped.landing_url || null,
-        utms: { utm_source: mapped.utm_source || 'webhook', utm_medium: mapped.utm_medium || 'token', utm_campaign: mapped.utm_campaign || tok.token.slice(0, 20) },
+        utms: {
+          ...origen,
+          utm_source: origen.utm_source || 'webhook',
+          utm_medium: origen.utm_medium || 'token',
+          utm_campaign: origen.utm_campaign || tok.token.slice(0, 20),
+        },
         customFields: mapped.custom_fields || {},
       });
+      await apuntarOrigenMeta(tok.project_id, lead.id, { ...(req.body || {}), ...mapped, ...origen }, { canal: origen.canal_detectado });
       avisarDuplicado(lead, dup, { origen: 'webhook con token', productoInteresId });
       avisarGestoraDelLeadNuevo({ lead, canal: 'webhook' });
       alEntrarProspecto(lead.id);

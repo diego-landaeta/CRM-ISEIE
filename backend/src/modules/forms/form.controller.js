@@ -2,6 +2,7 @@ import { z } from 'zod';
 import * as model from './form.model.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import * as leadModel from '../leads/lead.model.js';
+import { apuntarOrigenMeta, completarOrigen } from '../leads/origen-meta.js';
 import { duplicadoParaAlta, apuntarReenvio, avisarDuplicado } from '../leads/duplicado-en-alta.js';
 import { avisarGestoraDelLeadNuevo } from '../leads/aviso-gestora.js';
 import { alEntrarProspecto } from '../automatizaciones/automatizaciones.service.js';
@@ -12,7 +13,7 @@ import { parseInboundEmail } from './mail-parser.js';
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { planificarPasosDeLead } from '../proceso/proceso.model.js';
-import { limpiarFbp, deducirCanal, clicsDelOrigen, utmsDeLaDireccion, recortarUtm } from '../leads/canal.js';
+import { limpiarFbp, deducirCanal, clicsDelOrigen, utmsDeLaDireccion, recortarUtm, direccionConRastro } from '../leads/canal.js';
 
 /**
  * El origen de un alta por formulario o widget (#48): las UTM que vengan como
@@ -21,7 +22,8 @@ import { limpiarFbp, deducirCanal, clicsDelOrigen, utmsDeLaDireccion, recortarUt
  * altas no deducían el canal y guardaban «webhook»/«form» como utm_source, así
  * que todo lo que entraba por formulario quedaba sin categoría.
  */
-export function origenDelFormulario(campos = {}, landingUrl = null) {
+export function origenDelFormulario(campos = {}, pagina = null) {
+  const landingUrl = direccionConRastro(pagina, campos.referrer || campos.referer);
   const deLaUrl = utmsDeLaDireccion(landingUrl);
   const texto = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
   // Recortadas a su columna: las del campo tampoco pasan por Zod aquí (#48).
@@ -509,6 +511,7 @@ async function processInboundPayload(req, res, next, body, source, preloadedForm
     const dup = await duplicadoParaAlta({ projectId: f.project_id, email: final.email, telefono: final.telefono, productoInteresId });
     if (dup.reenvio) {
       const ya = await apuntarReenvio(dup, { notas: final.notas, origen: 'formulario' });
+      await completarOrigen(f.project_id, ya.id, { ...body, ...final, landing_url: final.landing_url || body.landing_url || req.headers?.referer || null, custom_fields: customFields });
       await model.incrementSubmissions(f.id);
       await model.logEvent({
         form_template_id: f.id, source, payload: body, status: 'success',
@@ -555,6 +558,8 @@ async function processInboundPayload(req, res, next, body, source, preloadedForm
       },
       customFields,
     });
+    // Campaña, conjunto y anuncio de Meta, con lo que traigan los campos y la dirección.
+    await apuntarOrigenMeta(f.project_id, lead.id, { ...body, ...final, ...origen, custom_fields: customFields, landing_url: landingUrlFinal }, { canal: origen.canal });
     avisarDuplicado(lead, dup, { origen: 'formulario', productoInteresId });
     // La campana y el correo a su gestora, como el alta por Make (revisión del reparto, 18/11).
     avisarGestoraDelLeadNuevo({ lead, canal: 'formulario' });
@@ -617,6 +622,7 @@ export async function publicSubmit(req, res, next) {
     const dup = await duplicadoParaAlta({ projectId: f.project_id, email: body.email, telefono: body.telefono, productoInteresId });
     if (dup.reenvio) {
       const ya = await apuntarReenvio(dup, { notas: body.notas, origen: 'formulario' });
+      await completarOrigen(f.project_id, ya.id, body);
       await model.incrementSubmissions(f.id);
       return res.json({ success: true, data: { lead_id: ya.id, redirect_url: f.config?.redirect_url || null } });
     }
@@ -657,6 +663,7 @@ export async function publicSubmit(req, res, next) {
       },
       customFields: body.custom_fields || {},
     });
+    await apuntarOrigenMeta(f.project_id, lead.id, { ...body, ...origen }, { canal: origen.canal });
     avisarDuplicado(lead, dup, { origen: 'formulario', productoInteresId });
     // La campana y el correo a su gestora, como el alta por Make (revisión del reparto, 18/11).
     avisarGestoraDelLeadNuevo({ lead, canal: 'formulario' });

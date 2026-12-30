@@ -6,10 +6,10 @@ import { normalizePhone } from '../../shared/utils/normalizePhone.js';
 import { notifyAdmins } from '../notifications/notifications.service.js';
 import * as dupQueue from './dup-queue.service.js';
 import * as leadProducts from './lead-products.service.js';
-import { CANAL_META_WHATSAPP, afinarWhatsappDeMeta, deducirCanal, clicsDelOrigen, utmsDeLaDireccion, navegadorDelAlta, limpiarFbp } from './canal.js';
+import { CANAL_META_WHATSAPP, afinarWhatsappDeMeta, deducirCanal, clicsDelOrigen, utmsDeLaDireccion, navegadorDelAlta, limpiarFbp, direccionConRastro } from './canal.js';
 import { resolverPrograma } from './programa.js';
 // La campaña, el conjunto y el anuncio de Meta de cada prospecto (puerta 8, #487; gemela de CRM#806).
-import { resolverOrigenMeta, guardarOrigenMeta } from './origen-meta.js';
+import { idsMetaDelEnvio, resolverOrigenMeta, guardarOrigenMeta, completarOrigen } from './origen-meta.js';
 // La formación de quien entra sin ella (#1241, gemela de CRM#1625).
 import { deducirFormacion } from './formacion-deducida.js';
 import { planificarPasosDeLead, ajustarPaso } from '../proceso/proceso.model.js';
@@ -92,9 +92,12 @@ async function _createLeadCore(project, leadData) {
   if (!leadData.landing_url && typeof leadData.page_url === 'string' && leadData.page_url.trim()) {
     leadData.landing_url = leadData.page_url.trim();
   }
+  // Si cambió de página antes de pedir información, los datos del anuncio están en la anterior.
+  const entrada = direccionConRastro(leadData.landing_url, leadData.referrer);
+  const paraElOrigen = () => ({ ...leadData, landing_url: entrada });
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
     if (!leadData[k]) {
-      const deLaUrl = utmsDeLaUrl(leadData?.landing_url);
+      const deLaUrl = utmsDeLaUrl(entrada);
       if (deLaUrl[k]) leadData[k] = deLaUrl[k];
     }
   }
@@ -102,7 +105,7 @@ async function _createLeadCore(project, leadData) {
   // lee; si falla, el prospecto entra igual, sin ese dato.
   let origenMeta = null;
   try {
-    origenMeta = await resolverOrigenMeta(project.id, leadData);
+    origenMeta = await resolverOrigenMeta(project.id, paraElOrigen());
   } catch (err) {
     logger.warn({ err: err.message, projectId: project.id }, 'origen de Meta: no se pudo resolver');
   }
@@ -115,6 +118,31 @@ async function _createLeadCore(project, leadData) {
       return {
         lead_id: existing.id,
         responsable_id: existing.responsable_id,
+        duplicado: false,
+        reincidente: false,
+        canal: null,
+        idempotent_replay: true,
+      };
+    }
+  }
+
+  // El mismo envío de un formulario instantáneo de Meta, entregado otra vez (Make
+  // reintenta, o dos escenarios escuchan el mismo formulario): no es un prospecto
+  // nuevo ni un duplicado. Si la persona rellena otro, su `leadgen_id` es distinto
+  // y sigue el camino normal.
+  const envioDeMeta = idsMetaDelEnvio(leadData).explicitos.lead;
+  if (envioDeMeta) {
+    let yaEntro = null;
+    try {
+      yaEntro = await leadModel.findLeadByMetaLeadId(project.id, envioDeMeta);
+    } catch (err) {
+      logger.warn({ err: err.message, projectId: project.id }, 'envío de Meta: no se pudo mirar si ya había entrado');
+    }
+    if (yaEntro) {
+      logger.info({ leadId: yaEntro.id, projectId: project.id }, 'envío de Meta repetido: ya había entrado');
+      return {
+        lead_id: yaEntro.id,
+        responsable_id: yaEntro.responsable_id,
         duplicado: false,
         reincidente: false,
         canal: null,
@@ -196,7 +224,7 @@ async function _createLeadCore(project, leadData) {
     utm_source: leadData.utm_source,
     utm_medium: leadData.utm_medium,
     referrer: leadData.referrer,
-    landing_url: leadData.landing_url,
+    landing_url: entrada,
     gclid: leadData.gclid,
     fbclid: leadData.fbclid,
     ttclid: leadData.ttclid,
@@ -223,6 +251,8 @@ async function _createLeadCore(project, leadData) {
       leadModel.createInteraction(duplicate.id, 'nota', text, null, null)
         .catch((err) => logger.warn({ err: err.message, leadId: duplicate.id }, 'No se pudo registrar burst-merge interaction'));
       logger.info({ leadId: duplicate.id, dupAgeS, window: BURST_WINDOW_S, project: project.id }, 'lead burst-merged into existing');
+      // El segundo envío puede traer el anuncio que al primero le faltaba.
+      await completarOrigen(project.id, duplicate.id, { ...paraElOrigen(), canal: leadData.canal || null });
       return {
         lead_id: duplicate.id,
         responsable_id: duplicate.responsable_id || null,
@@ -281,7 +311,7 @@ async function _createLeadCore(project, leadData) {
       utm_term: leadData.utm_term || null,
       landing_url: leadData.landing_url || null,
       referrer: leadData.referrer || null,
-      ...clicsDelOrigen(leadData),
+      ...clicsDelOrigen(paraElOrigen()),
       ctwa_clid: leadData.ctwa_clid || null,
       // IP, navegador y _fbp, para Meta (CRM#1571).
       ...navegadorDelAlta(leadData),
