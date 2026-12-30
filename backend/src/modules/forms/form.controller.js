@@ -2,6 +2,7 @@ import { z } from 'zod';
 import * as model from './form.model.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import * as leadModel from '../leads/lead.model.js';
+import { apuntarOrigenMeta } from '../leads/origen-meta.js';
 import { duplicadoParaAlta, apuntarReenvio, avisarDuplicado } from '../leads/duplicado-en-alta.js';
 import { avisarGestoraDelLeadNuevo } from '../leads/aviso-gestora.js';
 import { decidirFormulario, apuntarFormulario } from '../asignacion/asignacion.service.js';
@@ -554,6 +555,8 @@ async function processInboundPayload(req, res, next, body, source, preloadedForm
       },
       customFields,
     });
+    // Campaña, conjunto y anuncio de Meta, con lo que traigan los campos y la dirección.
+    await apuntarOrigenMeta(f.project_id, lead.id, { ...body, ...final, ...origen, custom_fields: customFields, landing_url: landingUrlFinal }, { canal: origen.canal });
     avisarDuplicado(lead, dup, { origen: 'formulario', productoInteresId });
     // La campana y el correo a su gestora, como el alta por Make (revisión del reparto, 18/11).
     avisarGestoraDelLeadNuevo({ lead, canal: 'formulario' });
@@ -655,6 +658,7 @@ export async function publicSubmit(req, res, next) {
       },
       customFields: body.custom_fields || {},
     });
+    await apuntarOrigenMeta(f.project_id, lead.id, { ...body, ...origen }, { canal: origen.canal });
     avisarDuplicado(lead, dup, { origen: 'formulario', productoInteresId });
     // La campana y el correo a su gestora, como el alta por Make (revisión del reparto, 18/11).
     avisarGestoraDelLeadNuevo({ lead, canal: 'formulario' });

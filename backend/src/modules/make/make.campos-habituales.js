@@ -61,6 +61,7 @@ export const NOMBRES_HABITUALES = {
   meta_campaign_id: ['meta_campaign_id', 'campaign_id'],
   meta_adset_id: ['meta_adset_id', 'adset_id', 'ad_set_id'],
   meta_ad_id: ['meta_ad_id', 'ad_id'],
+  meta_lead_id: ['meta_lead_id', 'leadgen_id'],
   responsable_email: ['responsable_email', 'asesora_email', 'gestora_email'],
   responsable_nombre: ['responsable_nombre', 'asesora_nombre', 'gestora_nombre', 'asesora', 'gestora'],
 };

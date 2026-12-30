@@ -721,6 +721,22 @@ export async function findProjectUserByName(name, projectId) {
 
 // Idempotency: si Make reintenta con el mismo idempotency_key dentro de 24h,
 // devolvemos el lead que ya creamos en lugar de duplicar.
+/**
+ * El prospecto que ya creó ESE envío de un formulario instantáneo de Meta
+ * (`leadgen_id`). El número es único por envío: si vuelve, es el mismo formulario
+ * entregado otra vez, no una persona que pregunta de nuevo (esa trae otro número).
+ */
+export async function findLeadByMetaLeadId(projectId, metaLeadId) {
+  if (!metaLeadId) return null;
+  const { rows } = await query(
+    `SELECT l.id, l.responsable_id FROM lead_utms u JOIN leads l ON l.id = u.lead_id
+      WHERE u.meta_lead_id = $2 AND l.project_id = $1 AND l.deleted_at IS NULL
+      ORDER BY l.id LIMIT 1`,
+    [projectId, String(metaLeadId)]
+  );
+  return rows[0] || null;
+}
+
 export async function findLeadByIdempotencyKey(projectId, key) {
   if (!key) return null;
   const { rows } = await query(

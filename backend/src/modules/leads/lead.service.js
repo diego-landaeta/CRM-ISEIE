@@ -9,7 +9,7 @@ import * as leadProducts from './lead-products.service.js';
 import { CANAL_META_WHATSAPP, afinarWhatsappDeMeta, deducirCanal, clicsDelOrigen, utmsDeLaDireccion, navegadorDelAlta, limpiarFbp } from './canal.js';
 import { resolverPrograma } from './programa.js';
 // La campaña, el conjunto y el anuncio de Meta de cada prospecto (puerta 8, #487; gemela de CRM#806).
-import { resolverOrigenMeta, guardarOrigenMeta } from './origen-meta.js';
+import { idsMetaDelEnvio, resolverOrigenMeta, guardarOrigenMeta } from './origen-meta.js';
 // La formación de quien entra sin ella (#1241, gemela de CRM#1625).
 import { deducirFormacion } from './formacion-deducida.js';
 import { planificarPasosDeLead, ajustarPaso } from '../proceso/proceso.model.js';
@@ -114,6 +114,31 @@ async function _createLeadCore(project, leadData) {
       return {
         lead_id: existing.id,
         responsable_id: existing.responsable_id,
+        duplicado: false,
+        reincidente: false,
+        canal: null,
+        idempotent_replay: true,
+      };
+    }
+  }
+
+  // El mismo envío de un formulario instantáneo de Meta, entregado otra vez (Make
+  // reintenta, o dos escenarios escuchan el mismo formulario): no es un prospecto
+  // nuevo ni un duplicado. Si la persona rellena otro, su `leadgen_id` es distinto
+  // y sigue el camino normal.
+  const envioDeMeta = idsMetaDelEnvio(leadData).explicitos.lead;
+  if (envioDeMeta) {
+    let yaEntro = null;
+    try {
+      yaEntro = await leadModel.findLeadByMetaLeadId(project.id, envioDeMeta);
+    } catch (err) {
+      logger.warn({ err: err.message, projectId: project.id }, 'envío de Meta: no se pudo mirar si ya había entrado');
+    }
+    if (yaEntro) {
+      logger.info({ leadId: yaEntro.id, projectId: project.id }, 'envío de Meta repetido: ya había entrado');
+      return {
+        lead_id: yaEntro.id,
+        responsable_id: yaEntro.responsable_id,
         duplicado: false,
         reincidente: false,
         canal: null,
