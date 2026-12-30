@@ -69,6 +69,11 @@ function applyThemeColor(hex, isDark) {
   }
 }
 
+// Aquí hay un solo campus: «cambiar de campus» no hace nada, pero tiene que
+// existir. Las pantallas gemelas del 360 lo llaman (Conciliación, Facturas) y
+// sin él «Emitir factura» fallaba y no llevaba a la cola.
+const SIN_CAMBIO_DE_CAMPUS = () => {};
+
 export function ProjectProvider({ children }) {
   const { activeProject, projects } = useAuth();
   const { theme } = useTheme();
@@ -94,6 +99,7 @@ export function ProjectProvider({ children }) {
     <ProjectContext.Provider value={{
       activeProject: activeProject || { id: null, nombre: 'Sin proyecto' },
       projects: projects || [],
+      switchProject: SIN_CAMBIO_DE_CAMPUS,
     }}>
       {children}
     </ProjectContext.Provider>

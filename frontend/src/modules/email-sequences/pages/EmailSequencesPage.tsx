@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -12,6 +12,7 @@ import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
 import { Envelope, Plus, Trash, X, Play, Pause, FloppyDisk } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { emailTemplatesApi, type EmailTemplate } from '@/modules/email-templates/api/templates.api';
 // El recorrido guiado de la pantalla (#619, tanda H).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -181,6 +182,9 @@ interface SequenceEditorProps {
 
 function SequenceEditor({ seq, onSave, onClose }: SequenceEditorProps) {
   const { activeProject } = useProjectContext();
+  // Escape cierra, como en el resto de ventanas del CRM.
+  const ventana = useRef<HTMLDivElement>(null);
+  useModalAccesible(ventana, { onClose });
   const [s, setS] = useState<EmailSequence>({ ...seq, steps: seq.steps?.length ? seq.steps : [{ delay_hours: 0, subject: '', body: '' }] });
   // CRM-185 fase 3: lista de plantillas activas del proyecto para el selector.
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
@@ -216,7 +220,7 @@ function SequenceEditor({ seq, onSave, onClose }: SequenceEditorProps) {
 
   return (
     <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="seq-editor-title" className="bg-card rounded-2xl border border-border max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div ref={ventana} role="dialog" aria-modal="true" aria-labelledby="seq-editor-title" className="bg-card rounded-2xl border border-border max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h3 id="seq-editor-title" className="font-semibold">{s.id ? 'Editar' : 'Nueva'} secuencia</h3>
           <Button
