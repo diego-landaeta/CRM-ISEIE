@@ -36,7 +36,7 @@ export default function SuspensionManualAjustes() {
       </p>
       {error && <p role="alert" className="mt-2 text-sm text-destructive">No se ha podido leer. <button type="button" onClick={cargar} className="underline">Reintentar</button></p>}
       {campus && (campus.length ? (
-        <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
           {campus.map((c) => (
             <li key={c.project_id}>
               <label className="flex items-center gap-2 text-sm">
