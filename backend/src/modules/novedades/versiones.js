@@ -13,6 +13,32 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.38",
+    "fecha": "2026-12-30",
+    "titulo": "Versión 3.1.38",
+    "intro": "El botón de descargar la app de WhatsApp responde al momento.",
+    "grupos": [
+      {
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "La app de WhatsApp se descarga al pulsar",
+            "texto": "La descarga empieza al momento y se ve en las descargas del navegador, con lo que falta. Pesa unos 120 MB: pulsa una sola vez y espera a que termine.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/whatsapp/app-escritorio",
+            "boton": "Descargar la app",
+            "recorrido": "app-whatsapp"
+          }
+        ]
+      }
+    ],
+    "arreglos": []
+  },
+  {
     "version": "3.1.37",
     "fecha": "2026-12-30",
     "titulo": "Versión 3.1.37",

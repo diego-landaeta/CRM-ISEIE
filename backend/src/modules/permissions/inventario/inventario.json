@@ -22550,6 +22550,18 @@
   "puertas": []
  },
  {
+  "id": "GET /api/whatsapp-app/instalador",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/instalador",
+  "relativa": "GET /instalador",
+  "controlador": "instalador",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
   "id": "GET /api/whatsapp-app/mia",
   "tipo": "ruta",
   "modulo": "whatsapp-app",
@@ -22623,6 +22635,28 @@
   "ruta": "/api/whatsapp-app/descarga",
   "relativa": "GET /descarga",
   "controlador": "descargar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/descarga-enlace",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/descarga-enlace",
+  "relativa": "GET /descarga-enlace",
+  "controlador": "enlaceDescarga",
   "publica": false,
   "guardias": [
    {

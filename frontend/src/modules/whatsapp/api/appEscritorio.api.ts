@@ -1,4 +1,4 @@
-import client from '@/shared/api/client';
+import client, { API_BASE_URL } from '@/shared/api/client';
 import type { ApiResponse } from '@/shared/types';
 
 /** La app de escritorio de WhatsApp (CRM#1572): la de una persona, tal como la ve el CRM. */
@@ -26,8 +26,10 @@ export const appEscritorioApi = {
   mia: (): Promise<ApiResponse<EstadoAppEscritorio>> => client.get('/whatsapp-app/mia'),
   equipo: (): Promise<ApiResponse<EstadoAppEscritorio[]>> => client.get('/whatsapp-app/equipo'),
   anularClave: (): Promise<ApiResponse<{ anulada: boolean }>> => client.delete('/whatsapp-app/clave'),
-  descargar: async (): Promise<Blob> =>
-    (await client.get('/whatsapp-app/descarga', { responseType: 'blob' })) as unknown as Blob,
+  /** El permiso firmado (15 minutos) para bajar el instalador y lo que pesa. */
+  enlaceDescarga: (): Promise<ApiResponse<{ firma: string; mb: number }>> => client.get('/whatsapp-app/descarga-enlace'),
+  /** La dirección que abre el navegador: la descarga es suya, con su barra de progreso. */
+  urlInstalador: (firma: string) => `${API_BASE_URL}/whatsapp-app/instalador?${firma}`,
 };
 
 /** Cómo está la app de alguien, en una palabra para la tabla y la tarjeta. */
