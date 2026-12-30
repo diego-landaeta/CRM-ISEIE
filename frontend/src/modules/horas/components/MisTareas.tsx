@@ -46,7 +46,7 @@ export default function MisTareas() {
   }
 
   async function archivar(t: Tarea) {
-    if (!(await confirmar({ title: 'Archivar tarea', message: `¿Archivar «${t.nombre}»? Si ya tiene horas, se conservan con su nombre; si no tiene ninguna, se borra.`, confirmLabel: 'Archivar' }))) return;
+    if (!(await confirmar({ title: 'Archivar tarea', message: `¿Archivar «${t.nombre}»? Deja de salir en tu lista, pero sus horas se conservan con su nombre.`, confirmLabel: 'Archivar' }))) return;
     hacer(async () => {
       const r = await horasApi.quitarTarea(t.id);
       toast({ title: r.data?.archivada ? 'Tarea archivada' : 'Tarea borrada (no tenía horas)' });
