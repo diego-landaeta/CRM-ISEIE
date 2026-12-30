@@ -15,6 +15,7 @@ import { deducirFormacion } from './formacion-deducida.js';
 import { planificarPasosDeLead, ajustarPaso } from '../proceso/proceso.model.js';
 import { cruzarConPulsacion } from '../widget/widget.pulsaciones.js';
 import { avisarGestoraDelLeadNuevo } from './aviso-gestora.js';
+import { alEntrarProspecto } from '../automatizaciones/automatizaciones.service.js';
 import { alcanceComercial, dentroDelAlcance, ROLES_DE_TUTOR, esRolDeGestora } from '../../shared/utils/roles.js';
 
 // Dispara secuencias de email activas. STUB v1 mientras email-sequences no este portado.
@@ -372,6 +373,8 @@ async function _createLeadCore(project, leadData) {
   // sitio que usan el webhook de formularios y el de token (gemela de MultiCRM,
   // revisión del reparto 18/11). Antes aquí solo salía el correo.
   avisarGestoraDelLeadNuevo({ lead, proyecto: project, canal: canalDetectado });
+  // Y las reglas propias del campus, si tiene alguna puesta (CRM#1714).
+  alEntrarProspecto(lead.id);
 
   return {
     lead_id: lead.id,

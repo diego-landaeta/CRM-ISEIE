@@ -13,6 +13,7 @@ import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-libra
 
 const h = vi.hoisted(() => ({ toast: vi.fn(), get: vi.fn(), post: vi.fn(), del: vi.fn() }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: h.toast }));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => false }) }));
 vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ({ activeProject: { id: 1, nombre: 'ISEIE' } }) }));
 vi.mock('@/shared/api/client', () => ({ default: { get: h.get, post: h.post, patch: vi.fn(), delete: h.del } }));
 vi.mock('@/modules/email-templates/api/templates.api', () => ({

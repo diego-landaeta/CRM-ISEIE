@@ -6,6 +6,7 @@ import { conArchivos } from '../matriculas/admision.archivos.js';
 import * as leadModel from '../leads/lead.model.js';
 import { duplicadoParaAlta, apuntarReenvio, avisarDuplicado } from '../leads/duplicado-en-alta.js';
 import { avisarGestoraDelLeadNuevo } from '../leads/aviso-gestora.js';
+import { alEntrarProspecto } from '../automatizaciones/automatizaciones.service.js';
 import { decidirFormulario, apuntarFormulario } from '../asignacion/asignacion.service.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { tieneRol } from '../../shared/utils/roles.js';
@@ -174,6 +175,7 @@ export async function publicReceive(req, res, next) {
       });
       avisarDuplicado(lead, dup, { origen: 'webhook con token', productoInteresId });
       avisarGestoraDelLeadNuevo({ lead, canal: 'webhook' });
+      alEntrarProspecto(lead.id);
       await apuntarFormulario(porActividad, lead, { email: mapped.email, origen: 'webhook con token' });
       return res.status(201).json({ success: true, data: { lead_id: lead.id, action: dup.duplicadoDe ? 'created_duplicate' : 'created' } });
     }
