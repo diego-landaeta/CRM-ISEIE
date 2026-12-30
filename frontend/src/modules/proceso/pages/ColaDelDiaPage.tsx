@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarCheck } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 // El recorrido guiado de la pantalla (#619, gemela de CRM#941).
@@ -113,9 +114,11 @@ export default function ColaDelDiaPage() {
   // después de filtrar enseña una lista vacía que parece que no hay nada.
   useEffect(() => { setPagina(1); }, [proyecto, gestoraId, tramo, estado, buscaLenta, producto, desdeFecha, hastaFecha]);
 
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(0);
   useEffect(() => {
     let vivo = true;
-    setCargando(true);
+    setCargando(true); setFallo(false);
     Promise.all([
       traerCola({
         projectId: proyecto,
@@ -140,9 +143,9 @@ export default function ColaDelDiaPage() {
       setTotal(c.total);
       setTotalPaginas(c.totalPaginas);
       setResumen(r);
-    }).finally(() => { if (vivo) setCargando(false); });
+    }).catch(() => { if (vivo) setFallo(true); }).finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
-  }, [proyecto, gestoraId, tramo, pagina, estado, buscaLenta, producto, desdeFecha, hastaFecha]);
+  }, [proyecto, gestoraId, tramo, pagina, estado, buscaLenta, producto, desdeFecha, hastaFecha, intento]);
 
   // Las prioridades según la IA van aparte: no dependen del tramo ni de los
   // filtros de abajo, y si fallan la cola sale igual.
@@ -433,7 +436,7 @@ export default function ColaDelDiaPage() {
         <div className="space-y-2 px-4 py-4 lg:px-6">
           {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-12 rounded-md bg-muted animate-pulse" />)}
         </div>
-      ) : visibles.length === 0 ? (
+      ) : fallo ? <NoSeHaPodidoLeer que="los prospectos de hoy" onReintentar={() => setIntento((n) => n + 1)} /> : visibles.length === 0 ? (
         <div className="border-b border-border bg-card"><EmptyState
           icon={CalendarCheck}
           title={hayFiltros ? 'Nada coincide con estos filtros' : tramo === 'atrasados' ? 'Nada atrasado' : 'Nada pendiente'}

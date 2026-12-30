@@ -1,4 +1,5 @@
 import Dialogo from '@/shared/components/ui/Dialogo';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import { inputClass } from '@/shared/lib/ui';
@@ -80,9 +81,11 @@ export default function StripePaymentsPage() {
   const [linkDialog, setLinkDialog] = useState<Payment | null>(null);
   const [disputeDialog, setDisputeDialog] = useState<Payment | null>(null);
 
+  const [fallo, setFallo] = useState(false);
   const load = useCallback(async () => {
     if (!pid) return;
     setLoading(true);
+    setFallo(false);
     try {
       const qs = new URLSearchParams({ projectId: String(pid), limit: '100' });
       if (filters.status) qs.set('status', filters.status);
@@ -99,6 +102,7 @@ export default function StripePaymentsPage() {
       ]);
       if (r1.success) setPayments(r1.data || []);
       if (r2.success) setStats(r2.data || null);
+    } catch { setFallo(true);
     } finally { setLoading(false); }
   }, [pid, filters]);
 
@@ -201,7 +205,7 @@ export default function StripePaymentsPage() {
       <div className="border-b border-border bg-card">
         {loading ? (
           <div className="p-8 text-center text-muted-foreground text-sm">Cargando…</div>
-        ) : payments.length === 0 ? (
+        ) : fallo ? <NoSeHaPodidoLeer que="los pagos" onReintentar={load} /> : payments.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <CreditCard size={32} className="text-muted-foreground mx-auto" weight="duotone" />
             <p className="font-semibold text-sm">Sin pagos sincronizados</p>
