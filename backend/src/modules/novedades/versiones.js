@@ -16,7 +16,7 @@ const LISTA = [
     "version": "3.1.37",
     "fecha": "2026-12-30",
     "titulo": "Versión 3.1.37",
-    "intro": "Todo lo nuevo del CRM, junto: la app de WhatsApp obligatoria, a quién atender primero, las llamadas con Zadarma, Claude por empresa, los impagos y las facturas de colaboradores. Con el «cómo se hace» de cada cosa.",
+    "intro": "Lo nuevo del CRM desde la última nota, con el «cómo se hace» de cada cosa y su recorrido guiado dentro del CRM.",
     "grupos": [
       {
         "titulo": "WhatsApp",
