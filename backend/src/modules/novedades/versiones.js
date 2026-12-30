@@ -13,6 +13,46 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.37",
+    "fecha": "2026-12-30",
+    "titulo": "Versión 3.1.37",
+    "intro": "Los envíos se programan desde el CRM: tú eliges el día, la hora y a quién le llegan los enlaces de facturas y la nota de cada versión.",
+    "grupos": [
+      {
+        "titulo": "Facturas de colaboradores",
+        "items": [
+          {
+            "titulo": "Elige cuándo salen los enlaces y a quién",
+            "texto": "En la pestaña «Envío de enlaces» ves, por empresa, quién va a recibir el enlace del mes. Puedes cambiar el día y la hora, quitar a alguien solo ese mes sin darle de baja y enviarlo ya, a todos los que faltan o a una persona. Si no tocas nada, salen el último día del mes a las 10:00, como siempre. Nadie lo recibe dos veces.",
+            "captura": "envio-enlaces.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/facturas-colaboradores?vista=envio",
+            "boton": "Ir a Envío de enlaces"
+          }
+        ]
+      },
+      {
+        "titulo": "Novedades",
+        "items": [
+          {
+            "titulo": "La nota de cada versión, a la hora que quieras",
+            "texto": "Mándate antes una prueba y, cuando la veas bien, elige si va a administradores y gestoras o a todo el equipo, y el día y la hora. La manda el CRM solo. Antes de enviarla ves la lista de quién la recibe, y puedes cancelarla.",
+            "captura": "nota-programada.jpg",
+            "roles": [
+              "superadmin"
+            ],
+            "ruta": "/novedades",
+            "boton": "Ir a Novedades"
+          }
+        ]
+      }
+    ],
+    "arreglos": []
+  },
+  {
     "version": "3.1.31",
     "fecha": "2026-12-28",
     "titulo": "Versión 3.1.31",
