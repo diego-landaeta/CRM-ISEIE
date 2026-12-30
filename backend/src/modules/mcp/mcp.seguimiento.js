@@ -17,6 +17,7 @@ import { acotarProyectos } from './mcp.acceso.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import * as ia from '../whatsapp/seguimiento.ia.js';
 import { diaDeMadrid } from '../whatsapp/seguimiento.model.js';
+import * as prio from '../proceso/prioridad-ia.js';
 
 export const PERMISO_IA = 'whatsapp.evaluar_ia';
 
@@ -27,6 +28,7 @@ const alcanceDelAmbito = (ambito) => (ambito.alcance !== undefined
 
 export const INSTRUCCIONES_IA = 'Con «seguimiento_por_evaluar» y «guardar_evaluacion_seguimiento» evalúas la lista de seguimiento de WhatsApp de cada comercial: '
   + 'lee los mensajes de cada chat y guarda en qué punto se quedó, la objeción o duda que quedó sin resolver y un mensaje que la comercial puede mandar hoy. '
+  + 'Con «cola_por_priorizar» y «guardar_prioridades» ordenas la Cola del día de cada gestora: a quién atender primero y por qué. '
   + 'Cada conexión evalúa UNA sola empresa. El CRM no envía nada: la comercial decide. Los tiempos ya los calcula el CRM; no los recalcules.';
 
 /**
@@ -94,6 +96,51 @@ export const HERRAMIENTAS_IA = [
       evaluaciones: a.evaluaciones,
       projectIds: campusDeSuEmpresa(ambito),
       alcance: alcanceDelAmbito(ambito),
+    }),
+  },
+  {
+    nombre: 'cola_por_priorizar',
+    titulo: 'Cola del día por priorizar',
+    descripcion: 'Los prospectos que cada gestora tiene hoy en su Cola del día, agrupados por gestora, para ordenarlos por prioridad. '
+      + 'Cada uno trae su lead_id, la gestora, el campus, el nombre abreviado, el estado, la formación y su precio, el paso que toca, los días de retraso, '
+      + 'los días desde que entró, los contactos hechos, si está esperando respuesta por WhatsApp y sus últimas notas. '
+      + `Como mucho ${prio.CANDIDATOS_POR_GESTORA} por gestora («en_la_cola» dice cuántos hay en total). Por páginas: pide la siguiente hasta la última.`,
+    entrada: {
+      proyecto_id: z.number().int().positive().optional().describe('Solo un campus (id de «mis_proyectos»).'),
+      sociedad_id: z.number().int().positive().optional().describe('Solo una empresa (id de «mis_proyectos»).'),
+      pagina: z.number().int().min(1).max(1000).default(1),
+      limite: z.number().int().min(1).max(40).default(20).describe('Prospectos por página (hasta 40).'),
+    },
+    soloLectura: true,
+    ejecutar: (ambito, a) => prio.porPriorizar({
+      projectIds: campusDeSuEmpresa(ambito, a),
+      alcance: alcanceDelAmbito(ambito),
+      pagina: a.pagina ?? 1,
+      limite: a.limite ?? 20,
+    }),
+  },
+  {
+    nombre: 'guardar_prioridades',
+    titulo: 'Guardar las prioridades de la Cola del día',
+    descripcion: 'Guarda la prioridad de hasta 40 prospectos de «cola_por_priorizar». Por cada uno: «nivel» (alta, media o baja); «puesto», su orden '
+      + 'dentro de SU gestora (1 = el primero al que hay que atender, sin repetir en la misma gestora); «motivo», por qué, en una frase que entienda la gestora '
+      + 'y basada solo en los datos; y «que_hacer», el siguiente paso concreto (opcional). La gestora lo ve en «Prioridades según la IA». '
+      + 'No reparte ni cambia de gestora a nadie. Devuelve cuántas se guardaron y cuáles no.',
+    entrada: {
+      prioridades: z.array(z.object({
+        lead_id: z.number().int().positive(),
+        nivel: z.enum(prio.NIVELES),
+        puesto: z.number().int().min(1).max(1000),
+        motivo: z.string().min(3).max(prio.MAX_MOTIVO),
+        que_hacer: z.string().max(prio.MAX_QUE_HACER).optional(),
+      })).min(1).max(40),
+    },
+    soloLectura: false,
+    ejecutar: (ambito, a) => prio.guardarPrioridades({
+      prioridades: a.prioridades,
+      projectIds: campusDeSuEmpresa(ambito),
+      alcance: alcanceDelAmbito(ambito),
+      userId: ambito.userId,
     }),
   },
 ];

@@ -20,8 +20,8 @@ const STATUS_FILTERS = [
 ];
 
 const STATUS_BADGE = {
-  pendiente: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
-  parcial:   'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300',
+  pendiente: 'bg-warning-soft text-warning-soft-foreground',
+  parcial:   'bg-info-soft text-info-soft-foreground',
   pagado:    'bg-[hsl(var(--iseie-green))]/10 text-[hsl(var(--iseie-green))]',
   cancelado: 'bg-muted text-muted-foreground',
 };
@@ -29,7 +29,7 @@ const STATUS_BADGE = {
 function formatMoney(n, currency = 'EUR') {
   const value = Number(n || 0);
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
   } catch {
     return `${value.toFixed(2)} ${currency}`;
   }
@@ -56,12 +56,12 @@ function deriveStatus(c) {
 function KpiSmall({ label, value, hint, tone }) {
   const toneClass = {
     paid:    'text-[hsl(var(--iseie-green))]',
-    pending: 'text-amber-600 dark:text-amber-400',
-    over:    'text-rose-600 dark:text-rose-400',
+    pending: 'text-warning-soft-foreground',
+    over:    'text-destructive',
   }[tone] || '';
   return (
     <div className="rounded-2xl bg-card border border-border p-5">
-      <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">{label}</div>
+      <div className="text-xs font-semibold text-muted-foreground mb-2">{label}</div>
       <div className={`text-2xl font-semibold tracking-tight tabular-nums ${toneClass}`}>{value}</div>
       {hint && <div className="text-xs text-muted-foreground mt-1">{hint}</div>}
     </div>
@@ -177,7 +177,7 @@ export default function SalesPage() {
               URL.revokeObjectURL(url);
             }}
             disabled={!filtered.length}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-card border border-border text-sm font-medium hover:bg-muted transition-colors text-foreground flex-1 sm:flex-none disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-card border border-border text-sm font-medium hover:bg-muted transition-colors text-foreground flex-1 sm:flex-none disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Download size={14} weight="bold" />
             Exportar
@@ -185,7 +185,7 @@ export default function SalesPage() {
           <button
             type="button"
             onClick={() => setRegisterOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors flex-1 sm:flex-none"
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors flex-1 sm:flex-none"
           >
             <Plus size={14} weight="bold" />
             Nueva venta
@@ -221,7 +221,7 @@ export default function SalesPage() {
             <button
               type="button"
               onClick={() => setViewUserId('all')}
-              className="text-[11px] text-primary hover:underline"
+              className="text-xs text-primary hover:underline"
             >
               Quitar filtro
             </button>
@@ -233,7 +233,7 @@ export default function SalesPage() {
         <KpiSmall label="Total facturado"    value={formatMoney(kpis.total)}     hint={`${kpis.count} conversiones`} />
         <KpiSmall label="Cobrado"            value={formatMoney(kpis.pagado)}    tone="paid"    hint={counts.pagado ? `${counts.pagado} pagadas` : '—'} />
         <KpiSmall label="Pendiente de cobro" value={formatMoney(kpis.pendiente)} tone="pending" hint={counts.parcial ? `${counts.parcial} parciales` : '—'} />
-        <KpiSmall label="Sin cobrar"         value={String(counts.pendiente)}    tone="over"    hint="conversiones sin pago" />
+        <KpiSmall label="Sin cobrar"         value={String(counts.pendiente)}    tone="over"    hint="Conversiones sin pago" />
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -260,7 +260,7 @@ export default function SalesPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por prospecto, producto o referencia…"
-            className="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+            className="w-full h-9 pl-9 pr-3 rounded-lg border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 outline-none transition-all"
           />
         </div>
 
@@ -276,7 +276,7 @@ export default function SalesPage() {
               }`}
             >
               {s.label}
-              <span className={`inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 rounded-full text-[10px] font-semibold ${
+              <span className={`inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 rounded-full text-[11px] font-semibold ${
                 status === s.id ? 'bg-background/15' : 'bg-muted'
               }`}>
                 {counts[s.id] || 0}
@@ -291,7 +291,7 @@ export default function SalesPage() {
 
       {/* Tabla */}
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        <div className="hidden md:grid grid-cols-[1.5fr_1.2fr_0.9fr_0.9fr_0.7fr_0.6fr] gap-4 px-5 py-3 border-b border-border bg-muted/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+        <div className="hidden md:grid grid-cols-[1.5fr_1.2fr_0.9fr_0.9fr_0.7fr_0.6fr] gap-4 px-5 py-3 border-b border-border bg-muted/40 text-xs font-bold text-muted-foreground">
           <div>Prospecto</div>
           <div>Producto</div>
           <div className="text-right">Total</div>
@@ -330,26 +330,26 @@ export default function SalesPage() {
                   <div className="flex items-start justify-between gap-3 md:block min-w-0">
                     <div className="min-w-0 flex-1">
                       <div className="font-medium truncate">{c.lead_nombre || '—'}</div>
-                      <div className="text-[11px] text-muted-foreground truncate">{c.lead_email || `lead #${c.lead_id}`}</div>
+                      <div className="text-xs text-muted-foreground truncate">{c.lead_email || `Lead #${c.lead_id}`}</div>
                     </div>
-                    <span className={`md:hidden inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${STATUS_BADGE[status] || ''}`}>
+                    <span className={`md:hidden inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BADGE[status] || ''}`}>
                       {status}
                     </span>
                   </div>
                   <div className="min-w-0 mt-1 md:mt-0">
                     <div className="truncate text-xs md:text-sm">{c.producto_nombre || '—'}</div>
-                    <div className="text-[11px] text-muted-foreground">{formatDate(c.fecha_conversion || c.created_at)}</div>
+                    <div className="text-xs text-muted-foreground">{formatDate(c.fecha_conversion || c.created_at)}</div>
                   </div>
                   <div className="flex justify-between gap-4 md:block mt-2 md:mt-0 md:text-right text-sm">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground md:hidden">Total</span>
+                    <span className="text-xs text-muted-foreground md:hidden">Total</span>
                     <span className="tabular-nums font-medium">{formatMoney(c.importe_total, c.moneda || 'EUR')}</span>
                   </div>
                   <div className="flex justify-between gap-4 md:block md:text-right text-sm">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground md:hidden">Pagado</span>
+                    <span className="text-xs text-muted-foreground md:hidden">Pagado</span>
                     <span className="tabular-nums text-muted-foreground">{formatMoney(c.importe_pagado, c.moneda || 'EUR')}</span>
                   </div>
                   <div className="hidden md:flex md:justify-center">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${STATUS_BADGE[status] || ''}`}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BADGE[status] || ''}`}>
                       {status}
                     </span>
                   </div>

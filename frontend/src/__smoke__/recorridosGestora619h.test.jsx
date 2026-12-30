@@ -211,7 +211,7 @@ describe('las del menú sin recorrido, en el modelo (#619, tanda J)', () => {
     expect(r.pasos.length).toBeLessThanOrEqual(8);
     const codigo = r.pantalla.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('el botón «Recorrido» de la cabecera ofrece el de cada pantalla, y el tablero sigue con el suyo', () => {
@@ -279,7 +279,7 @@ describe('lo que no está, se salta solo', () => {
   it('PayPal y banco en la pestaña del banco: lo de PayPal se salta', async () => {
     pintar('cobros-externos');
     await cargada('cobros-externos');
-    fireEvent.click(screen.getByRole('button', { name: /Banco \(extractos\)/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Banco \(extractos\)/ }));
     await screen.findByText(/TRANSFERENCIA JUAN GOMEZ/, {}, { timeout: 5000 });
     expect(await abrirYRecorrer('cobros-externos'))
       .toEqual(titulos('cobros-externos', ['Qué cobros ver', 'Traerlos ahora', 'Cada cobro']));

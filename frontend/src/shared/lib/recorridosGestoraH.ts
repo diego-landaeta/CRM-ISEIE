@@ -44,8 +44,8 @@ import { FINAL_RECORRIDO as FINAL, anclaje } from '@/shared/lib/recorridosComun'
 
 /** Lo único que cambia en los textos entre los dos CRM. */
 const EN_ESTE_CRM = {
-  descargar: '«Descargar Excel» baja el resumen, la evolución y el detalle por asesora; «Descargar PDF», lo mismo para enviarlo.',
-  cifras: 'Prospectos, ventas, ingresos y tasa de conversión, comparados con el periodo anterior, y debajo la gráfica de su evolución.',
+  descargar: '«Excel» baja el resumen, la evolución y el detalle por asesora; «PDF», lo mismo para enviarlo.',
+  cifras: 'Prospectos, ventas, ingresos y tasa de conversión, comparados con el periodo anterior. La gráfica de su evolución va más abajo.',
 };
 
 export type IdRecorridoGestoraH =
@@ -94,7 +94,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('historial-volver'),
         titulo: 'Volver al tablero',
-        texto: 'Para seguir con lo que está en marcha. El botón de al lado vuelve a pedir la lista.',
+        texto: 'La flecha junto al título vuelve al tablero, para seguir con lo que está en marcha. Recargar, arriba a la derecha, vuelve a pedir la lista.',
       },
       {
         titulo: 'Y listo',
@@ -157,7 +157,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('reportes-periodo'),
         titulo: 'El periodo',
-        texto: 'Empieza en «Este mes». Elige otro atajo o pon las fechas a mano: cambian todas las cifras de abajo. Justo debajo dice qué periodo estás viendo.',
+        texto: 'Empieza en «Este mes». Elige otro atajo o pon las fechas a mano: cambian todas las cifras de abajo. Junto al título dice qué periodo estás viendo.',
       },
       {
         donde: anclaje('reportes-exportar'),
@@ -257,7 +257,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('novedades-version'),
         titulo: 'Versión y PDF',
-        texto: 'Elige otra versión para ver lo que trajo. «PDF» la baja para leerla o enviarla.',
+        texto: 'Elige otra versión para ver lo que trajo. «PDF», arriba, la baja para leerla o enviarla.',
       },
       {
         donde: anclaje('novedades-resumen'),
@@ -267,7 +267,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('novedades-envio'),
         titulo: 'Mandarla',
-        texto: '«Mandar prueba» te la envía a ti. «Enviar a todo el equipo» manda el aviso y el correo una sola vez; en producción sale sola al subir la versión.',
+        texto: '«Mandar prueba» te la envía a ti. Después elige a quién va, pon el día y la hora y pulsa «Programar»: sale sola. «Enviar ahora» la manda en el momento. Una vez por versión.',
       },
       {
         donde: anclaje('novedades-indice'),

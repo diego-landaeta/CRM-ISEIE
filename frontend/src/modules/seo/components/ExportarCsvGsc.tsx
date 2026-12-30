@@ -1,6 +1,7 @@
 import { FileCsv } from '@phosphor-icons/react';
 import { celdaCsv, rangoEnNombre } from '@/shared/lib/csv';
 import type { ConsultaGsc, PaginaGsc } from '../api/searchConsole.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Las búsquedas y las páginas de «Tráfico orgánico» a CSV (#1193), como el de
@@ -76,9 +77,9 @@ export function BotonCsv({ etiqueta, generar, nombre, filas, tope, recortada }: 
       ? `La pantalla solo carga las ${tope} primeras ${etiqueta} del periodo; el resto no sale. Exporta las ${filas} que se ven.`
       : `Exporta las ${filas} ${etiqueta} que se ven.`;
   return (
-    <button type="button" onClick={() => descargar(generar(), nombre)} disabled={filas === 0} title={ayuda}
-      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-40 whitespace-nowrap">
+    <Button type="button" onClick={() => descargar(generar(), nombre)} disabled={filas === 0} title={ayuda}
+      variant="ghost" size="sm">
       <FileCsv size={14} weight="bold" aria-hidden="true" /> Exportar CSV{recortada && filas > 0 ? ` (de las ${tope} primeras)` : ''}
-    </button>
+    </Button>
   );
 }

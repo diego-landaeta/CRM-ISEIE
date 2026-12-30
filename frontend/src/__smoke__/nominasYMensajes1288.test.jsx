@@ -31,7 +31,7 @@ let planes; let periodos; let permisos;
 
 beforeEach(() => {
   planes = [plan(1, 'Uno'), plan(2, 'Dos')];
-  permisos = new Set(['users.view']);
+  permisos = new Set(['users.view', 'payroll.create', 'payroll.edit', 'payroll.delete']);
   periodos = [periodo(11, 'abierto'), periodo(12, 'cerrado')];
   for (const f of [...Object.values(api), toast]) f.mockReset();
   for (const m of ['post', 'delete', 'put', 'patch']) api[m].mockResolvedValue({ success: true });
@@ -74,7 +74,7 @@ describe('Nóminas › generar periodos (#1288)', () => {
   const generar = async () => {
     await enPestana('Periodos');
     await screen.findAllByText('Persona 11');
-    await pulsar('Generar/recalcular periodos');
+    await pulsar(/Generar o recalcular periodos/);
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast).toHaveBeenCalledTimes(1);
     return toast.mock.calls[0][0];
@@ -115,7 +115,7 @@ describe('Nóminas › generar antes de que llegue la lista de planes (#1288)', 
     await screen.findAllByText('Persona 11');
     conPlanes(() => new Promise((ok) => { llega = () => ok({ success: true, data: planes }); }));
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '2031' } });
-    const boton = () => screen.getByRole('button', { name: 'Generar/recalcular periodos' });
+    const boton = () => screen.getByRole('button', { name: /Generar o recalcular periodos/ });
     expect(boton()).toBeDisabled();
     fireEvent.click(boton());
     expect(toast).not.toHaveBeenCalled();
@@ -131,7 +131,7 @@ describe('Nóminas › generar antes de que llegue la lista de planes (#1288)', 
     render(<PayrollPage />);
     conPlanes(async () => { throw fallo('Error interno'); });
     fireEvent.click(screen.getByRole('button', { name: 'Periodos' }));
-    const boton = screen.getByRole('button', { name: 'Generar/recalcular periodos' });
+    const boton = screen.getByRole('button', { name: /Generar o recalcular periodos/ });
     await waitFor(() => expect(boton).toBeEnabled());
     await act(async () => { fireEvent.click(boton); });
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'No se han generado los periodos', variant: 'destructive' }));
@@ -179,7 +179,7 @@ describe('Nóminas › un doble clic es una sola petición (#1288)', () => {
   it.each([
     ['Cerrar', '/payroll/periods/11/close'],
     ['Pagar', '/payroll/periods/12/pay'],
-    ['Generar/recalcular periodos', '/payroll/periods/generate'],
+    [/Generar o recalcular periodos/, '/payroll/periods/generate'],
   ])('%s', async (nombre, ruta) => {
     planes = [plan(1, 'Uno')];
     // Como el servidor: la segunda llega cuando ya está hecho.

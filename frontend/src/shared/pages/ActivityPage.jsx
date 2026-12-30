@@ -1,10 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Pulse, MagnifyingGlass, Pencil, Trash, SignIn,
-  Plus, ArrowsClockwise, Calendar,
+  Plus, ArrowsClockwise,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
-import { toast } from '@/shared/hooks/useToast';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import Chip from '@/shared/components/ui/Chip';
+import EmptyState from '@/shared/components/ui/EmptyState';
+import Persona from '@/shared/components/ui/Persona';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 const ACTION_TYPES = [
   { id: 'all',    label: 'Todas',         icon: Pulse,   prefix: null },
@@ -33,10 +40,10 @@ function iconForAction(action) {
 
 function colorForAction(action) {
   const a = (action || '').toLowerCase();
-  if (a.includes('login') || a.includes('logout') || a.startsWith('auth')) return 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40';
-  if (a.includes('create')) return 'text-[hsl(var(--iseie-green))] bg-[hsl(var(--iseie-green))]/10';
-  if (a.includes('delete')) return 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40';
-  if (a.includes('update') || a.includes('change')) return 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40';
+  if (a.includes('login') || a.includes('logout') || a.startsWith('auth')) return 'text-info-soft-foreground bg-info-soft';
+  if (a.includes('create')) return 'text-success-soft-foreground bg-success-soft';
+  if (a.includes('delete')) return 'text-destructive-soft-foreground bg-destructive-soft';
+  if (a.includes('update') || a.includes('change')) return 'text-warning-soft-foreground bg-warning-soft';
   return 'text-muted-foreground bg-muted';
 }
 
@@ -84,130 +91,95 @@ export default function ActivityPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Actividad</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Registro de auditoría: quién hizo qué y cuándo.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setRefreshKey((k) => k + 1)}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-card border border-border text-sm font-medium hover:bg-muted transition-colors text-foreground"
-        >
-          <ArrowsClockwise size={14} weight="bold" className={loading ? 'animate-spin' : ''} />
-          Actualizar
-        </button>
-      </header>
+    <Pantalla>
+      <PageHeader
+        title="Actividad"
+        subtitle="Quién hizo qué y cuándo"
+        actions={(
+          <Button type="button" variant="outline" size="icon" onClick={() => setRefreshKey((k) => k + 1)} aria-label="Actualizar" title="Actualizar">
+            <ArrowsClockwise size={16} className={loading ? 'animate-spin' : ''} />
+          </Button>
+        )}
+      />
 
-      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-        <div className="relative flex-1 max-w-md">
-          <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por usuario, acción o recurso…"
-            className="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-          />
-        </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto">
-          {ACTION_TYPES.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setFilter(t.id)}
-              className={`flex-shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-sm font-medium transition-colors ${
-                filter === t.id
-                  ? 'bg-foreground text-background'
-                  : 'bg-card border border-border text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <t.icon size={14} weight={filter === t.id ? 'fill' : 'regular'} />
-              {t.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => toast({ title: 'Filtro por rango', description: 'Usa el selector "Tipo" para filtrar. Soporte de rangos personalizados llegará en próxima entrega.' })}
-            className="flex-shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-card border border-border text-muted-foreground hover:text-foreground transition-colors text-sm"
-          >
-            <Calendar size={14} />
-            Rango
-          </button>
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        <div className="hidden md:grid grid-cols-[1.2fr_1fr_1.5fr_0.8fr_0.7fr] gap-4 px-5 py-3 border-b border-border bg-muted/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          <div>Usuario</div>
-          <div>Acción</div>
-          <div>Detalle</div>
-          <div>IP</div>
-          <div className="text-right">Cuándo</div>
-        </div>
-
-        {loading ? (
-          <div className="p-10 text-center text-sm text-muted-foreground">Cargando…</div>
-        ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center py-16 px-6">
-            <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center mb-4">
-              <Pulse size={26} weight="duotone" className="text-muted-foreground" />
-            </div>
-            <h3 className="font-semibold text-foreground mb-1.5">
-              {items.length === 0 ? 'Sin actividad reciente' : 'Sin resultados para este filtro'}
-            </h3>
-            <p className="text-sm text-muted-foreground max-w-sm">
-              {items.length === 0
-                ? 'Las acciones de los usuarios aparecerán aquí conforme las realicen.'
-                : 'Cambia el filtro o la búsqueda para ver el resto.'}
-            </p>
+      <FilaFiltros
+        etiqueta="Filtros de la actividad"
+        buscador={(
+          <div className="relative w-full sm:w-72">
+            <MagnifyingGlass size={16} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por usuario, acción o recurso…"
+              aria-label="Buscar"
+              className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20"
+            />
           </div>
-        ) : (
-          <div className="divide-y divide-border">
+        )}
+      >
+        {ACTION_TYPES.map((t) => (
+          <Chip key={t.id} activo={filter === t.id} aria-pressed={filter === t.id} onClick={() => setFilter(t.id)}>{t.label}</Chip>
+        ))}
+      </FilaFiltros>
+
+      {loading ? (
+        <div className="px-4 py-10 text-center text-sm text-muted-foreground">Cargando…</div>
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={Pulse}
+          title={items.length === 0 ? 'Sin actividad reciente' : 'Sin resultados para este filtro'}
+          description={items.length === 0
+            ? 'Las acciones de los usuarios aparecerán aquí conforme las realicen.'
+            : 'Cambia el filtro o la búsqueda para ver el resto.'}
+        />
+      ) : (
+        <Tabla className="max-md:table-fixed">
+          <thead>
+            <tr>
+              <Th className="max-sm:first:pl-4">Usuario</Th>
+              <Th className="max-md:hidden">Acción</Th>
+              <Th className="max-md:hidden">Detalle</Th>
+              <Th className="max-lg:hidden">IP</Th>
+              <Th numero className="max-md:w-20">Cuándo</Th>
+            </tr>
+          </thead>
+          <tbody>
             {filtered.map((it) => {
               const Icon = iconForAction(it.action);
-              const colorClass = colorForAction(it.action);
+              const accion = (
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className={`grid h-6 w-6 flex-shrink-0 place-items-center rounded-md ${colorForAction(it.action)}`}>
+                    <Icon size={14} aria-hidden="true" />
+                  </span>
+                  <span className="truncate text-sm">{it.action}</span>
+                </span>
+              );
               const details = it.details && typeof it.details === 'object'
                 ? Object.entries(it.details).slice(0, 3)
                     .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
                     .join(' · ')
                 : '';
               return (
-                <div key={it.id} className="px-4 md:px-5 py-3 md:grid md:grid-cols-[1.2fr_1fr_1.5fr_0.8fr_0.7fr] md:gap-4 md:items-center text-sm">
-                  {/* Fila 1 mobile (usuario + cuándo) ; col 1+5 desktop */}
-                  <div className="flex items-center justify-between gap-3 md:contents">
-                    <div className="flex items-center gap-2 min-w-0 md:flex-1">
-                      <div className="w-7 h-7 rounded-full bg-muted text-foreground flex items-center justify-center text-[10px] font-semibold flex-shrink-0">
-                        {(it.user_nombre || it.user_email || '?').slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-medium truncate">{it.user_nombre || 'Desconocido'}</div>
-                        <div className="text-[10px] text-muted-foreground truncate">{it.user_email || '—'}</div>
-                      </div>
+                <Fila key={it.id}>
+                  <Td className="py-2 max-sm:first:pl-4">
+                    <Persona nombre={it.user_nombre || 'Desconocido'} debajo={it.user_email || undefined} anchoClassName="max-w-60" />
+                    {/* En el móvil, la acción y su detalle van debajo del nombre. */}
+                    <div className="mt-1.5 space-y-0.5 pl-[42px] md:hidden">
+                      {accion}
+                      {details && <p className="truncate text-xs text-muted-foreground" title={details}>{details}</p>}
                     </div>
-                    <div className="text-right text-xs text-muted-foreground tabular-nums flex-shrink-0 md:order-5" title={formatExact(it.created_at)}>
-                      {formatRelative(it.created_at)}
-                    </div>
-                  </div>
-                  {/* Fila 2 mobile (acción) ; col 2 desktop */}
-                  <div className="flex items-center gap-2 min-w-0 mt-2 md:mt-0 md:order-2">
-                    <div className={`w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 ${colorClass}`}>
-                      <Icon size={14} weight="duotone" />
-                    </div>
-                    <code className="text-[11px] font-mono truncate">{it.action}</code>
-                  </div>
-                  {/* Fila 3 mobile (detalles) ; col 3 desktop */}
-                  <div className="text-xs text-muted-foreground truncate mt-1 md:mt-0 md:order-3" title={details}>{details || '—'}</div>
-                  {/* IP solo desktop ; col 4 */}
-                  <div className="hidden md:block text-xs text-muted-foreground tabular-nums md:order-4">{it.ip_address || '—'}</div>
-                </div>
+                  </Td>
+                  <Td className="max-md:hidden">{accion}</Td>
+                  <Td className="max-w-80 truncate text-muted-foreground max-md:hidden" title={details}>{details || '—'}</Td>
+                  <Td className="tabular-nums text-muted-foreground max-lg:hidden">{it.ip_address || '—'}</Td>
+                  <Td numero className="text-muted-foreground max-md:align-top max-md:pt-3" title={formatExact(it.created_at)}>{formatRelative(it.created_at)}</Td>
+                </Fila>
               );
             })}
-          </div>
-        )}
-      </div>
-    </div>
+          </tbody>
+        </Tabla>
+      )}
+    </Pantalla>
   );
 }

@@ -42,13 +42,13 @@ export default function CifrasProspectos({
         icon={UsersThree}
         etiqueta="Prospectos"
         valor={total}
-        detalle="con los filtros puestos"
+        detalle="Con los filtros puestos"
       />
       <Cifra
         icon={UserMinus}
         etiqueta="Sin asignar"
         valor={sinAsignar}
-        detalle={sinAsignar > 0 ? 'no los trabaja nadie' : 'todos tienen gestora'}
+        detalle={sinAsignar > 0 ? 'No los trabaja nadie' : 'Todos tienen gestora'}
         tono={sinAsignar > 0 ? 'aviso' : 'bien'}
       />
       <Cifra
