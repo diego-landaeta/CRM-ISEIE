@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
@@ -176,9 +177,11 @@ export default function WooCommercePage() {
     if (reloadTimeoutRef.current) clearTimeout(reloadTimeoutRef.current);
   }, []);
 
+  const [fallo, setFallo] = useState(false);
   const load = useCallback(async () => {
     if (!activeProject?.id) return;
     setLoading(true);
+    setFallo(false);
     try {
       const [c, r] = await Promise.all([
         client.get(`/woocommerce/credentials?projectId=${activeProject.id}`),
@@ -205,6 +208,7 @@ export default function WooCommercePage() {
         });
       }
       if (r.success) setRuns(Array.isArray(r.data) ? (r.data as WooRun[]) : []);
+    } catch { setFallo(true);
     } finally { setLoading(false); }
   }, [activeProject?.id]);
 
@@ -343,6 +347,8 @@ export default function WooCommercePage() {
         subtitle="Importar productos desde tu tienda"
         actions={<VerRecorrido id="woocommerce" listo={!loading} />}
       />
+
+      {fallo && <NoSeHaPodidoLeer que="los datos de la tienda" onReintentar={load} />}
 
       <div className="w-full space-y-3 border-b border-border bg-card px-4 py-5 lg:px-6">
         {/* Los anclajes del recorrido (#619, tanda I): la conexión con la tienda, y
