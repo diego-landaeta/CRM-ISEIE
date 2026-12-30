@@ -82,6 +82,7 @@ export const impagosApi = {
   ficha: (leadId: number) => client.get<FichaImpago>(`/impagos/ficha/${leadId}`),
   acordar: (cuotaId: number, body: { fecha: string; nota: string }) => client.post<FichaImpago>(`/impagos/cuotas/${cuotaId}/acuerdo`, body),
   quitarAcuerdo: (cuotaId: number) => client.delete<FichaImpago>(`/impagos/cuotas/${cuotaId}/acuerdo`),
+  suspender: (cuotaId: number) => client.post<{ estado: string; motivo: string | null; ficha: FichaImpago }>(`/impagos/cuotas/${cuotaId}/suspender`, {}),
   revisar: (cuotaId: number) => client.post<{ id: number }>(`/impagos/cuotas/${cuotaId}/revisar`, {}),
 };
 
@@ -102,5 +103,7 @@ export const TEXTO_EVENTO: Record<string, string> = {
   reactivada: 'Reactivado',
   reactivar_a_mano: 'Reactivar a mano',
   revisar: 'Se vuelve a revisar',
+  suspender_ahora: 'Suspender ahora',
+  ya_suspendida: 'Ya estaba suspendido en Moodle',
   error: 'No se pudo suspender',
 };

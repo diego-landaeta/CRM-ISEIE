@@ -22,7 +22,7 @@ const sinAcentos = (s: string) =>
   String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const euros = (n: string | number | undefined) =>
-  n == null ? '' : Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  n == null ? '' : Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean }) + ' €';
 
 export default function BuscadorCurso({
   cursos, valor, onElegir, excluir = [], placeholder = 'Escribe para buscar un curso…', autoFocus = false, id,
@@ -149,14 +149,14 @@ export default function BuscadorCurso({
                   }`}>
                   <span className="flex-1 truncate">{c.nombre}</span>
                   {aLaDerecha(c) && (
-                    <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">{aLaDerecha(c)}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">{aLaDerecha(c)}</span>
                   )}
                 </button>
               ))}
               {/* Se enseñan los 60 primeros: con 787 cursos, pintarlos todos va
                   lento y nadie baja hasta el final — se afina escribiendo. */}
               {resultados.length === 60 && (
-                <p className="px-3 py-1.5 text-[11px] text-muted-foreground border-t border-border">
+                <p className="px-3 py-1.5 text-xs text-muted-foreground border-t border-border">
                   Hay más. Escribe otra palabra para afinar.
                 </p>
               )}

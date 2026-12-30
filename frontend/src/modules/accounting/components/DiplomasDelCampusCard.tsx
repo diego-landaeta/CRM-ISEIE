@@ -137,13 +137,11 @@ function DiplomasDeUnCampus({ projectId }: { projectId: number }) {
   const pendientes = Object.keys(cambios()).length;
 
   return (
-    <section aria-label="Diplomas del campus" data-testid="integracion-diplomas" className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0">
-          <GraduationCap size={22} weight="duotone" />
-        </div>
+    <section aria-label="Diplomas del campus" data-testid="integracion-diplomas">
+      <div className="flex items-start gap-3">
+        <GraduationCap size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-base">Diplomas{data ? ` de ${data.campus.nombre}` : ''}</h3>
+          <h3 className="font-semibold text-sm">Diplomas{data ? ` de ${data.campus.nombre}` : ''}</h3>
           <p className="text-xs text-muted-foreground">
             Antes de emitir el diploma, el CRM puede pedir al alumno que confirme su nombre y su documento. Aquí se decide cómo, solo en este campus.
           </p>
@@ -155,7 +153,7 @@ function DiplomasDeUnCampus({ projectId }: { projectId: number }) {
         </div>
       </div>
 
-      <div className="p-5 space-y-4 text-sm">
+      <div className="mt-4 max-w-4xl space-y-4 text-sm">
         {error && <p role="alert" className="text-xs text-destructive">No se han podido cargar los ajustes: {error}</p>}
         {!data && !error && <p className="text-xs text-muted-foreground">Cargando…</p>}
         {data && b && (

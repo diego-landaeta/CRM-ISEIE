@@ -40,7 +40,7 @@ describe('la línea de la semana', () => {
     expect(l.textContent).toMatch(/Semana del 16 nov al 22 nov contra la anterior/);
     expect(l.textContent).toMatch(/420 clics \(−40,0 %\)/);
     expect(l.textContent).toMatch(/12\.000 impresiones \(−10,0 %\)/);
-    expect(l.textContent).toMatch(/posición media 9,0 \(\+1,0\)/);
+    expect(l.textContent).toMatch(/Posición media 9,0 \(\+1,0\)/);
   });
 
   it('lo que avisa el lunes sale en rojo, y solo eso', () => {

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { query } from '../src/shared/config/db.js';
 import { MoodleError } from '../src/shared/services/moodle.client.js';
 import { hoyEnMadrid } from '../src/shared/utils/diaDeMadrid.js';
-import { vuelta } from '../src/modules/impagos/impagos.service.js';
+import { vuelta, suspenderAhora } from '../src/modules/impagos/impagos.service.js';
 import { sumarDias } from '../src/modules/impagos/impagos.reglas.js';
 import * as model from '../src/modules/impagos/impagos.model.js';
 import * as ctrl from '../src/modules/impagos/impagos.controller.js';
@@ -210,11 +210,73 @@ describe('impago: aviso, suspensión y reactivación, contra la base (#1028, gem
     expect(await motivo(cobro)).toMatch(/cobro de Stripe sin asociar/);
     expect(await motivo(antes)).toMatch(/anterior a la venta/);
     expect(await motivo(sinCuenta)).toMatch(/no tiene cuenta/);
-    expect(await motivo(yaSusp)).toMatch(/ya estaba suspendida/);
+    // La ya suspendida se apunta (sin tocar Moodle) para avisar cuando pague.
+    const apuntada = await uno("SELECT nota, moodle_user_id FROM impago_suspensiones WHERE lead_id = $1 AND estado = 'activa'", [yaSusp.leadId]);
+    expect(apuntada.nota).toMatch(/Ya estaba suspendida/);
+    expect(Number(apuntada.moodle_user_id)).toBe(504);
     // Una vez por cuota.
     const otra = captura();
     await vuelta({ projectIds: [pid], moodleImpl: m, ...otra });
     expect(otra.avisos.filter((x) => x.type === 'impago_sin_suspender')).toHaveLength(0);
+  });
+
+  it('cada aviso va también a administración, y dice quién lo lleva', async () => {
+    await ajustes({});
+    const a = await alumno('Alumna Admin', [[1, -3]]); const c = captura();
+    await vuelta({ projectIds: [pid], moodleImpl: moodleFalso({ [a.email]: { id: 601 } }), ...c });
+    const admin = c.correos.filter((e) => e.to[0].email === `facturacion.${marca}@prueba.test` && /Alumna Admin/.test(e.subject));
+    expect(admin).toHaveLength(1);
+    expect(admin[0].tags).toContain('administracion');
+    expect(admin[0].textContent).toMatch(/Lo lleva/);
+  });
+
+  it('una ya suspendida que paga: si el motivo no es el del CRM, avisa para reactivarla a mano', async () => {
+    await ajustes({});
+    const a = await alumno('Alumno De Make', [[1, -3]]);
+    const m = moodleFalso({ [a.email]: { id: 602, suspendido: true } }, { 602: 'motivo_distinto' });
+    await vuelta({ projectIds: [pid], moodleImpl: m, ...captura() });
+    await query('UPDATE conversion_installments SET fecha_cobro = CURRENT_DATE, importe_cobrado = 100 WHERE id = $1', [a.cuotas[0]]);
+    const c = captura();
+    await vuelta({ projectIds: [pid], moodleImpl: m, ...c });
+    expect(c.avisos.filter((x) => x.type === 'impago_reactivar_a_mano')).toHaveLength(1);
+  });
+
+  it('«Suspender ahora»: también lo vencido antes de encender el campus, y la vuelta no lo reactiva', async () => {
+    await ajustes({ desde: dia(-1) });
+    const a = await alumno('Alumna Antigua', [[1, -40], [2, -10]]);
+    const m = moodleFalso({ [a.email]: { id: 603 } }); const c = captura();
+    const cuota = await model.cuotaConFicha(a.cuotas[1]);
+    expect((await suspenderAhora(cuota, null, { moodleImpl: m, ...c })).estado).toBe('suspendida');
+    expect(m.llamadas).toEqual([[603, true]]);
+    await vuelta({ projectIds: [pid], moodleImpl: m, ...captura() });
+    expect(m.llamadas).toEqual([[603, true]]);
+    expect((await suspenderAhora(cuota, null, { moodleImpl: m, ...captura() })).estado).toBe('no');
+    // Al pagar todo lo vencido, se reactiva.
+    await query('UPDATE conversion_installments SET fecha_cobro = CURRENT_DATE, importe_cobrado = 100 WHERE conversion_id = $1', [a.conv]);
+    await vuelta({ projectIds: [pid], moodleImpl: m, ...captura() });
+    expect(m.llamadas).toEqual([[603, true], [603, false]]);
+  });
+
+  it('«Suspender ahora» en un campus sin ajustes de impagos: también se reactiva al pagar', async () => {
+    await query('DELETE FROM impago_ajustes WHERE project_id = $1', [pid]);
+    const a = await alumno('Alumna Sin Ajustes', [[1, -5]]);
+    const m = moodleFalso({ [a.email]: { id: 604 } });
+    expect((await suspenderAhora(await model.cuotaConFicha(a.cuotas[0]), null, { moodleImpl: m, ...captura() })).estado).toBe('suspendida');
+    await query('UPDATE conversion_installments SET fecha_cobro = CURRENT_DATE, importe_cobrado = 100 WHERE id = $1', [a.cuotas[0]]);
+    await vuelta({ projectIds: [pid], moodleImpl: m, ...captura() });
+    expect(m.llamadas).toEqual([[604, true], [604, false]]);
+  });
+
+  it('«Suspender ahora» no suspende en los días de margen ni en un campus sin Moodle', async () => {
+    await ajustes({});
+    const pronto = await alumno('Alumna Margen', [[1, -1]]);
+    expect((await suspenderAhora(await model.cuotaConFicha(pronto.cuotas[0]), null, { moodleImpl: moodleFalso(), ...captura() })).motivo).toMatch(/margen/);
+    const a = await alumno('Alumno Sin Moodle', [[1, -5]]);
+    const m = { ...moodleFalso(), conexionDelCampus: async () => null }; const c = captura();
+    const r = await suspenderAhora(await model.cuotaConFicha(a.cuotas[0]), null, { moodleImpl: m, ...c });
+    expect(r).toMatchObject({ estado: 'no' });
+    expect(r.motivo).toMatch(/quitarle el acceso a mano/);
+    expect(c.correos.some((e) => e.tags.includes('administracion'))).toBe(true);
   });
 
   it('lo que vencía antes de encender la suspensión no se suspende', async () => {

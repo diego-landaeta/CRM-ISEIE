@@ -160,13 +160,11 @@ export default function CertifexCard() {
   const hayAlgoGuardado = data.guardada.hay;
 
   return (
-    <section aria-label="Certifex" data-testid="integracion-certifex" className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0">
-          <Certificate size={22} weight="duotone" />
-        </div>
+    <section aria-label="Certifex" data-testid="integracion-certifex">
+      <div className="flex items-start gap-3">
+        <Certificate size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-base">Certifex</h3>
+          <h3 className="font-semibold text-sm">Certifex</h3>
           <p className="text-xs text-muted-foreground">
             Para todo el CRM, no por campus. Desde Matrículas › Diplomas se aprueban, emiten y revocan los diplomas en Certifex,
             y Certifex avisa aquí de las solicitudes de los alumnos.
@@ -182,7 +180,7 @@ export default function CertifexCard() {
         </span>
       </div>
 
-      <div className="p-5 space-y-4 text-sm">
+      <div className="mt-4 max-w-4xl space-y-4 text-sm">
         {data.falta_migracion && (
           <p role="alert" className="text-xs p-2 rounded-md bg-warning-soft text-warning-soft-foreground">
             Falta aplicar la migración 381 en este servidor: hasta entonces Certifex solo se conecta con el .env y aquí no se puede guardar.
@@ -257,7 +255,7 @@ export default function CertifexCard() {
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-xs font-semibold flex-1 min-w-0">Secreto de los avisos</p>
             <span className={`text-[11px] ${data.secreto.configurado ? 'text-success-soft-foreground' : 'text-destructive'}`}>
-              {data.secreto.configurado ? `Puesto, ${ORIGEN[data.secreto.origen || ''] || ''}` : 'Sin secreto: los avisos de Certifex no entran'}
+              {data.secreto.configurado ? `Puesto ${data.secreto.origen === 'servidor' ? 'en el servidor' : 'en esta pantalla'}` : 'Sin secreto: los avisos de Certifex no entran'}
             </span>
           </div>
           {secretoNuevo && (

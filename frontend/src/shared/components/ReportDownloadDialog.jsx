@@ -73,10 +73,10 @@ export default function ReportDownloadDialog({ open, onClose, mode, projectId, p
 
             <div className="flex items-center gap-2 pt-1">
               <button type="button" disabled={busy} onClick={descargar}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40">
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40">
                 <FileCsv size={14} weight="bold" /> {busy ? 'Generando…' : 'Descargar CSV'}
               </button>
-              <span className="ml-auto text-[11px] text-muted-foreground">{projectName || 'Proyecto actual'}</span>
+              <span className="ml-auto text-xs text-muted-foreground">{projectName || 'Proyecto actual'}</span>
             </div>
           </div>
         </div>

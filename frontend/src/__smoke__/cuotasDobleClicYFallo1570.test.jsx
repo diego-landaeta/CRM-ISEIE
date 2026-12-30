@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import '@testing-library/jest-dom/vitest';
 
 /** Un doble clic no manda el plan dos veces, y si «Por cobrar» no carga, se dice (CRM#1570). */
@@ -68,7 +69,7 @@ describe('Cuentas por cobrar', () => {
   const vacio = { success: true, data: { items: [], gestoras: [], resumen: { total_pendiente: 0, total_vencido: 0, count: 0, count_vencidas: 0 } } };
   it('si la carga falla lo dice, sin «Nada por cobrar» ni ceros, y deja reintentar', async () => {
     api.receivable.mockRejectedValueOnce(new Error('caído')).mockResolvedValue(vacio);
-    render(<ReceivablePage />);
+    render(<MemoryRouter><ReceivablePage /></MemoryRouter>);
     expect(await screen.findByRole('alert')).toHaveTextContent('No se han podido cargar los cobros');
     expect(screen.queryByText('Nada por cobrar')).toBeNull();
     expect(screen.queryByText('Total pendiente')).toBeNull();

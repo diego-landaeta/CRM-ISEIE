@@ -239,17 +239,17 @@ export default function WasapiExportDialog({
             </div>
 
             <div className="pt-3 border-t border-border">
-              <label className="text-[11px] font-semibold text-muted-foreground mb-1.5 block">Formato del archivo</label>
+              <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Formato del archivo</label>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setFormat('xlsx')}
                   className={`p-2.5 rounded-md border-2 text-left transition ${format === 'xlsx' ? 'border-success/30 bg-success-soft' : 'border-border hover:border-muted-foreground/40'}`}>
                   <p className="text-sm font-semibold">Excel (.xlsx)</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Recomendado. Teléfonos preservados, acentos OK.</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Recomendado. Teléfonos preservados, acentos OK.</p>
                 </button>
                 <button type="button" onClick={() => setFormat('csv')}
                   className={`p-2.5 rounded-md border-2 text-left transition ${format === 'csv' ? 'border-success/30 bg-success-soft' : 'border-border hover:border-muted-foreground/40'}`}>
                   <p className="text-sm font-semibold">CSV (.csv)</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Más liviano. Cuidado al abrirlo en Excel (puede romper teléfonos).</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Más liviano. Cuidado al abrirlo en Excel (puede romper teléfonos).</p>
                 </button>
               </div>
             </div>
@@ -258,7 +258,7 @@ export default function WasapiExportDialog({
                 estados (p.ej. no interesados). */}
             <div className="pt-2 border-t border-border">
               <p className="text-sm font-semibold mb-0.5">Excluir estos prospectos del envío</p>
-              <p className="text-[11px] text-muted-foreground mb-2">
+              <p className="text-xs text-muted-foreground mb-2">
                 Marca los estados que <strong>NO</strong> quieres que reciban el WhatsApp. Si no marcas nada, se exportan todos.
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5">
@@ -278,7 +278,7 @@ export default function WasapiExportDialog({
                 ))}
               </div>
               {excludeStatus.length > 0 && (
-                <p className="text-[11px] text-destructive mt-2">
+                <p className="text-xs text-destructive mt-2">
                   Se excluiran {excludeStatus.length} estado{excludeStatus.length !== 1 ? 's' : ''} del envio.{' '}
                   <button type="button" onClick={() => setExcludeStatus([])} className="underline hover:no-underline">Quitar exclusiones</button>
                 </p>
@@ -313,11 +313,11 @@ export default function WasapiExportDialog({
 
           <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
             <button onClick={onClose} disabled={loading}
-              className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               Cancelar
             </button>
             <button onClick={handleDownload} disabled={loading}
-              className="h-9 px-4 rounded-md bg-success text-success-foreground text-sm font-semibold hover:bg-success/90 disabled:opacity-50 inline-flex items-center gap-1.5">
+              className="h-8 px-4 rounded-md bg-success text-success-foreground text-sm font-semibold hover:bg-success/90 disabled:opacity-50 inline-flex items-center gap-1.5">
               <DownloadSimple size={14} weight="bold" />
               {loading ? 'Generando…' : `Descargar ${format.toUpperCase()}`}
             </button>
