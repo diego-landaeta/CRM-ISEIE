@@ -40,12 +40,30 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-export function renderTemplate(template, ctx) {
+/**
+ * Un texto escrito como se escribe un correo (párrafos y saltos, sin etiquetas),
+ * convertido en HTML: en `htmlContent` los saltos de línea no existen. Si ya trae
+ * etiquetas, se deja igual. Gemela de la del 360.
+ */
+export function comoHtml(texto) {
+  const t = String(texto ?? '');
+  if (/<[a-z][^>]*>/i.test(t)) return t;
+  return t
+    .replace(/\r/g, '')
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${p.replaceAll('\n', '<br>')}</p>`)
+    .join('\n');
+}
+
+/** `escapar: false` para el asunto, que no es HTML: «Martí & Hijos» llegaba como «Martí &amp; Hijos». */
+export function renderTemplate(template, ctx, { escapar = true } = {}) {
   if (!template) return '';
   return template.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, path) => {
     const val = resolvePath(ctx, path);
     if (val === undefined || val === null) return '';
-    return escapeHtml(val);
+    return escapar ? escapeHtml(val) : String(val);
   });
 }
 
