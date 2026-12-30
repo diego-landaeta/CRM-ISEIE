@@ -57,7 +57,7 @@ export const RECORRIDOS_GESTORA_B: Record<IdRecorridoGestoraB, RecorridoGestoraB
     rutas: ['/leads/seguimiento'],
     titulo: 'Seguimiento de fin de mes',
     permiso: 'proceso.view',
-    pantalla: ['modules/proceso/pages/SeguimientoPage.tsx'],
+    pantalla: ['modules/proceso/pages/SeguimientoPage.tsx', 'modules/proceso/components/FiltrosDeCola.tsx'],
     pasos: [
       {
         titulo: 'El repaso de fin de mes',
@@ -76,12 +76,12 @@ export const RECORRIDOS_GESTORA_B: Record<IdRecorridoGestoraB, RecorridoGestoraB
       {
         donde: anclaje('seguimiento-filtros'),
         titulo: 'Buscar y filtrar',
-        texto: 'Busca por nombre, correo o teléfono, o filtra por formación y por estado. Busca en toda la base, no solo en la página que ves.',
+        texto: 'Busca por nombre, correo o teléfono en toda la base, no solo en la página que ves. En «Filtros» están la formación y el estado; los que pongas quedan a la vista.',
       },
       {
         donde: anclaje('seguimiento-lista'),
         titulo: 'La lista',
-        texto: 'Cada fila dice cuándo entró, su último contacto y con qué escribirle; púlsala y se abre su panel. Marca varias con su casilla (o todas, arriba) y abajo sale la barra para darlas por contactadas o copiar sus teléfonos o correos.',
+        texto: 'Cada fila dice en qué estado está, su último contacto y cuándo entró; púlsala y se abre su panel, con su teléfono y su correo. Marca varias con su casilla (o todas, arriba) y abajo sale la barra para darlas por contactadas o copiar sus teléfonos o correos.',
       },
       {
         donde: anclaje('seguimiento-acciones'),

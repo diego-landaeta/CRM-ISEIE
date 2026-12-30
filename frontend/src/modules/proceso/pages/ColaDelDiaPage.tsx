@@ -356,6 +356,7 @@ export default function ColaDelDiaPage() {
       )}
 
       <FiltrosDeCola
+        recorrido="cola-filtros"
         valores={{ busca, producto, estado, desde: desdeFecha, hasta: hastaFecha }}
         onCambiar={cambiarFiltros}
         formaciones={productos}

@@ -26,7 +26,7 @@ const PASOS = [
 function Filtros({ inicial = VACIO, onPaso = () => {} }: { inicial?: ValoresDeFiltro; onPaso?: (c: string | null) => void }) {
   const [v, setV] = useState(inicial);
   return (
-    <FiltrosDeCola valores={v} onCambiar={(c) => setV((x) => ({ ...x, ...c }))}
+    <FiltrosDeCola recorrido="cola-filtros" valores={v} onCambiar={(c) => setV((x) => ({ ...x, ...c }))}
       formaciones={[{ ids: [7, 8], nombre: 'Máster de ejemplo', personas: 4 }]}
       pasos={PASOS} paso={null} onPaso={onPaso} total={4} cargando={false} />
   );

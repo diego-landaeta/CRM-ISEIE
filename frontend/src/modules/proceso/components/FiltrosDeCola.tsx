@@ -1,12 +1,13 @@
 /*
-  Los filtros de «Toda la cola» (#1030), en una fila: el buscador, el paso y un
-  botón «Filtros» con la formación, el estado y las fechas dentro.
+  Los filtros de «Toda la cola» y del repaso de fin de mes (#1030), en una fila: el
+  buscador, el paso y un botón «Filtros» con la formación, el estado y las fechas
+  dentro. El repaso no lleva ni paso ni fechas.
 
   Ninguno se esconde estando puesto: sale como etiqueta, con su «×», y el botón
   dice cuántos hay. Todos los hace el SERVIDOR salvo el paso, que cuenta y recorta
   lo que hay en la página.
 */
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react';
 import Chip from '@/shared/components/ui/Chip';
 import EntreFechas from '@/shared/components/ui/EntreFechas';
@@ -32,17 +33,30 @@ export function textoDeFechas(desde: string, hasta: string): string {
   return desde ? `Desde el ${diaCorto(desde)}` : `Hasta el ${diaCorto(hasta)}`;
 }
 
-export default function FiltrosDeCola({ valores, onCambiar, formaciones, pasos, paso, onPaso, total, cargando }: {
+export default function FiltrosDeCola({
+  valores, onCambiar, formaciones, pasos = [], paso = null, onPaso, total, cargando,
+  recorrido, etiqueta = 'Buscar en la cola', conFechas = true, extra, hayOtros = false, onQuitar,
+}: {
   valores: ValoresDeFiltro;
   onCambiar: (cambio: Partial<ValoresDeFiltro>) => void;
   formaciones: FormacionDeLaLista[];
   /** Cuántos hay de cada paso y cuántos llegan tarde. Con uno solo no hay qué elegir. */
-  pasos: GrupoDePaso[];
-  paso: string | null;
-  onPaso: (clave: string | null) => void;
+  pasos?: GrupoDePaso[];
+  paso?: string | null;
+  onPaso?: (clave: string | null) => void;
   /** Cuántas personas quedan con los filtros puestos. */
   total: number;
   cargando: boolean;
+  /** El ancla del recorrido guiado: la escribe cada pantalla. */
+  recorrido: string;
+  etiqueta?: string;
+  conFechas?: boolean;
+  /** Un filtro propio de la pantalla que se queda a la vista. */
+  extra?: ReactNode;
+  /** Hay algún otro filtro de la pantalla puesto (un tramo, por ejemplo). */
+  hayOtros?: boolean;
+  /** «Quitar filtros» quita también esos otros. */
+  onQuitar?: () => void;
 }) {
   const [abierto, setAbierto] = useState(false);
   const panel = useId();
@@ -53,14 +67,14 @@ export default function FiltrosDeCola({ valores, onCambiar, formaciones, pasos, 
 
   return (
     <>
-      <FilaFiltros recorrido="cola-filtros" buscador={(
+      <FilaFiltros recorrido={recorrido} buscador={(
         <div className="relative min-w-48 flex-1 max-sm:basis-full">
           <MagnifyingGlass size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             value={busca}
             onChange={(e) => onCambiar({ busca: e.target.value })}
             placeholder="Buscar por nombre, correo, teléfono o ID de ficha…"
-            aria-label="Buscar en la cola"
+            aria-label={etiqueta}
             className={`${CAMPO} w-full pl-8 pr-3`}
           />
         </div>
@@ -70,7 +84,7 @@ export default function FiltrosDeCola({ valores, onCambiar, formaciones, pasos, 
           <select
             data-recorrido="cola-por-paso"
             value={paso ?? ''}
-            onChange={(e) => onPaso(e.target.value || null)}
+            onChange={(e) => onPaso?.(e.target.value || null)}
             aria-label="Filtrar por paso"
             className={CAMPO}
           >
@@ -82,6 +96,7 @@ export default function FiltrosDeCola({ valores, onCambiar, formaciones, pasos, 
             ))}
           </select>
         )}
+        {extra}
         <Chip
           activo={abierto || puestos > 0}
           icono={<SlidersHorizontal size={16} aria-hidden="true" />}
@@ -107,15 +122,17 @@ export default function FiltrosDeCola({ valores, onCambiar, formaciones, pasos, 
             {ESTADOS_DE_LA_COLA.map((e) => <option key={e} value={e}>{STATUS_LABELS[e] || e}</option>)}
           </select>
           {/* Las fechas del paso: el «hasta» manda sobre el tramo de arriba. */}
-          <EntreFechas desde={desde} hasta={hasta}
-            onDesde={(d) => onCambiar({ desde: d })} onHasta={(h) => onCambiar({ hasta: h })}
-            nombreDesde="Desde qué día" nombreHasta="Hasta qué día" />
+          {conFechas && (
+            <EntreFechas desde={desde} hasta={hasta}
+              onDesde={(d) => onCambiar({ desde: d })} onHasta={(h) => onCambiar({ hasta: h })}
+              nombreDesde="Desde qué día" nombreHasta="Hasta qué día" />
+          )}
         </div>
       )}
 
       {/* Los contadores de arriba siguen contando el tramo entero: con un filtro
           puesto, se dice cuántos quedan aquí. */}
-      {(busca || puestos > 0) && (
+      {(busca || puestos > 0 || hayOtros) && (
         <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2 lg:px-6">
           {producto && <Chip activo onClick={() => setAbierto(true)} onQuitar={() => onCambiar({ producto: '' })} quitarEtiqueta="Quitar la formación"><span className="max-w-56 truncate">{nombreFormacion}</span></Chip>}
           {estado && <Chip activo onClick={() => setAbierto(true)} onQuitar={() => onCambiar({ estado: '' })} quitarEtiqueta="Quitar el estado">{STATUS_LABELS[estado] || estado}</Chip>}
@@ -125,7 +142,7 @@ export default function FiltrosDeCola({ valores, onCambiar, formaciones, pasos, 
               <strong className="font-semibold tabular-nums text-foreground">{total}</strong> {total === 1 ? 'persona' : 'personas'} con estos filtros
             </p>
           )}
-          <button type="button" onClick={() => onCambiar({ busca: '', producto: '', estado: '', desde: '', hasta: '' })}
+          <button type="button" onClick={() => { onCambiar({ busca: '', producto: '', estado: '', desde: '', hasta: '' }); onQuitar?.(); }}
             className="ml-auto rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Quitar filtros
           </button>

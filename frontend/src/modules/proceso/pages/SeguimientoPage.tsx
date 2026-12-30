@@ -13,10 +13,7 @@
   porque si no la lista deja de significar «pendientes» y pasa a ser «todos».
 */
 import { useEffect, useMemo, useState } from 'react';
-import { X, MagnifyingGlass,
-  DownloadSimple,
-  ArrowCounterClockwise, CalendarBlank, User, Buildings, WarningCircle,
-} from '@phosphor-icons/react';
+import { ArrowCounterClockwise, DownloadSimple, WarningCircle } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
@@ -38,6 +35,8 @@ import {
 import PanelDeCola from '../components/PanelDeCola';
 import AccionesDeFila from '../components/AccionesDeFila';
 import DescartarDelRepaso from '../components/DescartarDelRepaso';
+import FilaDeCola from '../components/FilaDeCola';
+import FiltrosDeCola from '../components/FiltrosDeCola';
 import WasapiExportDialog from '@/modules/leads/components/WasapiExportDialog';
 import StatusBadge, { STATUS_LABELS } from '@/shared/components/ui/StatusBadge';
 import { whatsappApi, type PlantillaWhatsapp } from '@/modules/whatsapp/api/whatsapp.api';
@@ -72,14 +71,6 @@ function Contador({ etiqueta, valor, activo, onClick, tono = '' }: {
     </button>
   );
 }
-
-/**
- * Los estados que puede tener alguien del repaso.
- *
- * Los convertidos y los no interesados no entran nunca --la base los excluye--
- * asi que ofrecer esos dos en el filtro seria ofrecer dos listas vacias.
- */
-const ESTADOS_DEL_REPASO = ['nuevo', 'por_contactar', 'contactado', 'en_seguimiento', 'proxima_convocatoria'];
 
 /** «hace 3 meses», «hace 20 días» — no una fecha que haya que restar. */
 function hace(dias: number | null) {
@@ -441,10 +432,6 @@ export default function SeguimientoPage() {
     }).catch(() => { /* el trabajo es escribirle, no apuntar la nota */ });
   }
 
-  // Rediseño CRM#1441: de borde a borde, sin tarjetas. Los campos, con la medida de
-  // los de Cobros.
-  const campo = 'h-8 max-w-full rounded-[7px] border border-border bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
-
   return (
     // El margen de scroll, como en Ventas (#619): Pantalla ya lo pone; en el
     // móvil la cabecera mide más.
@@ -475,103 +462,69 @@ export default function SeguimientoPage() {
       />
 
       {resumen && (
-        <>
-          <div data-recorrido="seguimiento-antiguedad">
-            <FranjaCifras etiqueta="La base, por antigüedad">
-              {BLOQUES.map((b) => (
-                <Contador
-                  key={b.clave}
-                  etiqueta={b.corto}
-                  valor={Number((resumen as unknown as Record<string, number>)[b.clave] || 0)}
-                  activo={bloque === b.clave}
-                  onClick={() => setBloque(bloque === b.clave ? null : b.clave)}
-                />
-              ))}
-            </FranjaCifras>
-          </div>
-
-          {/* Los que NUNCA recibieron un contacto. Van aparte porque no son
-              «un seguimiento más»: son los que se perdieron sin que nadie les
-              escribiera, y es lo primero que hay que tapar. */}
-          <div className="fila-desliza flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5 lg:px-6">
-            <Chip
-              data-recorrido="seguimiento-sin-contactar"
-              onClick={() => setSoloSinContactar((v) => !v)}
-              activo={soloSinContactar}
-              aria-pressed={soloSinContactar}
-              icono={<WarningCircle size={13} weight="bold" aria-hidden="true" />}
-              cuenta={resumen.nunca_contactados}
-            >
-              Sin contactar nunca
-            </Chip>
-            <label className="inline-flex items-center gap-1.5 text-sm">
-              <input
-                type="checkbox"
-                checked={todosMarcados}
-                onChange={alternarTodos}
-                className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-ring/40"
+        <div data-recorrido="seguimiento-antiguedad">
+          <FranjaCifras etiqueta="La base, por antigüedad">
+            {BLOQUES.map((b) => (
+              <Contador
+                key={b.clave}
+                etiqueta={b.corto}
+                valor={Number((resumen as unknown as Record<string, number>)[b.clave] || 0)}
+                activo={bloque === b.clave}
+                onClick={() => setBloque(bloque === b.clave ? null : b.clave)}
               />
-              Marcar los {visibles.length} de la lista
-            </label>
-            <p className="text-xs text-muted-foreground">
-              {resumen.total} en total · se muestran {base.length}
-              {base.length < resumen.total && ', los más olvidados primero'}
-            </p>
-          </div>
-        </>
+            ))}
+          </FranjaCifras>
+        </div>
       )}
 
-      {/* LOS FILTROS. Van al servidor; ver el comentario de arriba.
-          `max-w-full`: un nombre de formación largo no ensancha la pantalla a
-          375 px ni saca de ella el cartel del recorrido (#619). */}
-      <div data-recorrido="seguimiento-filtros" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
-        <label className="relative min-w-[220px] flex-1">
-          <MagnifyingGlass size={16} aria-hidden="true" className="pointer-events-none absolute left-[9px] top-1/2 -translate-y-1/2 text-tenue" />
-          <input
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por nombre, correo, teléfono o ID de ficha…"
-            aria-label="Buscar en el repaso"
-            className={`${campo} w-full pl-8 placeholder:text-tenue`}
-          />
-        </label>
-
-        <select
-          value={producto}
-          onChange={(e) => setProducto(e.target.value)}
-          aria-label="Filtrar por formación"
-          className={campo}
-        >
-          <option value="">Cualquier formación</option>
-          {productos.map((p) => (
-            <option key={p.ids.join(',')} value={p.ids.join(',')}>{p.nombre} ({p.personas})</option>
-          ))}
-        </select>
-
-        <select
-          value={estado}
-          onChange={(e) => setEstado(e.target.value)}
-          aria-label="Filtrar por estado"
-          className={campo}
-        >
-          <option value="">Cualquier estado</option>
-          {ESTADOS_DEL_REPASO.map((e) => (
-            <option key={e} value={e}>{STATUS_LABELS[e] || e}</option>
-          ))}
-        </select>
-
-        {(busca || producto || estado || bloque || soloSinContactar) && (
-          <button
-            type="button"
-            onClick={() => {
-              setBusca(''); setProducto(''); setEstado(''); setBloque(null); setSoloSinContactar(false);
-            }}
-            className="inline-flex h-8 items-center gap-1 rounded-[7px] px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      {/* LOS FILTROS. Van al servidor; ver el comentario de arriba. */}
+      <FiltrosDeCola
+        recorrido="seguimiento-filtros"
+        etiqueta="Buscar en el repaso"
+        conFechas={false}
+        valores={{ busca, producto, estado, desde: '', hasta: '' }}
+        onCambiar={(c) => {
+          if (c.busca !== undefined) setBusca(c.busca);
+          if (c.producto !== undefined) setProducto(c.producto);
+          if (c.estado !== undefined) setEstado(c.estado);
+        }}
+        formaciones={productos}
+        total={total}
+        cargando={cargando}
+        hayOtros={Boolean(bloque) || soloSinContactar}
+        onQuitar={() => { setBloque(null); setSoloSinContactar(false); }}
+        // Los que NUNCA recibieron un contacto se quedan a la vista: son los que se
+        // perdieron sin que nadie les escribiera, y lo primero que hay que tapar.
+        extra={resumen && (
+          <Chip
+            data-recorrido="seguimiento-sin-contactar"
+            onClick={() => setSoloSinContactar((v) => !v)}
+            activo={soloSinContactar}
+            aria-pressed={soloSinContactar}
+            icono={<WarningCircle size={13} weight="bold" aria-hidden="true" />}
+            cuenta={resumen.nunca_contactados}
           >
-            <X size={13} aria-hidden="true" /> Quitar filtros
-          </button>
+            Sin contactar nunca
+          </Chip>
         )}
-      </div>
+      />
+
+      {!cargando && visibles.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border bg-card px-4 py-2 lg:px-6">
+          <label className="inline-flex items-center gap-3 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={todosMarcados}
+              onChange={alternarTodos}
+              className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-ring/40"
+            />
+            Marcar los {visibles.length} de la lista
+          </label>
+          <p className="text-xs tabular-nums text-muted-foreground">
+            {total} en total{visibles.length < total && ` · se muestran ${visibles.length}, los más olvidados primero`}
+          </p>
+        </div>
+      )}
 
       {cargando ? (
         <div aria-busy="true" aria-label="Cargando el repaso">
@@ -588,114 +541,50 @@ export default function SeguimientoPage() {
           }
         />
       ) : (
-        // Una fila por persona, de borde a borde (rediseño CRM#1441). Quien nunca
-        // recibió un contacto lleva la raya ámbar a la izquierda.
-        <div data-recorrido="seguimiento-lista" className="bg-card">
+        // Una fila por persona (#1030): quién es, en qué estado está —Diego, 23/09—, cuándo
+        // se le habló, su curso y de quién es. Lo demás, en la ventana.
+        <ul data-recorrido="seguimiento-lista" className="divide-y divide-border border-b border-border bg-card">
           {visibles.map((p, i) => (
-            <div
+            <li
               key={p.lead_id}
-              className={
-                'w-full border-b border-border/60 px-4 py-3 transition-colors lg:px-6 '
-                + (marcados.includes(p.lead_id) ? 'bg-seleccion ' : '')
-                + (p.ultimo_contacto == null ? 'shadow-[inset_3px_0_0_hsl(var(--warning))]' : '')
-              }
+              className={'flex items-start gap-3 px-4 transition-colors lg:px-6 ' + (marcados.includes(p.lead_id) ? 'bg-seleccion' : 'hover:bg-muted/40')}
             >
-              <div className="flex items-start gap-3">
-                {/* La casilla va fuera de la zona pulsable: marcar a alguien
-                    para la difusión no es lo mismo que abrirlo, y mezclarlo
-                    hace que cada clic abra una ventana que nadie pidió. */}
-                <input
-                  type="checkbox"
-                  checked={marcados.includes(p.lead_id)}
-                  onChange={() => alternarMarca(p.lead_id)}
-                  aria-label={`Marcar a ${p.lead_nombre || 'sin nombre'}`}
-                  className="mt-1 h-4 w-4 shrink-0 rounded border-border text-primary focus:ring-2 focus:ring-ring/40"
+              {/* La casilla va fuera de la zona pulsable: marcar a alguien para la
+                  difusión no es lo mismo que abrirlo. */}
+              <input
+                type="checkbox"
+                checked={marcados.includes(p.lead_id)}
+                onChange={() => alternarMarca(p.lead_id)}
+                aria-label={`Marcar a ${p.lead_nombre || 'sin nombre'}`}
+                className="mt-3 h-4 w-4 shrink-0 rounded border-border text-primary focus:ring-2 focus:ring-ring/40"
+              />
+              <FilaDeCola
+                className="min-w-0 flex-1 px-0 hover:bg-transparent lg:px-0"
+                apilada
+                nombre={p.lead_nombre}
+                estado={p.lead_estado && <StatusBadge status={p.lead_estado} showIcon className="shrink-0" />}
+                detalle={[p.producto, `Entró ${hace(p.dias_desde_entrada)}`].filter(Boolean).join(' · ')}
+                cuando={p.ultimo_contacto == null ? 'Sin contactar nunca' : `Último contacto ${hace(p.dias_sin_contacto)}`}
+                aviso={p.ultimo_contacto == null}
+                gestora={esAdmin ? p.gestora : null}
+                onAbrir={() => setEnFoco(i)}
+              />
+              {/* Atenderla sin abrir la ventana: fuera del botón de la fila, que un
+                  botón dentro de otro no es HTML válido. Las señala el recorrido. */}
+              <div data-recorrido="seguimiento-acciones" className="flex shrink-0 items-start gap-2 py-2.5">
+                <AccionesDeFila
+                  fila={p}
+                  plantillas={plantillas}
+                  onAtendido={(tipo) => atenderDesdeLaFila(p, tipo)}
                 />
-                <button
-                  type="button"
-                  onClick={() => setEnFoco(i)}
-                  className="flex min-w-0 flex-1 items-start gap-3 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-                >
-                <span className="mt-0.5 flex shrink-0 flex-col items-center rounded-[7px] bg-muted px-2 py-1 text-muted-foreground">
-                  <CalendarBlank size={13} aria-hidden="true" />
-                </span>
-
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="truncate text-sm font-medium">{p.lead_nombre || 'Sin nombre'}</span>
-                    {/* EN QUÉ ESTADO ESTÁ. Diego, 23/09: «en el seguimiento del
-                        mes debe señalar también por las personas su estado».
-                        No es lo mismo llamar a quien está «por contactar» que a
-                        quien ya está «en seguimiento»: el mensaje cambia, y sin
-                        esto había que abrir la ficha para saberlo. */}
-                    {p.lead_estado && (
-                      <StatusBadge status={p.lead_estado} showIcon className="shrink-0" />
-                    )}
-                    <span className="text-xs text-muted-foreground">
-                      Entró {hace(p.dias_desde_entrada)}
-                    </span>
-                    <span className={
-                      'rounded px-1.5 py-0.5 text-xs font-medium '
-                      + (p.ultimo_contacto == null
-                        ? 'bg-warning-soft text-warning-soft-foreground'
-                        : 'bg-muted text-muted-foreground')
-                    }>
-                      {p.ultimo_contacto == null
-                        ? 'Sin contactar nunca'
-                        : `Último contacto ${hace(p.dias_sin_contacto)}`}
-                    </span>
-                  </div>
-
-                  {p.producto && (
-                    <p className="truncate text-xs text-muted-foreground">{p.producto}</p>
-                  )}
-
-                  {/* Con qué se le puede escribir. Antes había que abrir la
-                      ficha para saber si esta persona siquiera tenía teléfono,
-                      y en una lista que se trabaja de arriba abajo eso es un
-                      viaje por cada fila. */}
-                  {(p.lead_telefono || p.lead_email) && (
-                    <p className="flex flex-wrap gap-x-3 truncate text-xs text-tenue">
-                      {p.lead_telefono && <span className="tabular-nums">{p.lead_telefono}</span>}
-                      {p.lead_email && <span className="truncate">{p.lead_email}</span>}
-                    </p>
-                  )}
-                </div>
-
-                <div className="shrink-0 text-right text-xs text-muted-foreground">
-                  {mezcla && p.proyecto && (
-                    <div className="inline-flex items-center gap-1"><Buildings size={11} aria-hidden="true" />{p.proyecto}</div>
-                  )}
-                  {esAdmin && p.gestora && (
-                    <div className="inline-flex items-center gap-1"><User size={11} aria-hidden="true" />{p.gestora}</div>
-                  )}
-                  <div className="tabular-nums">
-                    {p.contactos === 0
-                      ? 'Sin contactar aún'
-                      : `${p.contactos} ${p.contactos === 1 ? 'contacto' : 'contactos'}`}
-                  </div>
-                </div>
-                </button>
-
-                {/* Atenderla sin abrir la ventana. Va FUERA del botón de la
-                    fila: un botón dentro de otro no es HTML válido y el clic
-                    se lo queda el de fuera. Las dos, juntas: las señala el
-                    recorrido (#619). */}
-                <div data-recorrido="seguimiento-acciones" className="flex shrink-0 items-start gap-3">
-                  <AccionesDeFila
-                    fila={p}
-                    plantillas={plantillas}
-                    onAtendido={(tipo) => atenderDesdeLaFila(p, tipo)}
-                  />
-                  <DescartarDelRepaso
-                    nombre={p.lead_nombre}
-                    onDescartar={(motivo, feedback) => descartarDelRepaso(p, motivo, feedback)}
-                  />
-                </div>
+                <DescartarDelRepaso
+                  nombre={p.lead_nombre}
+                  onDescartar={(motivo, feedback) => descartarDelRepaso(p, motivo, feedback)}
+                />
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {/* LA PAGINACIÓN. Con 2.000 en la base, pintarlas todas deja la pantalla
