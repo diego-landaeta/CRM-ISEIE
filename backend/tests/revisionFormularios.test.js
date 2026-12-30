@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 
 process.env.ENCRYPTION_KEY ||= 'a'.repeat(64);
+process.env.REVISION_FORMULARIOS_EMAIL = 'avisos@empresa.test';
 const sendEmail = vi.fn(async () => ({ sent: true }));
 vi.mock('../src/shared/services/brevo.service.js', async (original) => ({ ...(await original()), sendEmail }));
 vi.mock('../src/modules/webhooks-salientes/webhooks-salientes.red.js', async (original) => ({ ...(await original()), comprobarDestino: vi.fn(async () => {}) }));
