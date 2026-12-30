@@ -626,6 +626,9 @@ export const SECCIONES = [
           // Cursos, alumnos y recursos del Moodle de cada campus (#335). Antes: soloRoles('superadmin', 'admin').
           a('view', 'Ver el Moodle de los campus', 'Los cursos, alumnos y recursos del Moodle de cada campus. Solo lectura.', yPM(ADMIN)),
           // Conectar un Moodle es guardar una credencial: antes soloRoles('superadmin'); NADIE = solo superadmin.
+          // Por algo que no es una cuota (eso es `impagos`). Nunca desmatricula ni borra.
+          a('suspender', 'Suspender y reactivar a un alumno', 'Desde su ficha, suspender la cuenta de un alumno en el Moodle de su campus, con un motivo, y volver a activarla. No borra nada. Solo donde esté encendido en el campus.', ADMIN_SOPORTE, { independiente: true }),
+          a('suspender_ajustes', 'Encender la suspensión a mano', 'Por campus, permitir (o no) que se suspenda a un alumno desde su ficha.', NADIE, { independiente: true }),
           a('conectar', 'Conectar un Moodle', 'Guardar o quitar el token de un campus.', NADIE),
           // CRM#957: qué curso de Moodle es cada producto del catálogo, para la matrícula
           // automática (#767). Otra pantalla (Académico › Cursos de Moodle): no pide `moodle.view`.
