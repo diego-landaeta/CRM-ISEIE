@@ -15,5 +15,6 @@ router.get('/ficha/:leadId', puede('leads.view'), ctrl.verFicha);
 router.post('/cuotas/:id/acuerdo', puede('impagos.acuerdo'), ctrl.acordar);
 router.delete('/cuotas/:id/acuerdo', puede('impagos.acuerdo'), ctrl.quitarAcuerdo);
 router.post('/cuotas/:id/revisar', puede('impagos.gestionar'), ctrl.revisarOtraVez);
+router.post('/cuotas/:id/suspender', puede('impagos.gestionar'), ctrl.suspenderAhora);
 
 export default router;

@@ -39,6 +39,7 @@ export default function AppEscritorioPage() {
   const [mia, setMia] = useState<EstadoAppEscritorio | null>(null);
   const [equipo, setEquipo] = useState<EstadoAppEscritorio[] | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [bajando, setBajando] = useState(false);
 
   const leer = useCallback(() => {
     appEscritorioApi.mia().then((r) => setMia(r.success ? r.data : null)).catch(() => {});
@@ -57,16 +58,22 @@ export default function AppEscritorioPage() {
     }
   };
 
+  // La descarga la hace el navegador, no la pantalla: son 120 MB y, guardándolos
+  // aquí antes de soltarlos, el botón parecía no hacer nada (30/12).
   const descargar = async () => {
+    setBajando(true);
     try {
-      const blob = await appEscritorioApi.descargar();
-      const url = URL.createObjectURL(blob);
+      const { data } = await appEscritorioApi.enlaceDescarga();
       const a = document.createElement('a');
-      a.href = url;
+      a.href = appEscritorioApi.urlInstalador(data.firma);
       a.download = 'WhatsApp-CRM-Setup.exe';
+      document.body.appendChild(a);
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      a.remove();
+      toast({ title: 'Descarga empezada', description: `Pesa ${data.mb} MB: síguela en las descargas del navegador. No hace falta volver a pulsar.` });
+      setTimeout(() => setBajando(false), 5000);
     } catch (err) {
+      setBajando(false);
       toast({ title: 'No se pudo descargar', description: (err as Error).message, variant: 'destructive' });
     }
   };
@@ -102,9 +109,9 @@ export default function AppEscritorioPage() {
         <p className="text-[14px] text-muted-foreground">
           Solo para Windows. Se instala sin permisos de administrador, arranca sola con el ordenador y se queda junto al reloj.
         </p>
-        <button type="button" onClick={descargar} disabled={!mia?.hayInstalador}
+        <button type="button" onClick={descargar} disabled={!mia?.hayInstalador || bajando}
           className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-[14px] font-semibold inline-flex items-center gap-2 disabled:opacity-50">
-          <DownloadSimple size={16} weight="bold" /> Descargar para Windows
+          <DownloadSimple size={16} weight="bold" /> {bajando ? 'Descargando…' : 'Descargar para Windows'}
         </button>
         {mia && !mia.hayInstalador && (
           <p className="text-xs text-muted-foreground">El instalador aún no está subido. Avisa a soporte.</p>

@@ -6,6 +6,7 @@ import { useDashboard } from '@/shared/hooks/useDashboard';
 import ActividadDeHoy from '@/shared/components/dashboard/ActividadDeHoy';
 import { TarjetaActividad } from '@/modules/reports/components/ActividadPorComercial';
 import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
+import PrioridadesEnHoy from '@/modules/proceso/components/PrioridadesEnHoy';
 import ParaHoyYManana from '@/shared/components/dashboard/ParaHoyYManana';
 import CifrasDeHoy from '@/shared/components/dashboard/CifrasDeHoy';
 import { BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
@@ -259,6 +260,11 @@ export default function DashboardPage() {
           del formulario de crear una factura. */}
       <div className="px-4 pt-4 empty:hidden lg:px-6">
         <AvisoHuecosFacturas projectId={activeProject?.id} />
+      </div>
+
+      {/* A quién atender primero, según la IA (Diego, 29/12/2026). Sin orden de la IA no ocupa nada. */}
+      <div className="px-4 py-4 empty:hidden lg:px-6">
+        <PrioridadesEnHoy projectId={proyectoReal} onAbrir={setDrawerLeadId} />
       </div>
 
       {/* Lo que toca, de la cola del proceso (#130), va en las dos vistas. En ISEIE el

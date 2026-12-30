@@ -9,7 +9,7 @@ import { FINAL_RECORRIDO as FINAL, anclaje } from '@/shared/lib/recorridosComun'
  *
  * Se suman a `RECORRIDOS_COBROS`. Solo importa TIPOS de allí (sin ciclo).
  */
-export type IdRecorridoNovedades3137 = 'app-whatsapp' | 'lectura-mensajes' | 'telefono' | 'envio-enlaces';
+export type IdRecorridoNovedades3137 = 'app-whatsapp' | 'lectura-mensajes' | 'telefono' | 'envio-enlaces' | 'prioridades-ia';
 
 type Recorrido3137 = Omit<RecorridoCobros, 'id'> & { id: IdRecorridoNovedades3137 };
 
@@ -58,6 +58,21 @@ export const RECORRIDOS_NOVEDADES_3137: Record<IdRecorridoNovedades3137, Recorri
       { donde: anclaje('telefono-boton'), titulo: 'A cualquier otro número', texto: 'Pulsa el teléfono, escribe el número y llama. Si otra persona está usando la línea, te avisa cuando quede libre.' },
       { titulo: 'Tu historial', texto: 'En el teléfono, la pestaña «Historial» guarda tus llamadas, con su duración. Desde ahí puedes volver a llamar.' },
       { titulo: 'Si llamas desde otra aplicación', texto: 'Apúntala antes de media hora: en la ficha del prospecto, «Registrar interacción». En unos 10 minutos queda a tu nombre. Si no la apuntas, no cuenta en tus informes.' },
+      { titulo: 'Y listo', texto: FINAL },
+    ],
+  },
+  'prioridades-ia': {
+    id: 'prioridades-ia',
+    rutas: ['/leads/cola'],
+    titulo: 'Prioridades según la IA',
+    permiso: 'proceso.view',
+    pantalla: ['modules/proceso/pages/ColaDelDiaPage.tsx', 'modules/proceso/components/PrioridadesIA.tsx', 'modules/whatsapp/components/SeguimientoWhatsapp.tsx'],
+    pasos: [
+      { titulo: 'A quién atender primero', texto: 'Cada mañana, Claude ordena tu cola y dice por qué. Sale cuando tu empresa tiene Claude conectado. Son {pasos} pasos.' },
+      { donde: anclaje('cola-whatsapp'), titulo: 'El WhatsApp de hoy', texto: 'A quién contestar y a quién volver a escribir, con una propuesta. El CRM no envía nada: lo escribes tú.' },
+      { donde: anclaje('cola-ia-pestanas'), titulo: 'Dos listas', texto: '«Prioridades según la IA» es la ordenada. «Toda la cola» es la de siempre, con sus filtros.' },
+      { donde: anclaje('cola-ia-primera'), titulo: 'Empieza por aquí', texto: 'La persona más urgente, por qué y qué hacer. «Atender» abre su panel. Al apuntar el contacto, sale de la lista.' },
+      { donde: anclaje('cola-ia-niveles'), titulo: 'Y después, los demás', texto: 'Agrupados por prioridad. Pulsa una persona para abrirla. Es una propuesta: tú decides a quién llamas.' },
       { titulo: 'Y listo', texto: FINAL },
     ],
   },
