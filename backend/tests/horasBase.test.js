@@ -95,3 +95,16 @@ describe.skipIf(!hayBase)('#1329 · con la base', () => {
     await expect(meter(6, hace(290), hace(270))).rejects.toMatchObject({ code: '23P01' });
   });
 });
+
+describe.skipIf(!hayBase)('#1329 · consultas de las pantallas', () => {
+  it('«Equipo», las personas y los ajustes se leen de la base', async () => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const libre = { userId: -1, role: 'superadmin' };
+    expect(Array.isArray(await servicio.verEquipo(libre, { desde: hoy, hasta: hoy }))).toBe(true);
+    expect(Array.isArray(await servicio.verPersonas(libre))).toBe(true);
+    const a = await servicio.verAjustes(libre);
+    expect(a.puede_generales).toBe(true);
+    expect(a.general).toMatchObject({ cada_min: 1, guardar_dias: 90 });
+    expect(await servicio.misProyectos(libre)).toBeInstanceOf(Array);
+  });
+});
