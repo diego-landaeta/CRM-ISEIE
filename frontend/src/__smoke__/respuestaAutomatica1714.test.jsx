@@ -5,7 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 
 /* La respuesta automática propia (CRM#1714): apagada, ensayo o encendida, y
    encenderla pide confirmar que Make ya no contesta. */
-const h = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), del: vi.fn(), toast: vi.fn() }));
+const h = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), del: vi.fn(), toast: vi.fn(), puede: vi.fn() }));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: h.puede }) }));
 vi.mock('@/shared/api/client', () => ({ default: { get: h.get, post: h.post, patch: h.patch, delete: h.del } }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: h.toast }));
 
@@ -22,7 +23,7 @@ const pintar = () => render(<MemoryRouter><RespuestaAutomatica projectId={1} /><
 afterEach(cleanup);
 
 describe('Respuesta automática', () => {
-  beforeEach(() => { vi.clearAllMocks(); responder(); h.patch.mockResolvedValue({ success: true }); });
+  beforeEach(() => { vi.clearAllMocks(); h.puede.mockReturnValue(true); responder(); h.patch.mockResolvedValue({ success: true }); });
 
   it('encender pide confirmar que Make no contesta', async () => {
     pintar();
@@ -33,6 +34,14 @@ describe('Respuesta automática', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(encender);
     await waitFor(() => expect(h.patch).toHaveBeenCalledWith('/automatizaciones/4?projectId=1', { modo: 'encendida', make_apagado: true }));
+  });
+
+  it('sin el permiso de verla, ni se ve ni se pide', async () => {
+    h.puede.mockReturnValue(false);
+    const { container } = pintar();
+    await Promise.resolve();
+    expect(container.textContent).toBe('');
+    expect(h.get).not.toHaveBeenCalled();
   });
 
   it('apagar es directo', async () => {
