@@ -144,7 +144,6 @@ export default function SeguimientoWhatsapp({
   return (
     <section
       aria-label="Seguimiento de WhatsApp de hoy"
-      data-recorrido="cola-whatsapp"
       className="rounded-lg border border-border bg-card"
     >
       <button

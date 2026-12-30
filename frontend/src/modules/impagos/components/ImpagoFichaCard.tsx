@@ -181,7 +181,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
                 {(puedeAcordar || puedeSuspender) && (
                   <div className="flex flex-wrap gap-1.5">
                     {puedeSuspender && !activa && seSuspende <= hoy && (
-                      <button type="button" onClick={() => setSuspendiendo(c)} disabled={guardando}
+                      <button type="button" onClick={() => setSuspendiendo(c)} disabled={guardando} data-recorrido={i === 0 ? 'impago-suspender' : undefined}
                         className="h-8 px-2.5 rounded-md border border-destructive/50 text-destructive text-xs font-semibold hover:bg-destructive/5 disabled:opacity-50">
                         Suspender ahora
                       </button>

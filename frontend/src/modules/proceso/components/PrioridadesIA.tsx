@@ -69,7 +69,7 @@ export default function PrioridadesIA({ filas, conCampus, conGestora, onAbrir }:
 
   return (
     <section aria-label="Prioridades según la IA" className="space-y-6">
-      <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 sm:p-6">
+      <div data-recorrido="cola-ia-primera" className="rounded-xl border border-primary/25 bg-primary/5 p-4 sm:p-6">
         <p className="text-secundario font-medium text-primary">Empieza por aquí</p>
         <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
@@ -101,7 +101,7 @@ export default function PrioridadesIA({ filas, conCampus, conGestora, onAbrir }:
           </>
         );
         return (
-          <div key={clave}>
+          <div key={clave} data-recorrido="cola-ia-niveles">
             {plegable ? (
               <button type="button" onClick={() => setVerBajas(!verBajas)} aria-expanded={abierto} className="flex min-h-11 items-center gap-2 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/40">
                 {cabecera}

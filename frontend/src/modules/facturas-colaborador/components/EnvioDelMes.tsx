@@ -141,7 +141,7 @@ function TarjetaEmpresa({ e, datos, ocupado, alCambiarFecha, alDejarFuera, alEnv
   const guardar = async (v: string | null) => { if (await alCambiarFecha(v)) setCambiando(false); };
 
   return (
-    <section aria-label={e.razon_social} className="bg-card border border-border rounded-lg overflow-hidden">
+    <section aria-label={e.razon_social} data-recorrido="envio-empresa" className="bg-card border border-border rounded-lg overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <h2 className="font-semibold">{e.razon_social}</h2>
@@ -154,10 +154,10 @@ function TarjetaEmpresa({ e, datos, ocupado, alCambiarFecha, alDejarFuera, alEnv
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-          <Button variant="outline" size="sm" onClick={() => setCambiando((v) => !v)} disabled={ocupado} aria-expanded={cambiando}>
+          <Button data-recorrido="envio-fecha" variant="outline" size="sm" onClick={() => setCambiando((v) => !v)} disabled={ocupado} aria-expanded={cambiando}>
             <CalendarBlank size={14} className="mr-1.5" /> Cambiar fecha
           </Button>
-          <Button size="sm" onClick={() => alEnviar(null)} disabled={ocupado || faltan === 0 || !datos.correos}>
+          <Button data-recorrido="envio-ahora" size="sm" onClick={() => alEnviar(null)} disabled={ocupado || faltan === 0 || !datos.correos}>
             <PaperPlaneTilt size={14} className="mr-1.5" /> Enviar ahora
           </Button>
         </div>
@@ -176,7 +176,7 @@ function TarjetaEmpresa({ e, datos, ocupado, alCambiarFecha, alDejarFuera, alEnv
         </div>
       )}
 
-      <ul className="divide-y divide-border text-sm">
+      <ul data-recorrido="envio-personas" className="divide-y divide-border text-sm">
         {e.personas.map((p) => (
           <li key={p.colaborador_id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 ${p.estado === 'fuera' ? 'text-muted-foreground' : ''}`}>
             <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">

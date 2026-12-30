@@ -9,8 +9,9 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /** La pantalla del recorrido (la suya, sin «:id»); si no tiene, la de la novedad. */
 const recorridoDe = (id: string) => (RECORRIDOS_COBROS as Record<string, RecorridoCobros | undefined>)[id];
+// Si la novedad ya apunta a esa pantalla, manda su ruta: lleva la pestaña (`?vista=envio`).
 const pantallaDelRecorrido = (id: string, ruta: string) =>
-  recorridoDe(id)?.rutas.find((r) => !r.includes(':')) || RECORRIDOS_DE_PANTALLA[id] || ruta;
+  (recorridoDe(id)?.rutas.includes(ruta.split('?')[0]) && ruta) || recorridoDe(id)?.rutas.find((r) => !r.includes(':')) || RECORRIDOS_DE_PANTALLA[id] || ruta;
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { useAuth } from '@/contexts/AuthContext';
 import { rolesDe } from '@/shared/lib/roles';
@@ -235,6 +236,14 @@ export default function NovedadesPage() {
                   <article key={it.titulo} className="flex flex-col rounded-xl border border-border bg-card p-4">
                     <h3 className="text-sm font-semibold">{it.titulo}</h3>
                     <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">{it.texto}</p>
+                    {!!it.pasos?.length && (
+                      <div className="mt-3 text-sm">
+                        <h4 className="font-semibold">Cómo se hace</h4>
+                        <ol className="mt-1 list-decimal space-y-1 pl-5 leading-relaxed">
+                          {it.pasos.map((p) => <li key={p}>{p}</li>)}
+                        </ol>
+                      </div>
+                    )}
                     {it.ruta && leToca(it.roles) && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Link to={it.ruta}

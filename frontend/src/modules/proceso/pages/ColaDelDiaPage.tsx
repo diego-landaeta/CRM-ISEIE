@@ -358,7 +358,7 @@ export default function ColaDelDiaPage() {
               </select>
             )}
             {/* «Ver recorrido» (#619, gemela de CRM#941). */}
-            <VerRecorrido id="cola-del-dia" listo={!cargando} />
+            {vista === 'ia' ? <VerRecorrido id="prioridades-ia" /> : <VerRecorrido id="cola-del-dia" listo={!cargando} />}
           </div>
         )}
       />
@@ -376,7 +376,7 @@ export default function ColaDelDiaPage() {
       {prioridades && !hayOrdenIA && esAdmin && <SinPrioridades puedeConectar={can('whatsapp.evaluar_ia')} />}
 
       {hayOrdenIA && (
-        <div role="tablist" aria-label="Qué lista ver" className="flex gap-6 border-b border-border">
+        <div data-recorrido="cola-ia-pestanas" role="tablist" aria-label="Qué lista ver" className="flex gap-6 border-b border-border">
           {([['ia', 'Prioridades según la IA', prioridades!.length], ['todo', 'Toda la cola', null]] as const).map(([clave, texto, cuantos]) => (
             <button
               key={clave}

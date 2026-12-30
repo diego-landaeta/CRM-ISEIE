@@ -7,6 +7,7 @@ import { RECORRIDOS_NOVEDADES, type IdRecorridoNovedades } from '@/shared/lib/re
 // Los de las novedades del 18/11 (#611, tanda B; gemela de CRM#928), en su propio fichero.
 import { RECORRIDOS_NOVEDADES_B, type IdRecorridoNovedadesB } from '@/shared/lib/recorridosNovedadesB';
 import { RECORRIDOS_NOVEDADES_301, type IdRecorridoNovedades301 } from '@/shared/lib/recorridosNovedades301';
+import { RECORRIDOS_NOVEDADES_3137, type IdRecorridoNovedades3137 } from '@/shared/lib/recorridosNovedades3137';
 // Los del día a día de una gestora (#619, tanda C; gemela de CRM#941), en su propio fichero.
 import { RECORRIDOS_GESTORA, type IdRecorridoGestora } from '@/shared/lib/recorridosGestora';
 // Los del día a día, segunda tanda (#619, tanda D; gemela de CRM#941: Seguimiento y Conexión de WhatsApp; Consultas va en `recorridosNovedades301.ts`).
@@ -88,6 +89,7 @@ export type IdRecorridoCobros =
   | IdRecorridoNovedades
   | IdRecorridoNovedadesB
   | IdRecorridoNovedades301
+  | IdRecorridoNovedades3137
   | IdRecorridoGestora
   | IdRecorridoGestoraB
   | IdRecorridoGestoraC
@@ -542,6 +544,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   // ─── 9 · Las novedades del 18/11 (#611, tanda B; la A va en el 8): `recorridosNovedadesB.ts` ───
   ...RECORRIDOS_NOVEDADES_B,
   ...RECORRIDOS_NOVEDADES_301,
+  ...RECORRIDOS_NOVEDADES_3137,
 
   // ─── 9 · El día a día de una gestora (#619, tanda C): `recorridosGestora.ts` ───
   ...RECORRIDOS_GESTORA,

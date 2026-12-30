@@ -16,7 +16,7 @@ const LISTA = [
     "version": "3.1.37",
     "fecha": "2026-12-30",
     "titulo": "Versión 3.1.37",
-    "intro": "Todo lo nuevo del CRM, junto: la app de WhatsApp obligatoria, a quién atender primero, las llamadas con Zadarma, Claude por empresa, los impagos y las facturas de colaboradores.",
+    "intro": "Todo lo nuevo del CRM, junto: la app de WhatsApp obligatoria, a quién atender primero, las llamadas con Zadarma, Claude por empresa, los impagos y las facturas de colaboradores. Con el «cómo se hace» de cada cosa.",
     "grupos": [
       {
         "titulo": "WhatsApp",
@@ -31,7 +31,16 @@ const LISTA = [
               "gestor"
             ],
             "ruta": "/whatsapp/app-escritorio",
-            "boton": "Descargar la app"
+            "boton": "Descargar la app",
+            "pasos": [
+              "Entra en WhatsApp › App de escritorio y pulsa «Descargar para Windows».",
+              "Abre el archivo e instálala. No pide permisos de administrador.",
+              "En la app, elige tu CRM y entra con tu correo y contraseña del CRM.",
+              "Marca «Acepto» y pulsa «Conectar»: sale un código QR.",
+              "En el móvil del trabajo: WhatsApp › Dispositivos vinculados › Vincular un dispositivo, y apunta al código.",
+              "Cuando ponga «Conectado», ya está."
+            ],
+            "recorrido": "app-whatsapp"
           },
           {
             "titulo": "Tus pendientes de WhatsApp, cada mañana",
@@ -42,7 +51,13 @@ const LISTA = [
               "gestor"
             ],
             "ruta": "/leads/cola",
-            "boton": "Ir a la Cola del día"
+            "boton": "Ir a la Cola del día",
+            "pasos": [
+              "Abre la Cola del día.",
+              "Despliega el WhatsApp de hoy: a quién contestar y a quién volver a escribir.",
+              "Abre la conversación, revisa la propuesta y escríbele tú."
+            ],
+            "recorrido": "prioridades-ia"
           },
           {
             "titulo": "Canal «Meta · WhatsApp»",
@@ -70,7 +85,14 @@ const LISTA = [
               "gestor"
             ],
             "ruta": "/leads/cola",
-            "boton": "Ir a la Cola del día"
+            "boton": "Ir a la Cola del día",
+            "pasos": [
+              "Abre la Cola del día: sale la pestaña «Prioridades según la IA».",
+              "Empieza por la primera persona y pulsa «Atender».",
+              "Llámala o escríbele, y apunta el contacto: sale de la lista.",
+              "Sigue con las de prioridad alta, luego media y baja."
+            ],
+            "recorrido": "prioridades-ia"
           }
         ]
       },
@@ -87,7 +109,14 @@ const LISTA = [
               "gestor"
             ],
             "ruta": "/leads",
-            "boton": "Ir a tus prospectos"
+            "boton": "Ir a tus prospectos",
+            "pasos": [
+              "Abre la ficha del prospecto y pulsa «Zadarma», junto a su teléfono.",
+              "La primera vez, acepta el permiso del micrófono.",
+              "Habla desde el ordenador y cuelga al terminar.",
+              "Para otro número, pulsa «Teléfono», escríbelo y llama."
+            ],
+            "recorrido": "telefono"
           },
           {
             "titulo": "¿Llamas desde otra aplicación? Apúntala en la ficha",
@@ -98,7 +127,12 @@ const LISTA = [
               "gestor"
             ],
             "ruta": "/leads",
-            "boton": "Ir a tus prospectos"
+            "boton": "Ir a tus prospectos",
+            "pasos": [
+              "Al colgar, abre la ficha del prospecto.",
+              "Pulsa «Registrar interacción», elige llamada y guarda. Tienes media hora."
+            ],
+            "recorrido": "telefono"
           },
           {
             "titulo": "Aviso de llamada perdida",
@@ -109,7 +143,11 @@ const LISTA = [
               "admin",
               "gestor"
             ],
-            "ruta": null
+            "ruta": null,
+            "pasos": [
+              "Pulsa la campana y abre el aviso.",
+              "En la ficha, pulsa «Zadarma» para devolverle la llamada."
+            ]
           },
           {
             "titulo": "Cada llamada, con su comercial",
@@ -133,7 +171,17 @@ const LISTA = [
               "admin"
             ],
             "ruta": "/conexion/lectura-mensajes",
-            "boton": "Ir a Lectura de mensajes con IA"
+            "boton": "Ir a Lectura de mensajes con IA",
+            "pasos": [
+              "Entra en Conexión › Lectura de mensajes con IA y elige la empresa.",
+              "Pulsa «Crear la URL» y cópiala. Solo se ve una vez: no la compartas.",
+              "En Claude › Ajustes › Conectores, pulsa «Agregar conector personalizado» y pégala.",
+              "Vuelve al CRM y autoriza la conexión en Conexión › MCP.",
+              "Descarga las instrucciones.",
+              "En Claude Code › Tareas programadas, crea una tarea con esas instrucciones y el horario que te da la pantalla.",
+              "Al día siguiente, mira el paso 5 de la pantalla: dice cuántos chats ha leído."
+            ],
+            "recorrido": "lectura-mensajes"
           }
         ]
       },
@@ -149,7 +197,8 @@ const LISTA = [
               "gestor"
             ],
             "ruta": "/accounting/impagos",
-            "boton": "Ir a Impagos"
+            "boton": "Ir a Impagos",
+            "recorrido": "impagos"
           },
           {
             "titulo": "Botón «Suspender ahora» en la ficha",
@@ -160,7 +209,13 @@ const LISTA = [
               "admin"
             ],
             "ruta": "/accounting/impagos",
-            "boton": "Ir a Impagos"
+            "boton": "Ir a Impagos",
+            "pasos": [
+              "Abre la ficha del alumno y busca «Pagos y acceso al campus».",
+              "En la cuota vencida, pulsa «Suspender ahora» y confirma.",
+              "Cuando pague, recupera el acceso solo."
+            ],
+            "recorrido": "impagos"
           }
         ]
       },
@@ -225,7 +280,15 @@ const LISTA = [
               "admin"
             ],
             "ruta": "/accounting/facturas-colaboradores?vista=envio",
-            "boton": "Ir a Envío de enlaces"
+            "boton": "Ir a Envío de enlaces",
+            "pasos": [
+              "Entra en Facturas de colaboradores › «Envío de enlaces».",
+              "Revisa la lista de cada empresa.",
+              "Para cambiar el día, pulsa «Cambiar fecha», elígelo y dale a «Guardar fecha».",
+              "Si alguien no debe recibirlo, pulsa «Este mes no» en su fila.",
+              "Para mandarlo ya, pulsa «Enviar ahora» y confirma la lista."
+            ],
+            "recorrido": "envio-enlaces"
           },
           {
             "titulo": "El correo de «Facturación pausada» llega a todos",
@@ -249,7 +312,14 @@ const LISTA = [
               "superadmin"
             ],
             "ruta": "/novedades",
-            "boton": "Ir a Novedades"
+            "boton": "Ir a Novedades",
+            "pasos": [
+              "Entra en Novedades y elige la versión.",
+              "Pulsa «Mandar prueba» y revisa el correo que te llega.",
+              "Elige a quién va, el día y la hora, y pulsa «Programar».",
+              "Si cambias de idea, pulsa «Cancelar el envío»."
+            ],
+            "recorrido": "novedades"
           },
           {
             "titulo": "El profesorado se lee bien",
