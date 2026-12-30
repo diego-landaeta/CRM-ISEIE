@@ -264,7 +264,7 @@ export default function RedaccionEnMoodle(props: Props) {
     <section className="mt-6 border-t border-border pt-4 space-y-3" aria-labelledby={titulo} aria-busy={cargando}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id={titulo} className="flex flex-wrap items-center gap-2 font-bold text-sm">
+          <h3 id={titulo} className="flex flex-wrap items-center gap-2 font-semibold text-sm">
             Sus cursos en Moodle <EtiquetaEnPruebas />
           </h3>
           {supervision ? (

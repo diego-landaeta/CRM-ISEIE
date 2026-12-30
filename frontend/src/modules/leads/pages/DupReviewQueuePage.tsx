@@ -8,6 +8,13 @@ import { toast } from '@/shared/hooks/useToast';
 // El recorrido guiado de la pantalla (#619, tanda G).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import Chip from '@/shared/components/ui/Chip';
+import { Button } from '@/shared/components/ui/button';
 
 const MergeLeadDialog = lazy(() => import('../components/MergeLeadDialog'));
 
@@ -104,114 +111,109 @@ export default function DupReviewQueuePage() {
 
 
   return (
-    /* El margen de scroll de lo que señala el recorrido (#619, tanda G): que la
-       barra fija de arriba no tape el principio de lo señalado. */
-    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    /* De borde a borde, sin tarjetas (rediseño CRM#1441). Pantalla ya pone el margen
+       de scroll de lo que señala el recorrido (#619, tanda G); en el móvil, más. */
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Revisión de duplicados"
         subtitle="Prospectos que llegaron por webhook con datos duplicados. El webhook nunca se bloqueó (Make recibió 200 OK). Decide si conservas, fusionas con el original o descartas."
         actions={<VerRecorrido id="revision-duplicados" listo={!loading} />}
       />
 
-      <div data-recorrido="revision-estados" className="bg-card border border-border rounded-lg p-3 flex items-center gap-2 flex-wrap">
+      {/* Un chip por estado, con su cuenta; a la derecha, refrescar. */}
+      <div data-recorrido="revision-estados" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         {([
           { key: 'pending', label: 'Pendientes', tone: 'amber', count: counts.pending },
           { key: 'approved', label: 'Aprobados', tone: 'emerald', count: counts.approved },
           { key: 'merged', label: 'Fusionados', tone: 'blue', count: counts.merged },
           { key: 'rejected', label: 'Descartados', tone: 'red', count: counts.rejected },
         ] as const).map((f) => (
-          <button
+          <Chip
             key={f.key}
             onClick={() => setStatusFilter(f.key)}
-            className={`h-9 px-3 rounded-md text-sm font-semibold flex items-center gap-2 ${
-              statusFilter === f.key ? 'bg-primary text-primary-foreground' : 'bg-muted/50 hover:bg-muted text-foreground'
-            }`}
+            activo={statusFilter === f.key}
+            aria-pressed={statusFilter === f.key}
+            cuenta={f.count}
           >
             {f.label}
-            <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-              statusFilter === f.key ? 'bg-white/20' : 'bg-card border border-border'
-            }`}>{f.count}</span>
-          </button>
+          </Chip>
         ))}
-        <button onClick={load} className="ml-auto h-9 px-3 rounded-md border border-border bg-card text-sm hover:bg-muted flex items-center gap-1.5">
-          <ArrowsClockwise size={14} /> Refrescar
-        </button>
+        <Button variant="ghost" size="sm" onClick={load} className="ml-auto">
+          <ArrowsClockwise size={14} aria-hidden="true" /> Refrescar
+        </Button>
       </div>
 
       {loading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-24 bg-muted/40 rounded animate-pulse" />)}
+        <div aria-busy="true" aria-label="Cargando los duplicados">
+          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-24 animate-pulse border-b border-border/60 bg-muted/40" />)}
         </div>
       ) : items.length === 0 ? (
-        <div className="bg-card border border-border rounded-lg p-10 text-center text-muted-foreground">
+        <div className="px-4 py-10 text-center text-muted-foreground lg:px-6">
           <CheckCircle size={40} weight="duotone" className="mx-auto mb-2 text-success" />
           <p className="text-sm font-semibold">Sin {statusFilter === 'pending' ? 'pendientes' : 'registros'}</p>
-          <p className="text-xs mt-1">Los duplicados que entren por webhook aparecerán aquí.</p>
+          <p className="mt-1 text-xs">Los duplicados que entren por webhook aparecerán aquí.</p>
         </div>
       ) : (
-        <ul data-recorrido="revision-lista" className="space-y-3">
+        // Un caso por fila, de borde a borde: el nuevo a la izquierda y el
+        // original a la derecha (en el móvil, uno debajo de otro).
+        <ul data-recorrido="revision-lista" className="bg-card">
           {items.map((it) => (
-            <li key={it.id} className="bg-card border border-border rounded-lg p-4">
-              <div className="flex items-start gap-4">
+            <li key={it.id} className="border-b border-border/60 px-4 py-4 lg:px-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
                 {/* Lado nuevo */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 mb-2">
-                    <Warning size={16} weight="duotone" className="text-warning" />
+                <div className="min-w-0 flex-1">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <Warning size={16} weight="regular" aria-hidden="true" className="text-warning" />
                     <h3 className="text-sm font-semibold">Lead nuevo #{it.lead_id}</h3>
-                    {it.reincidente && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-destructive-soft text-destructive-soft-foreground font-semibold">REINCIDENTE</span>}
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{it.source}</span>
+                    {it.reincidente && <span className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-destructive-soft text-destructive-soft-foreground">Reincidente</span>}
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{it.source}</span>
                     {varios && campusDe(it.project_id) && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full border border-border text-muted-foreground">{campusDe(it.project_id)}</span>
+                      <span className="rounded border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">{campusDe(it.project_id)}</span>
                     )}
                   </div>
                   <p className="text-sm font-medium">{it.lead_nombre || '— sin nombre —'}</p>
                   <p className="text-xs text-muted-foreground">{it.lead_email || it.lead_telefono || '—'}</p>
-                  <p className="text-[11px] text-muted-foreground mt-1">
-                    Producto: <strong>{it.lead_producto || '—'}</strong> · Gestor: {it.lead_responsable_nombre || 'sin asignar'} · Estado: {it.lead_status || '—'}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Producto: <strong className="font-medium text-foreground">{it.lead_producto || '—'}</strong> · Gestor: {it.lead_responsable_nombre || 'sin asignar'} · Estado: {it.lead_status || '—'}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">Llegó: {fmtDate(it.created_at)}</p>
-                  <p className="text-[11px] mt-1">
-                    Match por: {it.match_by_email && <span className="font-semibold">email</span>}{it.match_by_email && it.match_by_phone ? ' + ' : ''}{it.match_by_phone && <span className="font-semibold">teléfono</span>}
+                  <p className="text-xs text-tenue">Llegó: {fmtDate(it.created_at)}</p>
+                  <p className="mt-1 text-xs">
+                    Coincide en: {it.match_by_email && <span className="font-semibold">correo</span>}{it.match_by_email && it.match_by_phone ? ' + ' : ''}{it.match_by_phone && <span className="font-semibold">teléfono</span>}
                   </p>
                 </div>
 
-                {/* Flecha */}
-                <div className="text-muted-foreground text-2xl pt-6">≈</div>
-
                 {/* Lado original */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2">
-                    <CheckCircle size={16} weight="duotone" className="text-success" />
+                <div className="min-w-0 flex-1 max-sm:border-t max-sm:border-border/60 max-sm:pt-3 sm:border-l sm:border-border/60 sm:pl-4">
+                  <div className="mb-2 flex items-center gap-2">
+                    <CheckCircle size={16} weight="regular" aria-hidden="true" className="text-success" />
                     <h3 className="text-sm font-semibold">Original #{it.original_lead_id || '?'}</h3>
                     <button onClick={() => navigate(`/leads/${it.original_lead_id}`)} title="Abrir original"
-                      className="p-0.5 rounded hover:bg-muted">
-                      <ArrowSquareOut size={12} />
+                      className="grid h-6 w-6 place-items-center rounded-[7px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                      <ArrowSquareOut size={13} />
                     </button>
                   </div>
                   <p className="text-sm font-medium">{it.original_nombre || '— sin nombre —'}</p>
                   <p className="text-xs text-muted-foreground">{it.original_email || '—'}</p>
-                  <p className="text-[11px] text-muted-foreground mt-1">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Gestor: {it.original_responsable_nombre || 'sin asignar'} · Estado: {it.original_status || '—'}
                   </p>
                 </div>
               </div>
 
               {statusFilter === 'pending' && (
-                <div data-recorrido="revision-decidir" className="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-border">
-                  <button onClick={() => approve(it)} disabled={busyId === it.id}
-                    className="h-9 px-3 rounded-md bg-success text-success-foreground text-sm font-semibold hover:bg-success/90 disabled:opacity-50 flex items-center gap-1.5">
-                    <CheckCircle size={14} weight="bold" /> Aprobar (queda activo)
-                  </button>
-                  <button onClick={() => setMergeFor(it)} disabled={busyId === it.id}
-                    className="h-9 px-3 rounded-md bg-info text-info-foreground text-sm font-semibold hover:bg-info/90 disabled:opacity-50 flex items-center gap-1.5">
-                    <GitMerge size={14} weight="bold" /> Fusionar al original
-                  </button>
-                  <button onClick={() => { setRejectFor(it); setRejectNotas(''); }} disabled={busyId === it.id}
-                    className="h-9 px-3 rounded-md border border-destructive/30 text-destructive text-sm font-semibold hover:bg-destructive-soft disabled:opacity-50 flex items-center gap-1.5">
-                    <X size={14} weight="bold" /> Descartar
-                  </button>
-                  <button onClick={() => navigate(`/leads/${it.lead_id}`)} className="ml-auto text-xs text-primary hover:underline">
-                    Ver ficha del nuevo →
+                <div data-recorrido="revision-decidir" className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                  <Button size="sm" onClick={() => approve(it)} disabled={busyId === it.id}>
+                    <CheckCircle size={14} aria-hidden="true" /> Aprobar (queda activo)
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setMergeFor(it)} disabled={busyId === it.id}>
+                    <GitMerge size={14} aria-hidden="true" /> Fusionar al original
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => { setRejectFor(it); setRejectNotas(''); }} disabled={busyId === it.id}
+                    className="text-destructive hover:bg-destructive-soft hover:text-destructive">
+                    <X size={14} aria-hidden="true" /> Descartar
+                  </Button>
+                  <button onClick={() => navigate(`/leads/${it.lead_id}`)} className="ml-auto text-xs font-medium text-primary hover:underline">
+                    Ver ficha del nuevo
                   </button>
                 </div>
               )}
@@ -234,29 +236,19 @@ export default function DupReviewQueuePage() {
         )}
       </Suspense>
 
-      {/* Dialog rechazar */}
-      {rejectFor && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setRejectFor(null)} />
-          <div className="relative bg-card rounded-lg border border-border w-full max-w-md p-5 space-y-3">
-            <h3 className="font-semibold">Descartar lead #{rejectFor.lead_id}</h3>
-            <p className="text-xs text-muted-foreground">El prospecto se marcará como eliminado (soft-delete). Si es un error puedes restaurarlo después desde Papelera.</p>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Motivo (opcional)</label>
-              <textarea value={rejectNotas} onChange={(e) => setRejectNotas(e.target.value)} rows={3}
-                placeholder="Ej: claramente es spam / prospecto duplicado de prueba / etc."
-                className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm resize-none" />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button onClick={() => setRejectFor(null)} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">Cancelar</button>
-              <button onClick={reject} disabled={busyId === rejectFor.id}
-                className="h-9 px-4 rounded-md bg-destructive text-destructive-foreground text-sm font-semibold hover:bg-destructive/90 disabled:opacity-50">
-                {busyId === rejectFor.id ? 'Descartando…' : 'Descartar'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      <Dialogo
+        open={!!rejectFor}
+        onClose={() => setRejectFor(null)}
+        bloqueado={!!rejectFor && busyId === rejectFor.id}
+        titulo={`Descartar prospecto #${rejectFor?.lead_id ?? ''}`}
+        ayuda="Va a la papelera. Desde ahí se puede recuperar."
+        accion={{ texto: rejectFor && busyId === rejectFor.id ? 'Descartando…' : 'Descartar', tono: 'peligro', disabled: !!rejectFor && busyId === rejectFor.id, onClick: reject }}
+      >
+        <Field label="Motivo" htmlFor="descartar-motivo">
+          <textarea id="descartar-motivo" value={rejectNotas} onChange={(e) => setRejectNotas(e.target.value)} rows={3}
+            placeholder="Opcional" className={cn(inputClass, 'h-auto resize-none py-2')} />
+        </Field>
+      </Dialogo>
+    </Pantalla>
   );
 }

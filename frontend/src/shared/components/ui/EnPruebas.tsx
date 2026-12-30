@@ -12,8 +12,8 @@ import { cn } from '@/shared/lib/utils';
 /** La etiqueta corta, para cabeceras con poco sitio. */
 export function EtiquetaEnPruebas({ className }: { className?: string }) {
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full border border-info/30 bg-info-soft px-2 py-0.5 text-tabla font-medium text-info-soft-foreground', className)}>
-      <Flask size={11} weight="bold" aria-hidden /> En pruebas
+    <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-px text-xs font-medium tracking-normal text-muted-foreground', className)}>
+      En pruebas
     </span>
   );
 }
