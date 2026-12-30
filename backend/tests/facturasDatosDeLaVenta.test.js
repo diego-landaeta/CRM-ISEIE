@@ -121,7 +121,7 @@ describe('la factura de una cuota usa los datos de la anterior de la misma venta
     const v = await venta();
     const a = await cobraYFactura(v, 100);
     await poner(a.id, { nif: NIF, direccion: 'Calle del Olmo 3' });
-    await q('UPDATE invoices SET anulada_at = NOW() WHERE id = $1', [a.id]);
+    await q('UPDATE invoices SET anulada_at = NOW(), motivo_anulacion = $2 WHERE id = $1', [a.id, 'Prueba']);
     const b = await cobraYFactura(v, 150);
     expect(sinDato(b.cliente_nif)).toBe(true);
     expect(sinDato(b.cliente_direccion)).toBe(true);
