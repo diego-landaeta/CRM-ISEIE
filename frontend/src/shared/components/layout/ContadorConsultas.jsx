@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import usePermission from '@/shared/hooks/usePermission';
 import client from '@/shared/api/client';
-import { cn } from '@/shared/lib/utils';
 
 /**
  * El aviso en «Consultas» del menú (gemela de CRM#1082; Diego, 24/11: «si alguien
@@ -53,8 +52,9 @@ export default function ContadorConsultas({ collapsed = false }) {
   const texto = n > 9 ? '9+' : String(n);
   return (
     <span aria-label={`${n} por contestar`} title={`${n} por contestar`}
-      className={cn('inline-grid min-w-[18px] h-[18px] place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground',
-        collapsed ? 'absolute right-1 top-1' : 'ml-auto')}>
+      className={collapsed
+        ? 'absolute right-1 top-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground'
+        : 'ml-auto text-xs font-semibold tabular-nums text-primary'}>
       {texto}
     </span>
   );

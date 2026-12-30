@@ -32,12 +32,16 @@ router.post('/app/fin-envio', conClaveDeApp, ctrl.finEnvio);
 router.get('/app/whatsapp/estado', conClaveDeApp, ctrl.estadoWhatsapp);
 router.post('/app/whatsapp/conectar', conClaveDeApp, ctrl.conectarWhatsapp);
 
+// El instalador lo baja el navegador: sin sesión, con la firma que da /descarga-enlace.
+router.get('/instalador', ctrl.instalador);
+
 // ── La pantalla (con sesión) ────────────────────────────────────────────────
 router.use(verifyToken);
 router.get('/mia', puede('whatsapp.usar'), ctrl.mia);
 router.post('/clave', puede('whatsapp.usar'), ctrl.generarClave);
 router.delete('/clave', puede('whatsapp.usar'), ctrl.anularClave);
 router.get('/descarga', puede('whatsapp.usar'), ctrl.descargar);
+router.get('/descarga-enlace', puede('whatsapp.usar'), ctrl.enlaceDescarga);
 router.get('/equipo', puede('whatsapp.supervisar'), ctrl.equipo);
 
 export default router;

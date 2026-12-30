@@ -41,7 +41,7 @@ describe('Editar prospecto (#106)', () => {
 
   it('las notas llevan la clase común (no una propia)', () => {
     editar();
-    expect(screen.getByLabelText('Notas').className).toMatch(/h-9 .*h-auto/);
+    expect(screen.getByLabelText('Notas').className).toMatch(/h-8 .*h-auto/);
   });
 
   it('si no se guarda, el aviso dice qué no se pudo hacer', async () => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Phone, PhoneIncoming, PhoneOutgoing, PhoneX } from '@phosphor-icons/react';
 import { getHistorial, type LlamadaDelHistorial } from '../api/zadarma.api';
 import type { PeticionDeLlamada } from '../lib/telefono';
+import { tonoElegido } from '@/shared/components/ui/Segmentado';
 
 /*
   El historial del teléfono (Diego, 23/12/2026): las llamadas ya terminadas, tal como las
@@ -48,29 +49,31 @@ export default function HistorialDeLlamadas({ cuenta, bloqueado, onLlamar }: Pro
   }, [projectId, issuerId, todas]);
 
   return (
-    <div className="space-y-2">
+    <div>
       {veMas && (
-        <div className="flex gap-1" role="group" aria-label="De quién">
+        <div className="px-4 pt-3"><div className="flex overflow-hidden rounded-md border border-border [&>*+*]:border-l [&>*+*]:border-border" role="group" aria-label="De quién">
           {[false, true].map((t) => (
             <button key={String(t)} type="button" aria-pressed={todas === t} onClick={() => setTodas(t)}
-              className={`h-7 flex-1 rounded-md border border-border text-xs font-medium ${todas === t ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted'}`}>
+              className={`h-7 flex-1 text-xs transition-colors ${tonoElegido(todas === t)}`}>
               {t ? 'De todos' : 'Mías'}
             </button>
           ))}
-        </div>
+        </div></div>
       )}
-      {fallo && <p role="alert" className="text-center text-xs text-destructive">No se ha podido cargar el historial.</p>}
-      {!fallo && !filas && <p className="py-6 text-center text-xs text-muted-foreground">Cargando…</p>}
-      {filas?.length === 0 && <p className="py-6 text-center text-xs text-muted-foreground">Todavía no hay llamadas.</p>}
+      {fallo && <p role="alert" className="px-4 py-6 text-center text-xs text-destructive">No se ha podido cargar el historial.</p>}
+      {!fallo && !filas && <p className="px-4 py-10 text-center text-sm text-muted-foreground">Cargando…</p>}
+      {filas?.length === 0 && <p className="px-4 py-10 text-center text-sm text-muted-foreground">Todavía no hay llamadas.</p>}
       {!!filas?.length && (
-        <ul className="max-h-[320px] divide-y divide-border overflow-y-auto">
+        <ul className="divide-y divide-border/60 py-1">
           {filas.map((l) => {
             const numero = enE164(l.numero);
             const nombre = l.lead_nombre || numero || l.numero;
             const Icono = !l.contestada ? PhoneX : l.direccion === 'entrante' ? PhoneIncoming : PhoneOutgoing;
             return (
-              <li key={l.id} className="flex items-center gap-2 py-2">
-                <Icono size={16} aria-hidden="true" className={`flex-shrink-0 ${l.contestada ? 'text-success' : 'text-destructive'}`} />
+              <li key={l.id} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/40">
+                <span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${l.contestada ? 'bg-success-soft text-success-soft-foreground' : 'bg-destructive-soft text-destructive-soft-foreground'}`} aria-hidden="true">
+                  <Icono size={14} weight="fill" />
+                </span>
                 <div className="min-w-0 flex-1 text-xs">
                   <p className="truncate text-sm font-medium" title={nombre}>{nombre}</p>
                   <p className="text-muted-foreground tabular-nums">
@@ -81,8 +84,8 @@ export default function HistorialDeLlamadas({ cuenta, bloqueado, onLlamar }: Pro
                 {numero && (
                   <button type="button" disabled={bloqueado} aria-label={`Volver a llamar a ${nombre}`} title="Volver a llamar"
                     onClick={() => onLlamar(l.lead_id ? { projectId, leadId: l.lead_id, nombre: l.lead_nombre } : { projectId, numero })}
-                    className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-border text-success hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">
-                    <Phone size={15} weight="fill" />
+                    className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">
+                    <Phone size={16} />
                   </button>
                 )}
               </li>
