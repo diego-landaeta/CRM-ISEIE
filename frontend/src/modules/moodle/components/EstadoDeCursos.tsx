@@ -22,7 +22,7 @@ export default function EstadoDeCursos({ valor, cursos, onChange }: {
   onChange: (estado: FiltroEstado) => void;
 }) {
   return (
-    <div role="tablist" aria-label="Estado de los cursos" className="flex gap-1 overflow-x-auto border-b border-border bg-card px-4 [scrollbar-width:none] lg:px-6 [&::-webkit-scrollbar]:hidden" data-testid="estado-cursos">
+    <div role="tablist" aria-label="Estado de los cursos" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border bg-card px-4 [scrollbar-width:none] lg:px-6 [&::-webkit-scrollbar]:hidden" data-testid="estado-cursos">
       {OPCIONES.map((o) => {
         const activa = o.clave === valor;
         return (

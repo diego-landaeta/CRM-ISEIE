@@ -1575,7 +1575,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
 
       <div className="bg-card">
         {/* Pestañas y filtros */}
-        <div className="flex gap-0.5 overflow-x-auto border-b border-border px-1.5 max-lg:sin-barra lg:px-3.5" data-recorrido="diplomas-pestanas">
+        <div className="flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border px-1.5 max-lg:sin-barra lg:px-3.5" data-recorrido="diplomas-pestanas">
           {PESTANAS.filter((p) => p.clave !== 'revertidos' || !sinRevertidos || pestana === 'revertidos').map((p) => (
             <Pestana key={p.clave} activa={pestana === p.clave} cuenta={contar(p.clave)} onClick={() => irA(p.clave)}>{p.rotulo}</Pestana>
           ))}

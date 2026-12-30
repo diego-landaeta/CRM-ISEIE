@@ -154,7 +154,7 @@ export default function CursosPendientesPage() {
       )}
 
       {/* El campus es lo primero: una pestaña por campus, con sus contadores, también los que están a 0. */}
-      <div data-recorrido="pendientes-campus" className="flex overflow-x-auto border-b border-border bg-card px-4 lg:px-6" role="tablist" aria-label="Campus">
+      <div data-recorrido="pendientes-campus" className="flex overflow-x-auto overflow-y-hidden border-b border-border bg-card px-4 lg:px-6" role="tablist" aria-label="Campus">
         <PestañaCampus
           activa={campus === 'todos'} onClick={() => setCampus('todos')}
           nombre="Todos los campus" abiertos={resumen?.total.abiertos ?? 0} retrasados={resumen?.total.retrasados ?? 0} esperando={resumen?.total.alumnas_esperando ?? 0}

@@ -147,7 +147,7 @@ export default function SalesAnalysisPage() {
       />
 
       {/* Las tres vistas, como pestañas subrayadas (pasada 2): ni azul lleno ni iconos. */}
-      <div data-recorrido="analisis-vistas" className="flex items-end gap-0.5 overflow-x-auto border-b border-border bg-card px-2 sm:px-4 lg:px-6">
+      <div data-recorrido="analisis-vistas" className="flex items-end gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border bg-card px-2 sm:px-4 lg:px-6">
         {TABS.map((t) => (
           <button
             key={t.k}
