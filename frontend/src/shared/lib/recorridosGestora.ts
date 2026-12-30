@@ -113,7 +113,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('ficha-datos'),
         titulo: 'Sus datos',
-        texto: 'Contacto, programa de interés y lo demás. «Llamar» y WhatsApp abren la conversación y la dejan apuntada en su historial.',
+        texto: 'Contacto, programa de interés y lo demás. «Llamar» y WhatsApp abren la conversación y la dejan apuntada en su historial. «Zadarma» llama desde el ordenador y queda a tu nombre; si llamas desde otra aplicación, apúntalo antes de media hora con «Registrar interacción».',
       },
       {
         donde: anclaje('ficha-proceso'),
