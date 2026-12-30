@@ -59,7 +59,7 @@ export function estadoDelCurso({ terminado, ultimoAcceso }, { ahora = new Date()
 }
 
 /** Los campus del alumno con Moodle conectado: el de su ficha y los de sus ventas. */
-async function campusDelAlumno(lead) {
+export async function campusDelAlumno(lead) {
   const { rows } = await query(
     `SELECT p.id, p.nombre
        FROM projects p

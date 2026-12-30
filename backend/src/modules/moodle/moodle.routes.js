@@ -4,6 +4,7 @@ import { puede } from '../../shared/middleware/permissions.js';
 import * as ctrl from './moodle.controller.js';
 import * as cursosProducto from './moodle.cursosProducto.controller.js';
 import * as contenido from './moodle.contenido.js';
+import * as suspension from './moodle.suspension.controller.js';
 
 const router = Router();
 
@@ -35,6 +36,15 @@ router.get('/contenido/campus', subirContenido, contenido.campus);
 router.get('/contenido/cursos', subirContenido, contenido.cursos);
 router.get('/contenido/cursos/:id', subirContenido, contenido.curso);
 router.post('/contenido/cursos/:id/secciones/:seccion', subirContenido, contenido.recibirArchivo, contenido.subir);
+
+// Suspender y reactivar a mano la cuenta de un alumno. Apagado hasta que se enciende por campus.
+const suspenderAlumnos = puede('moodle.suspender');
+const ajustarSuspension = puede('moodle.suspender_ajustes');
+router.get('/suspension/ajustes', ajustarSuspension, suspension.verAjustes);
+router.put('/suspension/ajustes/:projectId', ajustarSuspension, suspension.guardarAjuste);
+router.get('/suspension/alumnos/:leadId', suspenderAlumnos, suspension.ver);
+router.post('/suspension/alumnos/:leadId', suspenderAlumnos, suspension.suspender);
+router.post('/suspension/alumnos/:leadId/reactivar', suspenderAlumnos, suspension.reactivar);
 
 router.post('/campus/:id/conexion', conectarMoodle, ctrl.conectar);
 router.delete('/campus/:id/conexion', conectarMoodle, ctrl.desconectar);
