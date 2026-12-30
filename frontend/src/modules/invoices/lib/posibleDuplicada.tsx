@@ -41,7 +41,7 @@ export function fechaLegible(iso: string): string {
 }
 
 function importeLegible(n: number): string {
-  return `${Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  return `${Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' as unknown as boolean, minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 }
 
 /*

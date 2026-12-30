@@ -1,7 +1,8 @@
-import { Copy, Robot, X } from '@phosphor-icons/react';
+import { Copy, X } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { toast } from '@/shared/hooks/useToast';
 import { urlParaClaude } from '@/modules/connectors/api/connectors.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * La URL de una conexión de Claude, la única vez que se ve entera: para pegarla
@@ -16,22 +17,22 @@ export default function UrlParaClaude({ token, nombre, onCerrar }: { token: stri
   );
   return (
     <Portal>
-      <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/60" onClick={onCerrar}>
+      <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40" onClick={onCerrar}>
         <div role="dialog" aria-modal="true" aria-label="Tu URL para Claude" onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-lg rounded-md border border-border bg-card shadow-sm">
-          <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-            <h2 className="flex items-center gap-2 font-semibold"><Robot size={16} /> Tu URL para Claude · {nombre}</h2>
-            <button type="button" onClick={onCerrar} aria-label="Cerrar" className="p-1 rounded-md text-muted-foreground hover:bg-muted"><X size={16} /></button>
+          className="w-full max-w-lg rounded-md border border-border bg-card">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+            <h2 className="flex items-center gap-2 font-semibold">Tu URL para Claude · {nombre}</h2>
+            <Button type="button" onClick={onCerrar} aria-label="Cerrar" variant="ghost" size="icon" className="h-7 w-7"><X size={16} /></Button>
           </div>
-          <div className="p-5 space-y-3 text-sm">
+          <div className="p-4 space-y-3 text-sm">
             <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 p-2">
               <code className="min-w-0 flex-1 break-all text-xs">{url}</code>
-              <button type="button" onClick={copiar}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
+              <Button type="button" onClick={copiar}
+                className="shrink-0 hover:opacity-90">
                 <Copy size={14} /> Copiar
-              </button>
+              </Button>
             </div>
-            <ol className="list-decimal space-y-1 pl-5 text-xs text-muted-foreground">
+            <ol className="list-decimal space-y-1 pl-6 text-xs text-muted-foreground">
               <li>En Claude (escritorio o claude.ai): <strong className="text-foreground">Configuración → Conectores → Agregar conector personalizado</strong>.</li>
               <li>Ponle un nombre y pega esta URL.</li>
               <li>

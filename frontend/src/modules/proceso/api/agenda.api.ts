@@ -38,6 +38,12 @@ export type PasoEnCola = {
   /** El campus. Solo importa cuando se mira una empresa entera. */
   project_id: number;
   proyecto: string | null;
+  /** El orden de la IA, si Claude ya ha pasado por esta cola. */
+  ia_nivel?: 'alta' | 'media' | 'baja' | null;
+  ia_puesto?: number | null;
+  ia_motivo?: string | null;
+  ia_que_hacer?: string | null;
+  ia_fecha?: string | null;
 };
 
 /**
@@ -129,6 +135,14 @@ export async function traerCola(opciones: {
     total: Number(p.total ?? (r.data || []).length),
     totalPaginas: Number(p.totalPages ?? 1),
   };
+}
+
+/** Los que la IA ha puesto en orden. Si falla, la cola sigue sin el bloque. */
+export async function traerPrioridadesIA(opciones: {
+  projectId?: number | null; gestoraId?: number | null;
+}): Promise<PasoEnCola[]> {
+  const r = await client.get(`/proceso/cola/prioridades?${conAmbito(opciones)}`);
+  return r?.success ? r.data || [] : [];
 }
 
 export async function traerResumen(opciones: {

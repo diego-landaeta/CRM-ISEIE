@@ -50,7 +50,7 @@ describe('Módulos y tareas programadas (#1276)', () => {
     render(<TareasProgramadasPage />);
     await screen.findByText('Resumen del día y plan de mañana');
     expect(screen.getByText(/2 tareas · 1 apagadas/)).toBeTruthy();
-    expect(screen.getAllByText('fijado en el servidor').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Fijado en el servidor').length).toBeGreaterThan(0);
     expect(screen.getAllByText('del CRM').length).toBeGreaterThan(0);
     expect(screen.getByText(/Última vuelta .*, bien/)).toBeTruthy();
     // La apagada no enseña su último fallo como si siguiera fallando.

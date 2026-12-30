@@ -25,7 +25,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { tutoresApi, type AvisoAlTutor, type AmbitoDelAviso, type AvisoEnviado } from '../api/tutores.api';
 
 const euros = (n: number | string) =>
-  Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean }) + ' €';
 
 const MADRID = { timeZone: 'Europe/Madrid' } as const;
 

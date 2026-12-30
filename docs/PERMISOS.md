@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1117 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
+1121 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -588,6 +588,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | acordar | `POST /api/impagos/cuotas/:id/acuerdo` | (no existía) | (ruta nueva) | `impagos.acuerdo` |
 | quitarAcuerdo | `DELETE /api/impagos/cuotas/:id/acuerdo` | (no existía) | (ruta nueva) | `impagos.acuerdo` |
 | revisarOtraVez | `POST /api/impagos/cuotas/:id/revisar` | (no existía) | (ruta nueva) | `impagos.gestionar` |
+| suspenderAhora | `POST /api/impagos/cuotas/:id/suspender` | (no existía) | (ruta nueva) | `impagos.gestionar` |
 
 ## incidencias
 
@@ -1007,6 +1008,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | desactivarPaso | `DELETE /api/proceso/pasos/:id` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo · ambitoDelProceso (campus) | superadmin, admin, soporte | `proceso.configurar_pasos` |
 | cola | `GET /api/proceso/cola` | sesión | superadmin, admin, gestor, soporte, project_manager | `proceso.view` |
 | resumenCola | `GET /api/proceso/cola/resumen` | sesión | superadmin, admin, gestor, soporte, project_manager | `proceso.view` |
+| prioridadesIA | `GET /api/proceso/cola/prioridades` | (no existía) | (ruta nueva) | `proceso.view` |
 | seguimiento | `GET /api/proceso/seguimiento` | sesión | superadmin, admin, gestor, soporte, project_manager | `proceso.view` |
 | resumenSeguimiento | `GET /api/proceso/seguimiento/resumen` | sesión | superadmin, admin, gestor, soporte, project_manager | `proceso.view` |
 | wasapiSeguimiento | `GET /api/proceso/seguimiento/wasapi` | sesión | superadmin, admin, gestor, soporte, project_manager | `proceso.view` |
@@ -1492,10 +1494,12 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | finEnvio | `POST /api/whatsapp-app/app/fin-envio` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | estadoWhatsapp | `GET /api/whatsapp-app/app/whatsapp/estado` | (no existía) | (ruta nueva) | — |
 | conectarWhatsapp | `POST /api/whatsapp-app/app/whatsapp/conectar` | (no existía) | (ruta nueva) | — |
+| instalador | `GET /api/whatsapp-app/instalador` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | mia | `GET /api/whatsapp-app/mia` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | generarClave | `POST /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | anularClave | `DELETE /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | descargar | `GET /api/whatsapp-app/descarga` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| enlaceDescarga | `GET /api/whatsapp-app/descarga-enlace` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | equipo | `GET /api/whatsapp-app/equipo` | (no existía) | (ruta nueva) | `whatsapp.supervisar` |
 
 ## widget
@@ -1890,7 +1894,7 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver impagos y suspensiones | `impagos.view` | Las cuotas que vencen hoy, las que se suspenden mañana, los alumnos suspendidos por impago y los reactivados. Una gestora, los suyos. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 | Acordar otra fecha de pago | `impagos.acuerdo` | En la ficha, apuntar un acuerdo con el alumno con una fecha nueva para una cuota: aplaza el aviso y la suspensión y queda quién lo acordó. | Admin, Gestora, Soporte, Líder de equipo | `impagos.view` |
-| Volver a revisar una cuota | `impagos.gestionar` | Que una cuota que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta. | Admin, Soporte | `impagos.view` |
+| Suspender ahora o volver a revisar una cuota | `impagos.gestionar` | Suspender ya en Moodle por una cuota vencida, o que una que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta. | Admin, Soporte | `impagos.view` |
 | Encender la suspensión por impago | `impagos.ajustes` | Por campus: apagado, solo avisos o suspender en Moodle; los días de margen, el tope diario y el correo de facturación que ve el alumno. | solo superadmin | `impagos.view` |
 
 ### Links de pago

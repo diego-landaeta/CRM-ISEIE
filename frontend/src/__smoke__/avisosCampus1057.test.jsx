@@ -112,6 +112,15 @@ describe('#1057 · Avisos del campus', () => {
     expect(await screen.findByText('Nada sin leer')).toBeInTheDocument();
   });
 
+  it('si falla la carga lo dice, y no «Nada sin leer»; «Reintentar» vuelve a pedirlas', async () => {
+    api.avisosCampus.mockRejectedValueOnce(new Error('Sin conexión'));
+    enRuta(<AvisosCampusPage />);
+    expect(await screen.findByText('No se han podido cargar los avisos del campus')).toBeInTheDocument();
+    expect(screen.queryByText('Nada sin leer')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar/ }));
+    expect(await screen.findByText('Ana ha enviado la tarea 1')).toBeInTheDocument();
+  });
+
   it('administración ve las de sus campus, quién es la tutora y cuántas no tienen tutora', async () => {
     api.user = { role: 'admin' };
     api.avisosCampus.mockResolvedValue({ success: true, data: {
