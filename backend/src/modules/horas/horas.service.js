@@ -54,12 +54,15 @@ export async function tarifaDe(userId, projectId) {
   return elegida ? { tarifa: Number(elegida.tarifa_hora), moneda: elegida.moneda } : { tarifa: null, moneda: null };
 }
 
+/** Sin recorte de empresas (el alcance, no quién entra): ve todos los proyectos. */
+const sinRecorte = async (quien) => (await ambitoDe(quien)) === null;
+
 // ── Tareas propias ─────────────────────────────────────────────────────────
 const SIN_TAREA = () => new AppError('Esa tarea no existe.', 404, 'NOT_FOUND');
 
 async function exigirProyectoPropio(userId, role, projectId) {
   if (!projectId) return;
-  const suyos = await model.proyectosDe(userId, role === 'superadmin');
+  const suyos = await model.proyectosDe(userId, await sinRecorte({ userId, role }));
   if (!suyos.some((p) => p.id === projectId)) throw apartar('No tiene ese proyecto.', 'PROYECTO_AJENO');
 }
 
@@ -122,7 +125,7 @@ export async function estado(sesion, ahora = new Date()) {
   const a = await ajustesEfectivos(sesion.userId);
   return {
     nombre: sesion.nombre,
-    proyectos: await model.proyectosDe(sesion.userId, sesion.role === 'superadmin'),
+    proyectos: await model.proyectosDe(sesion.userId, await sinRecorte(sesion)),
     tareas: await model.tareasDe(sesion.userId),
     hoy: await segundosHoy(sesion.userId, ahora),
     aviso_version: VERSION_AVISO,
@@ -273,7 +276,7 @@ export async function verEquipo(user, { desde, hasta }) {
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 
-export const misProyectos = (quien) => model.proyectosDe(quien.userId, quien.role === 'superadmin');
+export const misProyectos = async (quien) => model.proyectosDe(quien.userId, await sinRecorte(quien));
 
 export async function verTramos(user, { desde, hasta, user_id: pedido }, verAjenos) {
   const userId = pedido || user.userId;
