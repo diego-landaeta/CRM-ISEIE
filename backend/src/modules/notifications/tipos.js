@@ -394,6 +394,10 @@ export const TIPOS = {
     clase: ACCION, etiqueta: 'Cobro automático cancelado en Stripe', agrupa: false,
     descripcion: 'Stripe ya no cobrará solas unas cuotas de una venta: siguen pendientes y hay que mandar un link',
   },
+  llamada_perdida: {
+    clase: ACCION, etiqueta: 'Llamada perdida', agrupa: false,
+    descripcion: 'Un prospecto tuyo ha llamado por teléfono y nadie lo ha cogido',
+  },
   link_pago_sin_pagar: {
     clase: ACCION, etiqueta: 'Link de pago sin pagar con la venta pendiente', agrupa: false,
     descripcion: 'Un link tuyo caducó o se anuló sin pagarse y su venta sigue pendiente',

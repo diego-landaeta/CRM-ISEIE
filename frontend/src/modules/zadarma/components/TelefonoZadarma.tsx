@@ -4,6 +4,7 @@ import {
 } from '@phosphor-icons/react';
 import { getEstado, pedirTelefono, marcar, getLinea, seguirLinea, type CampusZadarma } from '../api/zadarma.api';
 import HistorialDeLlamadas from './HistorialDeLlamadas';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { EVENTO_TELEFONO, type PeticionDeLlamada } from '../lib/telefono';
 
 /*
@@ -268,6 +269,7 @@ export default function TelefonoZadarma() {
           <h2 className="text-sm font-semibold inline-flex items-center gap-1.5"><Phone size={15} weight="fill" aria-hidden="true" /> Teléfono</h2>
           <p role="status" className="text-xs text-muted-foreground tabular-nums">{!actual && lista.length === 0 && !error ? 'Cargando…' : error && fase === 'conectando' ? 'Sin conectar' : estado}</p>
         </div>
+        {!enLlamada && <span className="ml-auto"><VerRecorrido id="telefono" compacto /></span>}
         <button type="button" onClick={cerrar} disabled={enLlamada} aria-label="Cerrar el teléfono"
           title={enLlamada ? 'Cuelga antes de cerrar' : 'Cerrar'} className="p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-40">
           <X size={16} />
