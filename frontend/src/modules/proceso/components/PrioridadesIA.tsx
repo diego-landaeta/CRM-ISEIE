@@ -3,22 +3,22 @@
 
   El Claude de cada empresa lee la cola por la mañana y pone en orden a los
   prospectos de cada gestora. Es una de las dos pestañas de la pantalla: aquí,
-  el orden; en «Toda la cola», la de siempre con sus filtros. Una lista a la vez
-  (Diego, 29/12: «agrupa mucho en pantalla»): juntas repetían a las mismas
-  personas.
+  el orden; en «Toda la cola», la de siempre con sus filtros. Una lista a la vez:
+  juntas repetían a las mismas personas.
 
-  La primera va destacada, con lo que hay que hacer y su botón. Las demás, en una
-  línea: su motivo entero sale al abrirlas (PanelDeCola). Las de prioridad baja
-  empiezan plegadas.
+  La primera manda en la pantalla, con lo que hay que hacer y el único botón azul.
+  Las demás, con la misma fila que «Toda la cola»: su motivo entero sale al
+  abrirlas (PanelDeCola). Las de prioridad baja empiezan plegadas.
 
   Al atender a alguien sale de aquí igual que sale de la cola: apuntando el
   contacto. No hay botón de «hecho».
 */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CaretDown, CaretRight, Sparkle } from '@phosphor-icons/react';
+import { ArrowRight, CaretDown } from '@phosphor-icons/react';
+import { Button } from '@/shared/components/ui/button';
 import type { PasoEnCola } from '../api/agenda.api';
-import { cn } from '@/shared/lib/utils';
+import FilaDeCola from './FilaDeCola';
 
 type Nivel = 'alta' | 'media' | 'baja';
 const NIVELES: { clave: Nivel; titulo: string; punto: string }[] = [
@@ -43,8 +43,7 @@ const deQuien = (f: PasoEnCola, conCampus: boolean, conGestora: boolean) =>
 /** Sin orden de la IA. Una línea, y solo para quien supervisa. */
 export function SinPrioridades({ puedeConectar }: { puedeConectar: boolean }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-secundario text-muted-foreground">
-      <Sparkle size={16} weight="duotone" className="shrink-0 text-primary" aria-hidden="true" />
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-card px-4 py-2 text-xs text-muted-foreground lg:px-6">
       Claude todavía no ha ordenado esta cola.
       {puedeConectar && <Link to="/conexion/lectura-mensajes" className="font-medium text-primary hover:underline">Conectar Claude</Link>}
     </p>
@@ -68,24 +67,18 @@ export default function PrioridadesIA({ filas, conCampus, conGestora, onAbrir }:
   const resto = filas.map((f, i) => ({ f, i })).slice(1);
 
   return (
-    <section aria-label="Prioridades según la IA" className="space-y-6">
-      <div data-recorrido="cola-ia-primera" className="rounded-xl border border-primary/25 bg-primary/5 p-4 sm:p-6">
-        <p className="text-secundario font-medium text-primary">Empieza por aquí</p>
-        <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <h2 className="text-xl font-semibold leading-tight">{primera.lead_nombre || 'Sin nombre'}</h2>
-            {quien && <p className="mt-0.5 text-secundario text-muted-foreground">{quien}</p>}
-            <p className="mt-3 text-normal">{primera.ia_motivo}</p>
-            {primera.ia_que_hacer && <p className="mt-1 text-normal font-medium">{primera.ia_que_hacer}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={() => onAbrir(0)}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-5 text-normal font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2"
-          >
-            Atender <ArrowRight size={16} weight="bold" aria-hidden="true" />
-          </button>
+    <section aria-label="Prioridades según la IA">
+      <div data-recorrido="cola-ia-primera" className="flex flex-col gap-4 border-b border-border bg-card px-4 py-6 sm:flex-row sm:items-end sm:justify-between lg:px-6">
+        <div className="min-w-0 max-w-2xl">
+          <p className="text-xs text-muted-foreground">Empieza por aquí</p>
+          <h2 className="mt-1 text-xl font-semibold leading-tight [overflow-wrap:anywhere]">{primera.lead_nombre || 'Sin nombre'}</h2>
+          {quien && <p className="mt-0.5 text-xs text-muted-foreground">{quien}</p>}
+          {primera.ia_que_hacer && <p className="mt-3 text-sm font-medium">{primera.ia_que_hacer}</p>}
+          <p className={`text-sm ${primera.ia_que_hacer ? 'mt-1 text-muted-foreground' : 'mt-3'}`}>{primera.ia_motivo}</p>
         </div>
+        <Button size="lg" onClick={() => onAbrir(0)} className="shrink-0">
+          Atender <ArrowRight size={16} aria-hidden="true" />
+        </Button>
       </div>
 
       {NIVELES.map(({ clave, titulo, punto }) => {
@@ -95,36 +88,25 @@ export default function PrioridadesIA({ filas, conCampus, conGestora, onAbrir }:
         const abierto = !plegable || verBajas;
         const cabecera = (
           <>
-            <span className={cn('h-2 w-2 rounded-full', punto)} aria-hidden="true" />
-            <span className="text-normal font-semibold">{titulo}</span>
-            <span className="text-secundario tabular-nums text-muted-foreground">{suyas.length}</span>
+            <span className={`h-2 w-2 rounded-full ${punto}`} aria-hidden="true" />
+            <span className="text-sm font-semibold">{titulo}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">{suyas.length}</span>
           </>
         );
         return (
-          <div key={clave} data-recorrido="cola-ia-niveles">
+          <div key={clave} data-recorrido="cola-ia-niveles" className="border-b border-border bg-card">
             {plegable ? (
-              <button type="button" onClick={() => setVerBajas(!verBajas)} aria-expanded={abierto} className="flex min-h-11 items-center gap-2 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/40">
+              <button type="button" onClick={() => setVerBajas(!verBajas)} aria-expanded={abierto}
+                className="flex min-h-11 w-full items-center gap-2 px-4 text-left hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6">
                 {cabecera}
-                <CaretDown size={14} className={cn('text-muted-foreground transition-transform', abierto && 'rotate-180')} aria-hidden="true" />
+                <CaretDown size={16} className={`text-muted-foreground transition-transform ${abierto ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
-            ) : <h3 className="flex items-center gap-2 pb-2">{cabecera}</h3>}
+            ) : <h3 className="flex items-center gap-2 px-4 pb-1.5 pt-4 lg:px-6">{cabecera}</h3>}
             {abierto && (
-              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+              <ul className="divide-y divide-border">
                 {suyas.map(({ f, i }) => (
                   <li key={f.lead_id}>
-                    <button
-                      type="button"
-                      onClick={() => onAbrir(i)}
-                      className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary/40"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{f.lead_nombre || 'Sin nombre'}</span>
-                        <span className="block truncate text-secundario text-muted-foreground">{f.ia_motivo}</span>
-                        {deQuien(f, conCampus, conGestora) && <span className="mt-0.5 block text-xs text-muted-foreground sm:hidden">{deQuien(f, conCampus, conGestora)}</span>}
-                      </span>
-                      <span className="hidden shrink-0 text-secundario text-muted-foreground sm:block">{deQuien(f, conCampus, conGestora)}</span>
-                      <CaretRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                    </button>
+                    <FilaDeCola nombre={f.lead_nombre} detalle={f.ia_motivo} gestora={conGestora ? f.gestora : null} campus={conCampus ? f.proyecto : null} onAbrir={() => onAbrir(i)} />
                   </li>
                 ))}
               </ul>
@@ -133,7 +115,7 @@ export default function PrioridadesIA({ filas, conCampus, conGestora, onAbrir }:
         );
       })}
 
-      <p className="text-xs text-muted-foreground">Orden {deCuando(ultima)}, propuesto por la IA. Tú decides a quién llamas primero.</p>
+      <p className="px-4 py-3 text-xs text-muted-foreground lg:px-6">Orden {deCuando(ultima)}, propuesto por la IA. Tú decides a quién llamas primero.</p>
     </section>
   );
 }

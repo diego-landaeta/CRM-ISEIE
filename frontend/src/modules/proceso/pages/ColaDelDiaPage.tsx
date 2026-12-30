@@ -19,6 +19,7 @@ import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 // El recorrido guiado de la pantalla (#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import Pestanas from '@/shared/components/ui/Pestanas';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
@@ -347,43 +348,35 @@ export default function ColaDelDiaPage() {
         />
       )}
 
-      {prioridades && !hayOrdenIA && esAdmin && (
-        <div className="border-b border-border px-4 py-3 lg:px-6"><SinPrioridades puedeConectar={can('whatsapp.evaluar_ia')} /></div>
-      )}
+      {prioridades && !hayOrdenIA && esAdmin && <SinPrioridades puedeConectar={can('whatsapp.evaluar_ia')} />}
 
       {hayOrdenIA && (
-        <div data-recorrido="cola-ia-pestanas" role="tablist" aria-label="Qué lista ver" className="flex gap-6 border-b border-border px-4 lg:px-6">
-          {([['ia', 'Prioridades según la IA', prioridades!.length], ['todo', 'Toda la cola', null]] as const).map(([clave, texto, cuantos]) => (
-            <button
-              key={clave}
-              type="button"
-              role="tab"
-              aria-selected={vista === clave}
-              onClick={() => { setEnFoco(null); setVistaElegida(clave); }}
-              className={
-                '-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 text-normal transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 '
-                + (vista === clave ? 'border-primary font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')
-              }
-            >
-              {texto}
-              {cuantos != null && <span className="text-secundario font-normal tabular-nums text-muted-foreground">{cuantos}</span>}
-            </button>
-          ))}
+        <div data-recorrido="cola-ia-pestanas">
+          <Pestanas
+            etiqueta="Qué lista ver"
+            activa={vista}
+            onCambiar={(v) => { setEnFoco(null); setVistaElegida(v); }}
+            pestanas={[
+              { clave: 'ia', texto: 'Prioridades según la IA', cuenta: prioridades!.length },
+              { clave: 'todo', texto: 'Toda la cola' },
+            ]}
+            className="bg-card px-1.5 lg:px-3.5"
+          />
         </div>
       )}
 
       {vista === 'ia' ? (
-        <div className="p-4 lg:p-6">
-          <PrioridadesIA
-            filas={prioridades || []}
-            conCampus={false}
-            conGestora={esAdmin && !gestoraId}
-            onAbrir={(i) => { setFocoIA(true); setEnFoco(i); }}
-          />
-        </div>
+        <PrioridadesIA
+          filas={prioridades || []}
+          conCampus={false}
+          conGestora={esAdmin && !gestoraId}
+          onAbrir={(i) => { setFocoIA(true); setEnFoco(i); }}
+        />
       ) : prioridades === null ? (
         // Hasta saber si hay orden de la IA no se pinta la cola: saltaría de una a otra.
-        <div className="h-40 animate-pulse rounded-lg bg-muted" />
+        <div className="space-y-2 px-4 py-4 lg:px-6">
+          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-12 rounded-md bg-muted animate-pulse" />)}
+        </div>
       ) : (
         <>
       {/* CÓMO VA EL DÍA (Diego, 15/09): la barra dice el reparto y los contadores, la
