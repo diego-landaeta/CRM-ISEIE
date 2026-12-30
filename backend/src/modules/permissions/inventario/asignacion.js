@@ -60,6 +60,8 @@ export const PUBLICAS_CON_CLAVE = {
     'POST /app/entrar': 'whatsapp.usar', 'POST /app/salir': 'whatsapp.usar',
     'GET /app/yo': 'whatsapp.usar', 'POST /app/latido': 'whatsapp.usar', 'POST /app/lote': 'whatsapp.usar',
     'PUT /app/adjunto': 'whatsapp.usar', 'POST /app/sin-archivo': 'whatsapp.usar', 'POST /app/fin-envio': 'whatsapp.usar',
+    // El instalador: con la firma de 15 minutos que da «descarga-enlace» (whatsapp.usar).
+    'GET /instalador': 'whatsapp.usar',
   },
 };
 
