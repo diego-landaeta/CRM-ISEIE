@@ -20,6 +20,7 @@ import {
   type Novedades, type Envio,
 } from '../api/novedades.api';
 import { PARA_OPCIONES } from '../para';
+import EnviarNota from '../components/EnviarNota';
 
 /**
  * Novedades: todo lo que trae cada versión (Diego, 28/09: «que tenga su
@@ -34,8 +35,7 @@ import { PARA_OPCIONES } from '../para';
  * ofrecemos una puerta cerrada).
  *
  * Quien dirige el CRM (superadmin/soporte) puede además mandárselo a sí mismo
- * de prueba o al equipo; en producción, el envío al equipo sale solo al
- * arrancar la versión nueva, una vez.
+ * de prueba y al equipo, en el momento o a una hora (`EnviarNota`). Una vez por versión.
  */
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -57,7 +57,7 @@ export default function NovedadesPage() {
   const [version, setVersion] = useState<string | null>(null);
   const [envios, setEnvios] = useState<Envio[]>([]);
   const [correo, setCorreo] = useState('');
-  const [yendo, setYendo] = useState<null | 'pdf' | 'prueba' | 'equipo'>(null);
+  const [yendo, setYendo] = useState<null | 'pdf' | 'prueba'>(null);
   // «Para…»: el PDF y la prueba, como los recibiría ese rol. Solo quien dirige o administra elige.
   const [para, setPara] = useState('');
   const eligePara = roles.some((r) => ['superadmin', 'soporte', 'admin'].includes(r));
@@ -107,15 +107,14 @@ export default function NovedadesPage() {
     } finally { setYendo(null); }
   }
 
-  async function mandar(alcance: 'prueba' | 'equipo') {
+  async function mandarPrueba() {
     if (!v) return;
-    if (alcance === 'equipo' && !window.confirm(`Se manda la versión ${v.version} a TODO el equipo: aviso en la campana y correo con el PDF. Solo se puede hacer una vez. ¿Seguro?`)) return;
-    setYendo(alcance);
+    setYendo('prueba');
     try {
-      const r = await enviarNovedades(v.version, { alcance, correo: alcance === 'prueba' ? correo.trim() || null : null, para: alcance === 'prueba' ? para || null : null });
+      const r = await enviarNovedades(v.version, { alcance: 'prueba', correo: correo.trim() || null, para: para || null });
       toast({
-        title: alcance === 'prueba' ? `Prueba: correo ${r?.correo || '¿?'}` : `Mandado a ${r?.personas} personas`,
-        description: alcance === 'prueba' ? `A ${r?.a}, como la recibe: ${r?.para || 'tu rol'}. También tienes el aviso en la campana.` : `${r?.correos} correos enviados, cada uno con lo de su rol.`,
+        title: `Prueba: correo ${r?.correo || '¿?'}`,
+        description: `A ${r?.a}, como la recibe: ${r?.para || 'tu rol'}. También tienes el aviso en la campana.`,
       });
       setEnvios(await traerEnvios(v.version));
     } catch (e) {
@@ -183,21 +182,18 @@ export default function NovedadesPage() {
                 <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} aria-label="Correo para la prueba"
                   className="mt-1 h-9 w-72 max-w-full rounded-md border border-border bg-background px-3 text-sm" />
               </label>
-              <button type="button" onClick={() => mandar('prueba')} disabled={!!yendo || !correo.trim()}
+              <button type="button" onClick={mandarPrueba} disabled={!!yendo || !correo.trim()}
                 className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">
                 <PaperPlaneTilt size={15} /> {yendo === 'prueba' ? 'Mandando…' : 'Mandar prueba'}
               </button>
             </div>
-            <div className="text-right">
+            <div>
               {alEquipo ? (
                 <p className="text-sm text-muted-foreground">
                   Mandada al equipo el {cuando(alEquipo.created_at)}: {alEquipo.personas} personas, {alEquipo.correos} correos.
                 </p>
               ) : (
-                <button type="button" onClick={() => mandar('equipo')} disabled={!!yendo}
-                  className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-                  <PaperPlaneTilt size={15} weight="bold" /> {yendo === 'equipo' ? 'Mandando…' : 'Enviar a todo el equipo'}
-                </button>
+                <EnviarNota version={v.version} alMandar={() => { void traerEnvios(v.version).then(setEnvios); }} />
               )}
               <p className="mt-1 text-xs text-muted-foreground">Cada persona recibe solo lo de su rol, con las capturas. Una vez por versión.</p>
             </div>

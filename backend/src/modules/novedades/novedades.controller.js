@@ -31,7 +31,32 @@ const enviarSchema = z.object({
   alcance: z.enum(['prueba', 'equipo']),
   correo: z.string().email().max(255).optional().nullable(),
   para: z.enum(Object.keys(PARA)).optional().nullable(),
+  aQuien: z.enum(['gestion', 'equipo']).optional(),
 });
+
+const programarSchema = z.object({
+  cuando: z.string().max(16).nullable(),
+  aQuien: z.enum(['gestion', 'equipo']).optional(),
+});
+
+// GET /api/novedades/:version/programada — la hora puesta y a quién le llegaría.
+export async function programada(req, res, next) {
+  try {
+    const aQuien = req.query.aQuien === 'equipo' ? 'equipo' : 'gestion';
+    const [p, personas] = await Promise.all([
+      service.programada(req.params.version), service.destinatarios(req.params.version, aQuien)]);
+    res.json({ success: true, data: { programada: p, personas } });
+  } catch (e) { next(e); }
+}
+
+// PUT /api/novedades/:version/programada — pone la hora, o la quita con `cuando: null`.
+export async function programar(req, res, next) {
+  try {
+    const parsed = programarSchema.safeParse(req.body || {});
+    if (!parsed.success) throw new AppError('Datos no válidos', 400, 'VALIDATION_ERROR');
+    res.json({ success: true, data: await service.programar(req.params.version, { ...parsed.data, userId: req.user.userId }) });
+  } catch (e) { next(e); }
+}
 
 // POST /api/novedades/:version/enviar — «mándamelo a mí» o «al equipo».
 export async function enviar(req, res, next) {
