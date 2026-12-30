@@ -130,7 +130,7 @@ export default function FacturasColaboradoresPage() {
   };
 
   const cabecera = <PageHeader title="Facturas de colaboradores" subtitle="Colaboradores y vendedoras suben su factura del mes por un enlace personal, una por empresa y mes"
-    actions={<VerRecorrido id="facturas-colaboradores" />} />;
+    actions={vista === 'envio' ? <VerRecorrido id="envio-enlaces" /> : <VerRecorrido id="facturas-colaboradores" />} />;
   if (!veElMes && !gestiona) {
     return (
       <div className="p-4 sm:p-6 space-y-4">
