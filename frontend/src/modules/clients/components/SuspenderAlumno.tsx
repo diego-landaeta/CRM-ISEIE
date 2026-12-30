@@ -3,6 +3,8 @@ import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import { Button } from '@/shared/components/ui/button';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
+import { cn } from '@/shared/lib/utils';
+import { inputClass } from '@/shared/lib/ui';
 import { formatDate } from '@/shared/lib/format';
 import { suspenderAlumnoApi, type CampusDelAlumno } from '../api/suspenderAlumno.api';
 
@@ -93,7 +95,7 @@ export default function SuspenderAlumno({ leadId, onCambio, onSuspendida }: {
               <label className="block text-xs text-muted-foreground">
                 Motivo (queda en su ficha)
                 <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300}
-                  className="mt-1 h-9 w-full rounded-md border border-border bg-card px-2 text-sm text-foreground" />
+                  className={cn(inputClass, 'mt-1 text-foreground')} />
               </label>
             )}
             {!reactivando && <p className="text-xs">Si es por una cuota sin pagar, hazlo desde la cuota: así se reactiva sola cuando pague.</p>}
