@@ -40,6 +40,8 @@ import facturasColaboradorModule from './modules/facturas-colaborador/index.js';
 // Registro automático de cobros: PayPal y extractos del banco (#766). Cada parte, con su interruptor.
 import cobrosExternosModule from './modules/cobros-externos/index.js';
 import monitaskModule from './modules/monitask/index.js';
+import horasModule from './modules/horas/index.js';
+import { cuerpoDeCaptura } from './modules/horas/horas.routes.js';
 import { startFacturasColaboradorScheduler } from './jobs/facturasColaboradorJob.js';
 import { startFacturasColaboradorAvisosScheduler } from './jobs/facturasColaboradorAvisosJob.js';
 import widgetModule from './modules/widget/index.js';
@@ -250,6 +252,9 @@ app.use('/api/paypal-webhook', express.raw({ type: 'application/json', limit: '1
 // 19 MB: por debajo de los 20 MB de Nginx, para que lo que no quepa lo diga la app.
 app.use('/api/whatsapp-app/app/adjunto', express.raw({ type: () => true, limit: '19mb' }));
 
+// Las capturas del contador de horas (#1329), en bruto.
+app.use('/api/horas/contador/captura', ...cuerpoDeCaptura);
+
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(cookieParser());
@@ -414,6 +419,8 @@ const MODULES = [
   cobrosExternosModule,
   // Monitask (#236): cada ruta contesta 404 con MONITASK_ACTIVO apagado.
   monitaskModule,
+  // Control de horas propio (#1329): cada ruta contesta 404 con HORAS_ACTIVO apagado.
+  horasModule,
   widgetModule,
   expensesModule,
   accountsPayableModule,
