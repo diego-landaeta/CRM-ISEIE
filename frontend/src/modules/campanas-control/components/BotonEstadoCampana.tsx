@@ -49,7 +49,7 @@ export default function BotonEstadoCampana({ projectId, plataforma, campana, onC
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setAbierto(true)} aria-label={`${pausar ? 'Pausar' : 'Activar'} la campaña ${campana.nombre}`}>
+      <Button type="button" variant="outline" size="sm" className="h-5 gap-1 px-1.5 text-xs [&_svg]:size-3" onClick={() => setAbierto(true)} aria-label={`${pausar ? 'Pausar' : 'Activar'} la campaña ${campana.nombre}`}>
         {pausar ? <Pause aria-hidden /> : <Play aria-hidden />} {pausar ? 'Pausar' : 'Activar'}
       </Button>
       <ConfirmDialog
