@@ -1839,7 +1839,7 @@ lo que pide para tener sentido (editar pide ver).
 | Auditoría de facturación | `facturas.auditoria` | Ver el aviso de facturación pausada, auditar y reanudarla con «Marcar como solucionado». | Admin | `facturas.view` |
 | Elegir el envío de la factura | `facturas.envio_auto` | «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» al registrar una venta o crear un link, y cambiarlo en la venta. | Admin | `facturas.view` |
 | Ver la facturación automática | `facturas.automatica` | Los formularios de datos fiscales (enviados, contestados y vencidos), las facturas que salieron solas y las que esperan revisión. Una gestora, las de sus alumnos. | Admin, Gestora, Líder de equipo | `facturas.view` |
-| Configurar la facturación automática | `facturas.automatica_configurar` | Encender/apagar por campus, días de plazo, envío del PDF, revisión de administración y la auditoría (antes solo por el .env, #835). | Admin | `facturas.view` |
+| Configurar la facturación automática | `facturas.automatica_configurar` | Encender/apagar por campus, días de plazo, envío del PDF, revisión de administración y la auditoría (antes solo por el .env, #835). | solo superadmin | `facturas.view` |
 | Cambiar fechas | `facturas.editar_fechas` | Cambiar la fecha de emisión y de pago, sin tocar importes. | Admin, Gestora, Líder de equipo | `facturas.view` |
 | Editar facturas | `facturas.edit` | Cambiar cualquier dato de una factura. | Admin, Soporte, Gestora, Líder de equipo | `facturas.view` |
 | Configurar la facturación | `facturas.configurar` | Empresas emisoras, regímenes, plantillas, series y ajustes. | Admin, Soporte | `facturas.view` |
