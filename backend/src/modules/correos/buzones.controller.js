@@ -159,7 +159,7 @@ export async function crear(req, res, next) {
     try {
       b = await model.crear({
         nombre: d.nombre, direccion: d.direccion, projectId: d.project_id, empresaId: d.empresa_id,
-        cifrado, copiaEnEnviados: d.copiaEnEnviados, userId: req.user?.userId,
+        cifrado, copiaEnEnviados: d.copiaEnEnviados, mandaPorSiMismo: Boolean(d.smtpHost), userId: req.user?.userId,
       });
     } catch (err) { throw siRepetido(err); }
     logger.info({ buzon: b.id, por: req.user?.userId }, 'Buzón de correo conectado');
@@ -180,6 +180,7 @@ export async function cambiar(req, res, next) {
     // La conexión solo se toca si viene algo de ella. Lo que no viene se queda
     // como estaba: para eso se descifra la guardada, aquí y en ningún otro sitio.
     let cifrado = null;
+    let mandaPorSiMismo;
     const cambiaDireccion = Boolean(d.direccion && d.direccion !== actual.direccion);
     const tocaConexion = Boolean(
       d.clave || d.host || d.usuario || d.puerto || cambiaDireccion
@@ -211,12 +212,13 @@ export async function cambiar(req, res, next) {
         smtpUsuario: d.smtpUsuario || antes.smtpUsuario || undefined,
         smtpClave: d.smtpClave || antes.smtpClave || undefined,
       });
+      mandaPorSiMismo = Boolean(smtpHost);
     }
     let b;
     try {
       b = await model.cambiar(actual.id, {
         nombre: d.nombre, direccion: d.direccion, projectId: d.project_id, empresaId: d.empresa_id,
-        cifrado, copiaEnEnviados: d.copiaEnEnviados, userId: req.user?.userId,
+        cifrado, copiaEnEnviados: d.copiaEnEnviados, mandaPorSiMismo, userId: req.user?.userId,
       });
     } catch (err) { throw siRepetido(err); }
     res.json({ success: true, data: b, ofrecerCorreoEmpresa: await ofertaDeCorreo(req, b) });

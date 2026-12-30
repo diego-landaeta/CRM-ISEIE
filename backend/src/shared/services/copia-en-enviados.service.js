@@ -1,6 +1,8 @@
 import { ImapFlow } from 'imapflow';
+import net from 'net';
 import { logger } from '../utils/logger.js';
-
+import { destinoSeguro } from './correo-destino.js';
+import { opcionesImap } from './correo-entrante.service.js';
 /**
  * Copia en «Enviados» por buzón (CRM-ISEIE#1056, gemela de CRM#1274).
  *
@@ -66,15 +68,24 @@ async function carpetaDeEnviados(cliente) {
 export async function guardarEnEnviadosDelBuzon(buzon, { de, deNombre, para, asunto, html, fecha, messageId } = {}) {
   if (!buzon?.host || !buzon?.usuario || !buzon?.clave) return false;
 
+  // Puerto e IP, antes de conectar (ver `correo-destino.js`): la copia es un
+  // IMAP más, y debe pasar la misma comprobación que ya hace la lectura.
+  const destino = await destinoSeguro(buzon);
+  if (!destino.ok) {
+    logger.warn({ host: buzon.host, motivo: destino.motivo }, 'Copia en Enviados: destino no permitido');
+    return false;
+  }
+
   let cliente;
   try {
-    cliente = new ImapFlow({
-      host: buzon.host,
-      port: Number(buzon.puerto) || 993,
-      secure: true,
-      auth: { user: buzon.usuario, pass: buzon.clave },
-      logger: false,
-    });
+    // Se conecta a la IP ya comprobada, no al nombre (ver `correo-entrante.service.js`
+    // :: nuevoCliente): resolverlo otra vez al conectar dejaría pasar un DNS
+    // que cambia de respuesta entre la comprobación y la conexión.
+    const servername = net.isIP(buzon.host) ? undefined : buzon.host;
+    cliente = new ImapFlow(opcionesImap(
+      { ...buzon, host: destino.ip },
+      { ...(servername ? { servername } : {}), connectionTimeout: 15000, greetingTimeout: 10000, socketTimeout: 20000 },
+    ));
     // El listener va ANTES de connect(): si la conexión se cae después,
     // ImapFlow emite 'error' y sin este listener tumba el proceso entero
     // por una copia que es lo accesorio de un envío.

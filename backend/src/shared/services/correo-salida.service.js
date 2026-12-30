@@ -69,6 +69,12 @@ function transporte(conexion) {
     port: Number(conexion.puerto) || 465,
     secure: Number(conexion.puerto) === 465,
     auth: { user: conexion.usuario, pass: conexion.clave },
+    // Sin esto, un servidor que no contesta retiene el correo con los
+    // tiempos de serie de nodemailer (minutos), no los 15-20s que ya usa
+    // la lectura (molinangel, revisión de la copia/envío).
+    connectionTimeout: 15000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
   });
 }
 

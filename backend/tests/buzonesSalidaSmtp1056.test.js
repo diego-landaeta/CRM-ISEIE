@@ -51,8 +51,9 @@ vi.mock('nodemailer', () => ({
 
 // ── IMAP de mentira (solo para «copia en Enviados»: list() + append()) ───
 const IMAP_APPENDS = [];
+const IMAP_OPCIONES = [];
 class ImapFlowFalso {
-  constructor(opciones) { this.op = opciones; }
+  constructor(opciones) { this.op = opciones; IMAP_OPCIONES.push(opciones); }
   on() { return this; }
   async connect() {
     const { pass } = this.op.auth;
@@ -124,6 +125,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   SMTP_LLAMADAS.length = 0;
   IMAP_APPENDS.length = 0;
+  IMAP_OPCIONES.length = 0;
 });
 
 afterAll(async () => {
@@ -190,6 +192,18 @@ describe('CRM-ISEIE#1056 · «Probar envío»', () => {
     expect(r.body.data.origen).toBe('pantalla');
     expect(SMTP_LLAMADAS).toHaveLength(1);
     expect(SMTP_LLAMADAS[0].conexion.auth.pass).toBe(CLAVE_SMTP_BUENA);
+  });
+
+  it('el SMTP de salida lleva tiempos de espera fijos, para no colgarse con un servidor que no contesta (molinangel)', async () => {
+    const creado = await conectar(SUPER, {
+      nombre: 'Timeout SMTP', direccion: `tmout1056@${dom}`, clave: CLAVE_BUENA, project_id: MIO,
+      smtpHost: 'smtp.hostinger.com', smtpClave: CLAVE_SMTP_BUENA,
+    });
+    const r = await probarEnvio(SUPER, {}, creado.body.data.id);
+    expect(r.status).toBe(200);
+    expect(SMTP_LLAMADAS[0].conexion.connectionTimeout).toBe(15000);
+    expect(SMTP_LLAMADAS[0].conexion.greetingTimeout).toBe(10000);
+    expect(SMTP_LLAMADAS[0].conexion.socketTimeout).toBe(20000);
   });
 
   it('sin servidor propio, con el del servidor (.env): manda por él (origen: servidor)', async () => {
@@ -293,5 +307,77 @@ describe('CRM-ISEIE#1056 · candado por campus (paridad con CRM#1274, molinangel
     expect(conexionSalida(buzonGeneral, null)).toBeTruthy();
     const r = await mandarPorBuzon(buzonGeneral, { to: `destino-general@${dom}`, subject: 'x', htmlContent: '<p>x</p>' });
     expect(r.sent).toBe(true);
+  });
+});
+
+describe('CRM-ISEIE#1056 · revisión de molinangel (puerto y SSRF de la copia)', () => {
+  it('con el IMAP del buzón en el puerto 143 (STARTTLS), la copia no fuerza TLS directo', async () => {
+    const { guardarEnEnviadosDelBuzon } = await import('../src/shared/services/copia-en-enviados.service.js');
+    const buzon = { host: `imap143.${dom}`, puerto: 143, usuario: `copia143@${dom}`, clave: CLAVE_BUENA };
+    const ok = await guardarEnEnviadosDelBuzon(buzon, {
+      de: `copia143@${dom}`, para: `destino143@${dom}`, asunto: 'x', html: '<p>x</p>', fecha: new Date(), messageId: `<copia143@${dom}>`,
+    });
+    expect(ok).toBe(true);
+    const op = IMAP_OPCIONES.at(-1);
+    expect(op.port).toBe(143);
+    expect(op.secure).toBe(false);
+    expect(op.doSTARTTLS).toBe(true);
+  });
+
+  it('con el host del buzón resolviendo a una IP interna, la copia no conecta (mismo filtro que la lectura)', async () => {
+    const { guardarEnEnviadosDelBuzon } = await import('../src/shared/services/copia-en-enviados.service.js');
+    const antesOpciones = IMAP_OPCIONES.length;
+    const ok = await guardarEnEnviadosDelBuzon(
+      { host: 'interno.red-propia.test', puerto: 993, usuario: `copiainterna@${dom}`, clave: CLAVE_BUENA },
+      { de: `copiainterna@${dom}`, para: `destino@${dom}`, asunto: 'x', html: '<p>x</p>', fecha: new Date(), messageId: `<interna@${dom}>` },
+    );
+    expect(ok).toBe(false);
+    expect(IMAP_OPCIONES).toHaveLength(antesOpciones);
+  });
+
+  it('se conecta a la IP ya comprobada, con el nombre original como servername', async () => {
+    const { guardarEnEnviadosDelBuzon } = await import('../src/shared/services/copia-en-enviados.service.js');
+    const buzon = { host: `imapservername.${dom}`, puerto: 993, usuario: `srv@${dom}`, clave: CLAVE_BUENA };
+    await guardarEnEnviadosDelBuzon(buzon, {
+      de: `srv@${dom}`, para: `destino@${dom}`, asunto: 'x', html: '<p>x</p>', fecha: new Date(), messageId: `<srv@${dom}>`,
+    });
+    const op = IMAP_OPCIONES.at(-1);
+    expect(op.host).toBe('203.0.113.56');
+    expect(op.servername).toBe(`imapservername.${dom}`);
+  });
+
+  it('la copia por IMAP lleva los mismos tiempos de espera que la lectura', async () => {
+    const { guardarEnEnviadosDelBuzon } = await import('../src/shared/services/copia-en-enviados.service.js');
+    const buzon = { host: `imaptimeout.${dom}`, puerto: 993, usuario: `tout@${dom}`, clave: CLAVE_BUENA };
+    await guardarEnEnviadosDelBuzon(buzon, {
+      de: `tout@${dom}`, para: `destino@${dom}`, asunto: 'x', html: '<p>x</p>', fecha: new Date(), messageId: `<tout@${dom}>`,
+    });
+    const op = IMAP_OPCIONES.at(-1);
+    expect(op.connectionTimeout).toBe(15000);
+    expect(op.greetingTimeout).toBe(10000);
+    expect(op.socketTimeout).toBe(20000);
+  });
+});
+
+describe('CRM-ISEIE#1056 · indicador «manda por aquí» sin descifrar (molinangel)', () => {
+  it('al crear con servidor propio, manda_por_si_mismo queda en true', async () => {
+    const r = await conectar(SUPER, {
+      nombre: 'Marca propia', direccion: `propiomarca1056@${dom}`, clave: CLAVE_BUENA, project_id: MIO,
+      smtpHost: 'smtp.hostinger.com', smtpClave: CLAVE_SMTP_BUENA,
+    });
+    expect(r.body.data.manda_por_si_mismo).toBe(true);
+  });
+
+  it('al crear sin servidor propio, manda_por_si_mismo queda en false', async () => {
+    const r = await conectar(SUPER, { nombre: 'Sin marca', direccion: `sinmarca1056@${dom}`, clave: CLAVE_BUENA, project_id: MIO });
+    expect(r.body.data.manda_por_si_mismo).toBe(false);
+  });
+
+  it('al añadir el servidor propio a un buzón que no lo tenía, pasa a true', async () => {
+    const creado = await conectar(SUPER, { nombre: 'Luego propio', direccion: `luegopropio1056@${dom}`, clave: CLAVE_BUENA, project_id: MIO });
+    expect(creado.body.data.manda_por_si_mismo).toBe(false);
+    const r = await cambiar(SUPER, creado.body.data.id, { smtpHost: 'smtp.hostinger.com', smtpClave: CLAVE_SMTP_BUENA });
+    expect(r.status).toBe(200);
+    expect(r.body.data.manda_por_si_mismo).toBe(true);
   });
 });

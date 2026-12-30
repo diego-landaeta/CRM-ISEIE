@@ -276,6 +276,11 @@ export default function BuzonesDialog({ onCerrar, onCambio, senalado = null }: P
                         )}
                         {!falla(b) && <EstadoLectura b={b} onCambiar={() => setEditando(b)} />}
                         <span className="text-xs text-muted-foreground">· {b.recibidos} recibidos</span>
+                        {b.manda_por_si_mismo && (
+                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                            Manda por aquí
+                          </span>
+                        )}
                         {b.copia_en_enviados && (
                           <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                             Copia en Enviados

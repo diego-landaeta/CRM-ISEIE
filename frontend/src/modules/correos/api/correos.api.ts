@@ -65,6 +65,8 @@ export interface Buzon {
   ultimo_error: string | null;
   /** Servidor de salida (CRM-ISEIE#1056): si guarda copia de lo que manda en «Enviados». */
   copia_en_enviados: boolean;
+  /** Si manda por su propio servidor de salida, o por el del servidor (.env). */
+  manda_por_si_mismo: boolean;
   ultima_prueba_envio_at: string | null;
   ultimo_resultado_envio: 'ok' | 'error' | null;
   ultimo_error_envio: string | null;

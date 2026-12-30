@@ -15,7 +15,7 @@ const CAMPOS = `
   (COALESCE(TRIM(i.email), '') = '') AS empresa_sin_correo,
   (b.cifrado IS NOT NULL AND b.cifrado <> '') AS configurada,
   b.activo, b.ultima_lectura_at, b.ultimo_resultado, b.ultimo_error,
-  b.copia_en_enviados, b.ultima_prueba_envio_at, b.ultimo_resultado_envio, b.ultimo_error_envio,
+  b.copia_en_enviados, b.manda_por_si_mismo, b.ultima_prueba_envio_at, b.ultimo_resultado_envio, b.ultimo_error_envio,
   b.ultima_lectura_ok_at, b.falla_desde, b.fallos_seguidos, b.tipo_fallo, b.proximo_intento_at,
   b.created_at, b.updated_at,
   (SELECT COUNT(*)::int FROM email_envios e WHERE e.buzon_id = b.id) AS recibidos`;
@@ -51,19 +51,19 @@ export async function conexionCifrada(id) {
   return rows[0] || null;
 }
 
-export async function crear({ nombre, direccion, projectId, empresaId, cifrado, copiaEnEnviados, userId }) {
+export async function crear({ nombre, direccion, projectId, empresaId, cifrado, copiaEnEnviados, mandaPorSiMismo, userId }) {
   const { rows } = await query(
     `INSERT INTO correo_buzones
-       (nombre, direccion, project_id, empresa_id, cifrado, iv, auth_tag, copia_en_enviados, created_by, updated_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
+       (nombre, direccion, project_id, empresa_id, cifrado, iv, auth_tag, copia_en_enviados, manda_por_si_mismo, created_by, updated_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
      RETURNING id`,
     [nombre, direccion, projectId ?? null, empresaId ?? null,
-      cifrado.cifrado, cifrado.iv, cifrado.auth_tag, Boolean(copiaEnEnviados), userId ?? null]);
+      cifrado.cifrado, cifrado.iv, cifrado.auth_tag, Boolean(copiaEnEnviados), Boolean(mandaPorSiMismo), userId ?? null]);
   return uno(rows[0].id);
 }
 
 /** Cambio parcial: solo lo que viene. `cifrado`, si cambió la conexión. */
-export async function cambiar(id, { nombre, direccion, projectId, empresaId, cifrado, copiaEnEnviados, userId }) {
+export async function cambiar(id, { nombre, direccion, projectId, empresaId, cifrado, copiaEnEnviados, mandaPorSiMismo, userId }) {
   const sets = [];
   const par = [Number(id)];
   const pon = (col, v) => { par.push(v); sets.push(`${col} = $${par.length}`); };
@@ -72,6 +72,7 @@ export async function cambiar(id, { nombre, direccion, projectId, empresaId, cif
   if (projectId !== undefined) pon('project_id', projectId);
   if (empresaId !== undefined) pon('empresa_id', empresaId);
   if (copiaEnEnviados !== undefined) pon('copia_en_enviados', Boolean(copiaEnEnviados));
+  if (mandaPorSiMismo !== undefined) pon('manda_por_si_mismo', Boolean(mandaPorSiMismo));
   if (cifrado) {
     pon('cifrado', cifrado.cifrado);
     pon('iv', cifrado.iv);
