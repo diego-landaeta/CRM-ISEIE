@@ -39,9 +39,14 @@ export function resolverFijadas(fijadas, entradas) {
   return (fijadas || []).map((to) => todas.get(to)).filter(Boolean);
 }
 
+/** Quien de Facturación solo tiene la suya (tutores redactores, colaboradores) lee «Mi factura». */
+export function nombreDeLaEntrada({ item, paginas }) {
+  return paginas.length === 1 && paginas[0].to === '/mi-factura' ? paginas[0].label : item.label;
+}
+
 /** «Dashboard» hay dos (Hoy y Dinero): fuera de su bloque se dice cuál es. */
 export function nombreFijada({ pagina, entrada }) {
-  if (entrada.item.sinPestanas || pantallasDe(entrada).length === 1) return entrada.item.label;
+  if (entrada.item.sinPestanas || pantallasDe(entrada).length === 1) return nombreDeLaEntrada(entrada);
   return pagina.label === 'Dashboard' ? (pagina.pestana || entrada.item.label) : pagina.label;
 }
 
@@ -121,7 +126,7 @@ const leerAbiertas = () => {
 export function FilaDelMenu({ entrada, pathname, fijadas, alternar, abiertaDeSerie = false, onNavigate, children }) {
   const clave = `${entrada.seccion.label}›${entrada.item.label}`;
   const [abierta, setAbierta] = useState(() => leerAbiertas()[clave] ?? abiertaDeSerie);
-  const nombre = entrada.item.label;
+  const nombre = nombreDeLaEntrada(entrada);
   const pantallas = pantallasDe(entrada);
   if (pantallas.length === 0) return children;
 
