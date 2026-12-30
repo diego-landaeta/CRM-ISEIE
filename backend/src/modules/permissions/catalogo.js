@@ -483,6 +483,16 @@ export const SECCIONES = [
         ],
       },
       {
+        // Control de horas propio (#1329). Las horas, las capturas y los ajustes,
+        // por separado: las capturas son lo más delicado.
+        clave: 'horas', nombre: 'Control de horas', acciones: [
+          a('view', 'Ver las horas', 'Las horas que mide el contador a cada persona (de sus empresas).', ADMIN),
+          a('capturas', 'Ver las capturas del contador', 'Las capturas de pantalla de cada persona (de sus empresas).', ADMIN, { requiere: ['horas.view'] }),
+          a('configurar', 'Configurar el control de horas', 'Los ajustes del contador y la tarifa de cada persona.', ADMIN, { independiente: true }),
+          a('fichar', 'Usar el contador de horas', 'Entrar en el programa de escritorio y registrar sus propias horas.', ['admin', 'colaborador', 'tutor_redactor'], { propia: true, independiente: true }),
+        ],
+      },
+      {
         clave: 'integrations', nombre: 'Integraciones', acciones: [
           a('view', 'Ver integraciones', 'Los servicios conectados (Stripe, Brevo…).', yPM(ADMIN_SOPORTE)),
           a('edit', 'Configurar integraciones', 'Conectarlos, probarlos y desconectarlos.', ADMIN_SOPORTE),

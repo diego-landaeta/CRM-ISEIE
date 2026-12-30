@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1115 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
+1128 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -567,6 +567,24 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | embudo | `GET /api/google-analytics/embudo` | (no existía) | (ruta nueva) | `google_analytics.view` |
 | paginas | `GET /api/google-analytics/paginas` | (no existía) | (ruta nueva) | `google_analytics.view` |
 | sincronizar | `POST /api/google-analytics/sincronizar` | (no existía) | (ruta nueva) | `google_analytics.edit` |
+
+## horas
+
+| Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
+|---|---|---|---|---|
+| (anónima) | `POST /api/horas/contador/entrar` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `POST /api/horas/contador/salir` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `GET /api/horas/contador/estado` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `POST /api/horas/contador/aceptar` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `POST /api/horas/contador/tramo` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `PUT /api/horas/contador/captura/:id` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `GET /api/horas/tramos` | (no existía) | (ruta nueva) | `horas.view` o `horas.fichar` |
+| (anónima) | `GET /api/horas/capturas` | (no existía) | (ruta nueva) | `horas.capturas` |
+| imagen | `GET /api/horas/capturas/:id/imagen` | (no existía) | (ruta nueva) | `horas.capturas` |
+| (anónima) | `GET /api/horas/ajustes` | (no existía) | (ruta nueva) | `horas.configurar` |
+| (anónima) | `PUT /api/horas/ajustes` | (no existía) | (ruta nueva) | `horas.configurar` |
+| (anónima) | `GET /api/horas/ajustes/personas/:userId` | (no existía) | (ruta nueva) | `horas.configurar` |
+| (anónima) | `PUT /api/horas/ajustes/personas/:userId` | (no existía) | (ruta nueva) | `horas.configurar` |
 
 ## ia-analisis
 
@@ -1918,6 +1936,15 @@ lo que pide para tener sentido (editar pide ver).
 | Ver la actividad de Monitask | `monitask.view` | Horas, % de actividad, proyectos y tareas de cada persona, y el cotejo con las horas de sus facturas (de sus empresas). | Admin |  |
 | Ver las capturas de Monitask | `monitask.capturas` | Las capturas de pantalla del día de cada persona (de sus empresas). El CRM no las guarda. | Admin | `monitask.view` |
 | Configurar Monitask | `monitask.configurar` | Conectar la cuenta de Monitask, sincronizar y emparejar sus personas con las del CRM. | Admin |  |
+
+### Control de horas
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Ver las horas | `horas.view` | Las horas que mide el contador a cada persona (de sus empresas). | Admin |  |
+| Ver las capturas del contador | `horas.capturas` | Las capturas de pantalla de cada persona (de sus empresas). | Admin | `horas.view` |
+| Configurar el control de horas | `horas.configurar` | Los ajustes del contador y la tarifa de cada persona. | Admin |  |
+| Usar el contador de horas | `horas.fichar` | Entrar en el programa de escritorio y registrar sus propias horas. | Admin, Colaborador, Tutor redactor |  |
 
 ### Integraciones
 

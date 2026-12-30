@@ -6,6 +6,7 @@ import {
 } from '../../shared/config/soloEnPruebas.js';
 import { valorEnPantalla } from '../../shared/config/modulosPantalla.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
+import { horasActivas } from '../horas/interruptor.js';
 import { githubTableroActivo } from '../tasks/tasks.github.js';
 import { avisoActivo as admisionAvisoActivo } from '../matriculas/admision.aviso.js';
 import { bloqueadosActivo } from '../../shared/services/brevo-bloqueados.service.js';
@@ -180,6 +181,11 @@ export const MODULOS = [
     clave: 'MONITASK_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Monitask',
     frase: 'Las horas y la actividad del equipo cada noche, «Equipo › Actividad» y su tarjeta de Integraciones. Apagado, todo /api/monitask contesta «no encontrado».',
     encendido: () => monitaskActivo(),
+  },
+  {
+    clave: 'HORAS_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Control de horas',
+    frase: 'El contador de horas propio: la API del programa de escritorio y sus consultas. Apagado, todo /api/horas contesta «no encontrado».',
+    encendido: () => horasActivas(),
   },
   {
     clave: 'GITHUB_TABLERO_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Tablero ↔ GitHub',
