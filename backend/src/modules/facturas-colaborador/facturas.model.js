@@ -28,12 +28,23 @@ export const ESTADO = `
     ELSE 'sin_enviar'
   END`;
 
+const SIN_LOS_DE_FUERA = (colaborador, empresa) => `NOT EXISTS (
+              SELECT 1 FROM facturas_colaborador_fuera x
+               WHERE x.periodo = $1::date AND x.colaborador_id = ${colaborador} AND x.issuer_id = ${empresa})`;
+const FILTROS = (colaborador, empresa) => `($2::int[] IS NULL OR ${empresa} = ANY($2::int[]))
+        AND ($3::int[] IS NULL OR NOT (${empresa} = ANY($3::int[])))
+        AND ($4::int IS NULL OR ${colaborador} = $4::int)`;
+const valoresDe = ({ solo = null, menos = null, colaboradorId = null } = {}) => [solo, menos, colaboradorId];
+
 /**
  * Quién tiene que facturar ese mes: activos, dados de alta como muy tarde ese
  * mes y sin baja que empiece ese mes o antes. Uno por empresa. Los que ya tienen
  * su fila viva de ese mes no salen: preparar dos veces no duplica nada.
+ *
+ * `filtros` (los envíos programados): `solo` estas empresas, `menos` estas, o
+ * un `colaboradorId`. Quien está «fuera» ese mes no se prepara.
  */
-export async function pendientesDePreparar(periodo, db = pool) {
+export async function pendientesDePreparar(periodo, db = pool, filtros = {}) {
   const { rows } = await db.query(
     `SELECT c.id AS colaborador_id, ce.issuer_id, ce.importe_acordado, ce.moneda
        FROM colaboradores c
@@ -47,8 +58,10 @@ export async function pendientesDePreparar(periodo, db = pool) {
               SELECT 1 FROM facturas_colaborador f
                WHERE f.colaborador_id = c.id AND f.issuer_id = ce.issuer_id
                  AND f.periodo = $1::date AND f.anulada_at IS NULL)
+        AND ${SIN_LOS_DE_FUERA('c.id', 'ce.issuer_id')}
+        AND ${FILTROS('c.id', 'ce.issuer_id')}
       ORDER BY c.id, ce.issuer_id`,
-    [periodo],
+    [periodo, ...valoresDe(filtros)],
   );
   return rows;
 }
@@ -147,14 +160,16 @@ export async function marcarEnviado(id) {
  * apagados). Revisión del 10/10: antes solo se mandaban las recién creadas, y una
  * fila preparada sin enviar se quedaba así para siempre.
  */
-export async function sinEnviar(periodo) {
+export async function sinEnviar(periodo, filtros = {}) {
   const { rows } = await query(
     `SELECT f.id, f.token_semilla, f.token_hash FROM facturas_colaborador f
       WHERE f.periodo = $1::date AND f.enviado_at IS NULL AND f.subida_at IS NULL AND f.anulada_at IS NULL
         AND f.sin_factura_at IS NULL
         AND (f.caduca_at IS NULL OR f.caduca_at > NOW())
+        AND ${SIN_LOS_DE_FUERA('f.colaborador_id', 'f.issuer_id')}
+        AND ${FILTROS('f.colaborador_id', 'f.issuer_id')}
       ORDER BY f.id`,
-    [periodo],
+    [periodo, ...valoresDe(filtros)],
   );
   return rows.map((r) => ({ ...r, id: Number(r.id) }));
 }

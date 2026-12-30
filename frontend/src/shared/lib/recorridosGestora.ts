@@ -112,7 +112,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('ficha-datos'),
         titulo: 'Sus datos',
-        texto: 'Teléfono, correo, país y por dónde llegó; «Editar» los cambia. Debajo, su venta y sus cuotas. «Llamar» y «WhatsApp», arriba, abren la conversación y la dejan apuntada en su historial.',
+        texto: 'Teléfono, correo, país y por dónde llegó; debajo, su venta y sus cuotas. «Llamar» y «WhatsApp» lo dejan apuntado en su historial. «Zadarma» llama desde el ordenador y queda a tu nombre; si llamas desde otra aplicación, apúntalo antes de media hora con «Registrar interacción».',
       },
       {
         donde: anclaje('ficha-proceso'),
