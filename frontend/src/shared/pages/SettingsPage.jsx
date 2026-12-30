@@ -373,7 +373,7 @@ function UsersSection({ isAdmin }) {
               {users.map((u) => (
                 <tr key={u.id} className={`border-b border-border last:border-0 ${!u.active ? 'opacity-50' : ''}`}>
                   <td className="px-4 py-3">
-                    <Persona nombre={u.nombre} debajo={u.email} />
+                    <Persona anchoClassName="max-w-52 2xl:max-w-80" nombre={u.nombre} debajo={u.email} />
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant="secondary">{comoSeLlama(u)}</Badge>

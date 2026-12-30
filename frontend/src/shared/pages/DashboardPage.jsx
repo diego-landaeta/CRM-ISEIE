@@ -6,6 +6,7 @@ import { useDashboard } from '@/shared/hooks/useDashboard';
 import ActividadDeHoy from '@/shared/components/dashboard/ActividadDeHoy';
 import { TarjetaActividad } from '@/modules/reports/components/ActividadPorComercial';
 import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
+import PrioridadesEnHoy from '@/modules/proceso/components/PrioridadesEnHoy';
 import ParaHoyYManana from '@/shared/components/dashboard/ParaHoyYManana';
 import CifrasDeHoy from '@/shared/components/dashboard/CifrasDeHoy';
 import { BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
@@ -261,6 +262,9 @@ export default function DashboardPage() {
         <AvisoHuecosFacturas projectId={activeProject?.id} />
       </div>
 
+      {/* A quién atender primero, según la IA (Diego, 29/12/2026). Sin orden de la IA no ocupa nada. */}
+      <PrioridadesEnHoy projectId={proyectoReal} onAbrir={setDrawerLeadId} />
+
       {/* Lo que toca, de la cola del proceso (#130), va en las dos vistas. En ISEIE el
           proceso comercial solo está en /staging (`PROCESO_EN_PRUEBAS`), como en
           Prospectos: en producción no sale. */}
@@ -515,7 +519,7 @@ export default function DashboardPage() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-sm truncate">{r.lead_nombre}</span>
-                            {r.vencido && <span className="text-[11px] font-bold bg-destructive-soft text-destructive-soft-foreground px-1.5 py-0.5 rounded">VENCIDO</span>}
+                            {r.vencido && <span className="text-[11px] font-bold bg-destructive-soft text-destructive-soft-foreground px-1.5 py-0.5 rounded">Vencido</span>}
                           </div>
                           <p className="text-xs text-muted-foreground truncate">{r.nota || 'Sin nota'}</p>
                         </div>

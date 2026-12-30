@@ -233,7 +233,7 @@ export default function CursosMoodleDelTutor({ tutorId, className = 'mt-6 border
     <section className={`${className} space-y-3 scroll-mt-20 max-sm:scroll-mt-56`} aria-labelledby={titulo} data-testid="cursos-moodle-del-tutor">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 id={titulo} className="flex items-center gap-1.5 text-sm font-bold">
+          <h3 id={titulo} className="flex items-center gap-1.5 text-sm font-semibold">
             Cursos en Moodle
           </h3>
           <p className="mt-0.5 text-secundario text-muted-foreground">

@@ -86,7 +86,7 @@ export default function AvisoConectarStripe({ campus, onIr, proyectos }: {
       );
     }
     return (
-      <li key={c.project_id} className="flex flex-wrap items-center justify-between gap-2">
+      <li key={c.project_id} className="flex flex-wrap items-center justify-between gap-2 max-sm:flex-col max-sm:items-start">
         <span className="text-xs min-w-0 flex-1">
           {varios && <strong>{c.nombre || `Campus ${c.project_id}`}: </strong>}
           {c.motivo}
@@ -114,7 +114,7 @@ export default function AvisoConectarStripe({ campus, onIr, proyectos }: {
         <div className="space-y-3">
           {grupos.map((g) => (
             <section key={g.id ?? 'sin'} aria-label={`Empresa ${g.nombre}`} data-testid="grupo-empresa">
-              <p className="text-xs font-bold opacity-80 mb-1">{g.nombre}</p>
+              <p className="text-xs font-semibold opacity-80 mb-1">{g.nombre}</p>
               <ul className="space-y-2 pl-2 border-l-2 border-warning/30">{g.campus.map(fila)}</ul>
             </section>
           ))}

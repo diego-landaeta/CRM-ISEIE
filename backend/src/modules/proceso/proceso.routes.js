@@ -33,6 +33,8 @@ router.delete('/pasos/:id', puede('proceso.configurar_pasos'), ambitoDelProceso,
 // pantalla.
 router.get('/cola', puede('proceso.view'), ctrl.cola);
 router.get('/cola/resumen', puede('proceso.view'), ctrl.resumenCola);
+// Las prioridades según la IA: el bloque de arriba de la Cola del día.
+router.get('/cola/prioridades', puede('proceso.view'), ctrl.prioridadesIA);
 // El repaso de fin de mes: toda la base que no compro. No es la cola del dia.
 router.get('/seguimiento', puede('proceso.view'), ctrl.seguimiento);
 router.get('/seguimiento/resumen', puede('proceso.view'), ctrl.resumenSeguimiento);

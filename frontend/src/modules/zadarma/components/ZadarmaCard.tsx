@@ -170,7 +170,7 @@ function Extensiones({ issuerId }: { issuerId: number }) {
               {personas.map((p) => (
                 <tr key={p.user_id} className="border-t border-border/60">
                   <td className="py-2 pr-3">
-                    <Persona nombre={p.nombre} debajo={<>{ROL[p.role] || p.role}{p.incompleta ? ' · falta en algún campus: guarda para completarla' : ''}</>} />
+                    <Persona anchoClassName="max-w-52 2xl:max-w-80" nombre={p.nombre} debajo={<>{ROL[p.role] || p.role}{p.incompleta ? ' · falta en algún campus: guarda para completarla' : ''}</>} />
                   </td>
                   <td className="py-2">
                     {reales.length > 0 ? (

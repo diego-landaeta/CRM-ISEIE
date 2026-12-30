@@ -176,6 +176,7 @@ describe('los filtros', () => {
     await screen.findByText('Maquetar la home');
     await elegir('Ver', 'Todo');
     await elegir('Persona', 'Ruth Sánchez');
+    fireEvent.click(screen.getByRole('button', { name: /Más filtros/ }));
     await elegir('Prioridad', 'Alta');
     fireEvent.click(screen.getByRole('tab', { name: 'Esta semana' }));
     await waitFor(() => expect(ultimaPeticion()).toMatchObject({ ver: 'todo', assigned_to: 2, priority: 'alta' }));

@@ -148,7 +148,7 @@ export default function QuickActions({
           )}
           {onEnrollSequence && (
             <OpcionMenu icono={<EnvelopeSimple size={16} aria-hidden="true" />} onClick={() => onEnrollSequence(lead)}>
-              Enrolar en secuencia de email
+              Añadir a una secuencia de correos
             </OpcionMenu>
           )}
           {(onReportSpam || onSoftDelete || motivoNoEliminar) && <SeparadorMenu />}
@@ -232,7 +232,7 @@ export default function QuickActions({
       {onEnrollSequence && (
         <button
           onClick={() => onEnrollSequence(lead)}
-          title="Enrolar en secuencia de email"
+          title="Añadir a una secuencia de correos"
           className="p-1.5 rounded hover:bg-warning-soft text-muted-foreground hover:text-warning transition-colors"
         >
           <EnvelopeSimple size={14} weight="regular" />

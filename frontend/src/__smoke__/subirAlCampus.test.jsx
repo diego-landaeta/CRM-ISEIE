@@ -53,7 +53,7 @@ describe('Subir al campus', () => {
   it('con un solo campus conectado, entra directo a sus cursos; el que no tiene Moodle se dice', async () => {
     render(<SubirContenidoPage />);
     expect(await screen.findByRole('button', { name: /Diplomado de ejemplo/ })).toBeTruthy();
-    expect(screen.getByText(/oculto/)).toBeTruthy();
+    expect(screen.getByText(/Oculto/)).toBeTruthy();
     expect(screen.getByText(/Sin Moodle conectado \(no salen\): Campus sin Moodle/)).toBeTruthy();
   });
 

@@ -3,6 +3,7 @@ import { PencilSimple, X, Check } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import { formatDate } from '@/shared/lib/format';
+import { NOMBRE_ROL } from '@/shared/lib/rolesAsignables';
 
 interface GestorRow {
   user_id: number;
@@ -161,7 +162,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
                     <td className="py-2.5 pr-2">
                       <p className="font-medium text-sm truncate" title={r.email}>{r.nombre}</p>
                       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                        <span className="capitalize">{r.role}</span>
+                        <span>{NOMBRE_ROL[r.role] || r.role}</span>
                         {r.recibe_leads === false && <span className="px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground">No recibe leads</span>}
                       </p>
                     </td>

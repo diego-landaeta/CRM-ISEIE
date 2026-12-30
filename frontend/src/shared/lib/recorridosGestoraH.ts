@@ -94,7 +94,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('historial-volver'),
         titulo: 'Volver al tablero',
-        texto: 'Para seguir con lo que está en marcha. El botón de al lado vuelve a pedir la lista.',
+        texto: 'La flecha junto al título vuelve al tablero, para seguir con lo que está en marcha. Recargar, arriba a la derecha, vuelve a pedir la lista.',
       },
       {
         titulo: 'Y listo',
@@ -257,7 +257,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('novedades-version'),
         titulo: 'Versión y PDF',
-        texto: 'Elige otra versión para ver lo que trajo. «PDF» la baja para leerla o enviarla.',
+        texto: 'Elige otra versión para ver lo que trajo. «PDF», arriba, la baja para leerla o enviarla.',
       },
       {
         donde: anclaje('novedades-resumen'),
