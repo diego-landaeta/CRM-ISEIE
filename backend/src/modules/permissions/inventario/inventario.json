@@ -6705,6 +6705,94 @@
   "puertas": []
  },
  {
+  "id": "GET /api/facturas-colaborador/envio",
+  "tipo": "ruta",
+  "modulo": "facturas-colaborador",
+  "metodo": "GET",
+  "ruta": "/api/facturas-colaborador/envio",
+  "relativa": "GET /envio",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas_colaborador.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/facturas-colaborador/envio/fecha",
+  "tipo": "ruta",
+  "modulo": "facturas-colaborador",
+  "metodo": "PUT",
+  "ruta": "/api/facturas-colaborador/envio/fecha",
+  "relativa": "PUT /envio/fecha",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas_colaborador.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/facturas-colaborador/envio/persona",
+  "tipo": "ruta",
+  "modulo": "facturas-colaborador",
+  "metodo": "PUT",
+  "ruta": "/api/facturas-colaborador/envio/persona",
+  "relativa": "PUT /envio/persona",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas_colaborador.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/facturas-colaborador/envio/ahora",
+  "tipo": "ruta",
+  "modulo": "facturas-colaborador",
+  "metodo": "POST",
+  "ruta": "/api/facturas-colaborador/envio/ahora",
+  "relativa": "POST /envio/ahora",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas_colaborador.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/facturas-colaborador/mes",
   "tipo": "ruta",
   "modulo": "facturas-colaborador",
@@ -7826,6 +7914,28 @@
   "ruta": "/api/impagos/cuotas/:id/revisar",
   "relativa": "POST /cuotas/:id/revisar",
   "controlador": "revisarOtraVez",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/impagos/cuotas/:id/suspender",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "POST",
+  "ruta": "/api/impagos/cuotas/:id/suspender",
+  "relativa": "POST /cuotas/:id/suspender",
+  "controlador": "suspenderAhora",
   "publica": false,
   "guardias": [
    {
@@ -13684,6 +13794,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/novedades/:version/programada",
+  "tipo": "ruta",
+  "modulo": "novedades",
+  "metodo": "GET",
+  "ruta": "/api/novedades/:version/programada",
+  "relativa": "GET /:version/programada",
+  "controlador": "programada",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "novedades.enviar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/novedades/:version/programada",
+  "tipo": "ruta",
+  "modulo": "novedades",
+  "metodo": "PUT",
+  "ruta": "/api/novedades/:version/programada",
+  "relativa": "PUT /:version/programada",
+  "controlador": "programar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "novedades.enviar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/payroll/plans",
   "tipo": "ruta",
   "modulo": "payroll",
@@ -14677,6 +14831,28 @@
   "ruta": "/api/proceso/cola/resumen",
   "relativa": "GET /cola/resumen",
   "controlador": "resumenCola",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "proceso.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/proceso/cola/prioridades",
+  "tipo": "ruta",
+  "modulo": "proceso",
+  "metodo": "GET",
+  "ruta": "/api/proceso/cola/prioridades",
+  "relativa": "GET /cola/prioridades",
+  "controlador": "prioridadesIA",
   "publica": false,
   "guardias": [
    {
@@ -22890,6 +23066,18 @@
   "puertas": []
  },
  {
+  "id": "GET /api/whatsapp-app/instalador",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/instalador",
+  "relativa": "GET /instalador",
+  "controlador": "instalador",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
   "id": "GET /api/whatsapp-app/mia",
   "tipo": "ruta",
   "modulo": "whatsapp-app",
@@ -22963,6 +23151,28 @@
   "ruta": "/api/whatsapp-app/descarga",
   "relativa": "GET /descarga",
   "controlador": "descargar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/descarga-enlace",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/descarga-enlace",
+  "relativa": "GET /descarga-enlace",
+  "controlador": "enlaceDescarga",
   "publica": false,
   "guardias": [
    {

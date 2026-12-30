@@ -1,5 +1,6 @@
 import { logger } from '../shared/utils/logger.js';
-import { autoEnvio } from '../modules/novedades/novedades.service.js';
+import { autoEnvio, mandarLasProgramadas } from '../modules/novedades/novedades.service.js';
+import { vigilar } from './latido.js';
 
 /**
  * «Al subirlo se mandará» (Diego, 28/09): al arrancar en producción, si la
@@ -12,7 +13,11 @@ import { autoEnvio } from '../modules/novedades/novedades.service.js';
  */
 const ESPERA_MS = parseInt(process.env.NOVEDADES_ESPERA_MS || String(2 * 60 * 1000), 10);
 
+/** La nota que se deja puesta para una hora desde Novedades. */
+const CADA_MS = 5 * 60 * 1000;
+
 export function startNovedadesScheduler() {
+  vigilar('novedades_programadas', 'Novedades: la nota de la versión, a su hora', () => mandarLasProgramadas(), CADA_MS, { conHora: true });
   const t = setTimeout(async () => {
     try {
       const r = await autoEnvio();
