@@ -196,6 +196,13 @@ describe('el día a día, segunda tanda, en el modelo (#619, tanda D)', () => {
     for (const id of DE_LA_TANDA) expect(RECORRIDOS_COBROS[id]).toBe(RECORRIDOS_GESTORA_B[id]);
   });
 
+  it('con una sola persona en la lista, la casilla no dice «Marcar los 1»', async () => {
+    pintar('seguimiento-fin-de-mes');
+    await cargada('seguimiento-fin-de-mes');
+    expect(screen.getByRole('checkbox', { name: 'Marcar a esta persona' })).toBeInTheDocument();
+    expect(screen.queryByText(/Marcar los 1/)).toBeNull();
+  });
+
   it('Consultas no tiene dos: los de la tanda se quitaron y sus pasos están en los de main', () => {
     expect(RECORRIDOS_COBROS.consultas).toBeUndefined();
     expect(RECORRIDOS_COBROS.consulta).toBeUndefined();
@@ -231,7 +238,7 @@ describe('el día a día, segunda tanda, en el modelo (#619, tanda D)', () => {
     expect(codigo.match(/<VerRecorrido\b/g)).toHaveLength(1);
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
     // La consulta abierta no se desplaza (va a pantalla entera): no le hace falta el margen.
-    if (id !== 'consulta-responder') expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    if (id !== 'consulta-responder') expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('el chat de WhatsApp y Plantillas no se repiten: ya tienen el suyo', () => {

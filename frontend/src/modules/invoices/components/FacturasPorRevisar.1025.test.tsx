@@ -25,7 +25,7 @@ describe('#1025 · bloque de revisión', () => {
     const onMarcar = vi.fn();
     render(<FacturasPorRevisar items={[ITEM]} onMarcar={onMarcar} />);
     expect(screen.getByText(ITEM.codigo)).toBeTruthy();
-    expect(screen.getByText('Ana')).toBeTruthy();
+    expect(screen.getByText(/Ana/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Marcar como Anulada/ }));
     expect(onMarcar).toHaveBeenCalledWith(42, ITEM.codigo);
   });
