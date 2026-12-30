@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
@@ -58,12 +59,15 @@ export default function FormsPage() {
   const [embedFor, setEmbedFor] = useState<FormDef | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FormDef | null>(null);
 
+  const [fallo, setFallo] = useState(false);
   const load = useCallback(async () => {
     if (!activeProject?.id) return;
     setLoading(true);
+    setFallo(false);
     try {
       const res = await client.get(`/forms?projectId=${activeProject.id}&kind=form`);
       if (res.success) setForms((res.data as FormDef[]) || []);
+    } catch { setFallo(true);
     } finally { setLoading(false); }
   }, [activeProject?.id]);
 
@@ -137,7 +141,7 @@ export default function FormsPage() {
       />
 
       {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={3} columns={3} /></div> :
-        forms.length === 0 ? (
+        fallo ? <NoSeHaPodidoLeer que="los formularios" onReintentar={load} /> : forms.length === 0 ? (
           <div className="border-b border-border bg-card"><EmptyState icon={Globe} title="Sin formularios" description="Crea uno e insértalo en tu web." /></div>
         ) : (
           <div data-recorrido="forms-lista" className="divide-y divide-border border-b border-border bg-card">
