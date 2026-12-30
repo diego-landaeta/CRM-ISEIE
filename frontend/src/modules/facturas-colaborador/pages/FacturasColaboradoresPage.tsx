@@ -24,6 +24,7 @@ import {
 import ListaDeFacturas, { CostePorCampus } from '../components/ListaDeFacturas';
 import EtiquetaDelPdf, { EtiquetaVendedora } from '../components/EtiquetaDelPdf';
 import ConfirmacionDelPago from '../components/ConfirmacionDelPago';
+import EnvioDelMes from '../components/EnvioDelMes';
 import LeyendaFacturas, { ACCION } from '../components/LeyendaFacturas';
 // El recorrido guiado de la pantalla (#611): solo con el botón (#681).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -113,11 +114,13 @@ export default function FacturasColaboradoresPage() {
   const gestiona = can('facturas_colaborador.gestionar');
   // «Del mes · Enviadas · Por pagar · Pagadas · Historial» (segunda parte) y la lista de colaboradores.
   const DE_FACTURAS = ['enviadas', 'por_validar', 'por_pagar', 'pagadas', 'historial'] as const;
-  type Vista = 'mes' | 'colaboradores' | typeof DE_FACTURAS[number];
+  type Vista = 'mes' | 'envio' | 'colaboradores' | typeof DE_FACTURAS[number];
   const enLaDireccion = params.get('vista');
-  const pedida: Vista = enLaDireccion === 'colaboradores' || (DE_FACTURAS as readonly string[]).includes(enLaDireccion ?? '')
+  const pedida: Vista = enLaDireccion === 'colaboradores' || enLaDireccion === 'envio' || (DE_FACTURAS as readonly string[]).includes(enLaDireccion ?? '')
     ? enLaDireccion as Vista : 'mes';
-  const vista: Vista = pedida !== 'colaboradores' && !veElMes ? 'colaboradores' : pedida === 'colaboradores' && !gestiona ? 'mes' : pedida;
+  // «Envío» y «Colaboradores» son de quien gestiona; las demás, de quien ve las facturas.
+  const deGestion = pedida === 'colaboradores' || pedida === 'envio';
+  const vista: Vista = !deGestion && !veElMes ? 'colaboradores' : deGestion && !gestiona ? 'mes' : pedida;
   const empresa = useEmpresaDeLaCabecera();
   const [quien, setQuien] = useQuienDeLaDireccion();
 
@@ -133,7 +136,7 @@ export default function FacturasColaboradoresPage() {
   };
 
   const cabecera = <PageHeader title="Facturas de colaboradores" subtitle="Colaboradores y vendedoras suben su factura del mes por un enlace personal, una por empresa y mes"
-    actions={<VerRecorrido id="facturas-colaboradores" />} />;
+    actions={vista === 'envio' ? <VerRecorrido id="envio-enlaces" /> : <VerRecorrido id="facturas-colaboradores" />} />;
   if (!veElMes && !gestiona) {
     return (
       <Pantalla>
@@ -145,7 +148,7 @@ export default function FacturasColaboradoresPage() {
   }
 
   const pestanas = ([
-    ['mes', 'Del mes', veElMes], ['enviadas', 'Enviadas', veElMes], ['por_validar', 'Por validar', veElMes], ['por_pagar', 'Por pagar', veElMes],
+    ['mes', 'Del mes', veElMes], ['envio', 'Envío de enlaces', gestiona], ['enviadas', 'Enviadas', veElMes], ['por_validar', 'Por validar', veElMes], ['por_pagar', 'Por pagar', veElMes],
     ['pagadas', 'Pagadas', veElMes], ['historial', 'Historial', veElMes], ['colaboradores', 'Colaboradores', gestiona],
   ] as const).filter(([, , puede]) => puede);
 
@@ -173,6 +176,7 @@ export default function FacturasColaboradoresPage() {
         ))}
       </div>
       {vista === 'mes' ? <DelMes empresas={empresas} empresa={empresa} quien={quien} filtroQuien={filtroQuien} />
+        : vista === 'envio' ? <EnvioDelMes empresa={empresa} />
         : vista === 'colaboradores' ? <Colaboradores empresas={empresas} empresa={empresa} quien={quien} filtroQuien={filtroQuien} />
           : <ListaDeFacturas key={vista} vista={vista} empresas={empresas} empresa={empresa} quien={quien} filtroQuien={filtroQuien} />}
     </Pantalla>
@@ -350,7 +354,7 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
               description={cargando ? undefined : 'Prueba con otra área u otro estado.'} />
           ) : (
             <EmptyState icon={FileText} title={cargando ? 'Cargando…' : 'Nada en este mes'}
-              description="El último día del mes, a las 10:00, se prepara el mes con los colaboradores activos." />
+              description="Los enlaces salen el último día del mes a las 10:00, o en la fecha que pongas en «Envío de enlaces»." />
           )
         ) : (
           <div className={`overflow-x-auto ${APILADA}`}>

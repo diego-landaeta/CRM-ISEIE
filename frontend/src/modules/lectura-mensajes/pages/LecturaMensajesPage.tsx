@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle, Copy, DownloadSimple, Robot, WarningCircle } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import { EnlaceFuera } from '@/shared/components/ui/PasoAPaso';
@@ -40,9 +41,9 @@ async function copiar(texto: string, que: string) {
   catch { toast({ title: 'No se pudo copiar', description: 'Selecciónalo y cópialo a mano.', variant: 'destructive' }); }
 }
 
-function Paso({ n, titulo, hecho, children }: { n: number; titulo: string; hecho?: boolean; children: ReactNode }) {
+function Paso({ n, 'data-recorrido': ancla, titulo, hecho, children }: { n: number; 'data-recorrido': string; titulo: string; hecho?: boolean; children: ReactNode }) {
   return (
-    <section aria-label={`Paso ${n}: ${titulo}`} className="bg-card border border-border rounded-md p-4 space-y-3">
+    <section data-recorrido={ancla} aria-label={`Paso ${n}: ${titulo}`} className="bg-card border border-border rounded-md p-4 space-y-3">
       <h2 className="font-semibold flex items-center gap-2">
         <span className="text-primary">{n}.</span> {titulo}
         {hecho && <CheckCircle size={16} weight="fill" className="text-success" aria-label="Hecho" />}
@@ -109,8 +110,9 @@ export default function LecturaMensajesPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Lectura de mensajes con IA" subtitle="Cada mañana, Claude lee los chats de WhatsApp de una empresa y deja los pendientes en la Cola del día." />
+    <div className="space-y-4 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      <PageHeader title="Lectura de mensajes con IA" subtitle="Cada mañana, Claude lee los chats de WhatsApp de una empresa y deja los pendientes en la Cola del día."
+        actions={<VerRecorrido id="lectura-mensajes" listo={!!estado} />} />
 
       {fallo && <p role="alert" className="text-sm text-destructive">No se pudo cargar: {fallo}</p>}
       {estado && !estado.puede_evaluar && (
@@ -120,7 +122,7 @@ export default function LecturaMensajesPage() {
         </p>
       )}
 
-      <Paso n={1} titulo="Elige la empresa" hecho={Boolean(empresa)}>
+      <Paso n={1} data-recorrido="lectura-paso-1" titulo="Elige la empresa" hecho={Boolean(empresa)}>
         <Field label="Empresa" required hint="Una sola. Este Claude no podrá leer los chats de ninguna otra.">
           <Select value={empresaId} onChange={(v: string) => { setEmpresaId(v); setUrl(null); }} ariaLabel="Empresa"
             options={[{ value: '', label: estado ? 'Elige una empresa' : 'Cargando…' },
@@ -131,7 +133,7 @@ export default function LecturaMensajesPage() {
 
       {empresa && (
         <>
-          <Paso n={2} titulo="Conecta Claude con esta empresa" hecho={empresa.conector?.autorizada}>
+          <Paso n={2} data-recorrido="lectura-paso-2" titulo="Conecta Claude con esta empresa" hecho={empresa.conector?.autorizada}>
             {url ? (
               <div className="space-y-2">
                 <pre className="rounded-md bg-muted p-3 text-xs whitespace-pre-wrap break-all">{url}</pre>
@@ -152,7 +154,7 @@ export default function LecturaMensajesPage() {
             </ol>
           </Paso>
 
-          <Paso n={3} titulo="Descarga las instrucciones">
+          <Paso n={3} data-recorrido="lectura-paso-3" titulo="Descarga las instrucciones">
             <p className="text-sm text-muted-foreground">El archivo dice a Claude qué leer, qué guardar y qué no puede hacer. Está hecho para {empresa.nombre}.</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={PRINCIPAL} onClick={descargar}><DownloadSimple size={16} weight="bold" /> Descargar el .md</button>
@@ -164,7 +166,7 @@ export default function LecturaMensajesPage() {
             </details>
           </Paso>
 
-          <Paso n={4} titulo="Programa la tarea en Claude Code">
+          <Paso n={4} data-recorrido="lectura-paso-4" titulo="Programa la tarea en Claude Code">
             <ol className="list-decimal pl-5 text-sm text-muted-foreground space-y-1">
               <li>En <EnlaceFuera href="https://claude.ai/code/routines">Claude Code › Tareas programadas</EnlaceFuera>, crea una tarea nueva.</li>
               <li>Pega las instrucciones y deja marcado solo el conector de {empresa.nombre}.</li>
@@ -177,7 +179,7 @@ export default function LecturaMensajesPage() {
             <p className="text-xs text-muted-foreground">Funciona con el ordenador apagado.</p>
           </Paso>
 
-          <Paso n={5} titulo="Comprueba que funciona" hecho={empresa.hoy.chats > 0 && empresa.hoy.evaluados === empresa.hoy.chats}>
+          <Paso n={5} data-recorrido="lectura-paso-5" titulo="Comprueba que funciona" hecho={empresa.hoy.chats > 0 && empresa.hoy.evaluados === empresa.hoy.chats}>
             <p className="text-sm">
               {empresa.hoy.chats === 0 ? 'Hoy no hay chats pendientes en esta empresa.'
                 : <><b>{empresa.hoy.evaluados} de {empresa.hoy.chats}</b> chats de hoy tienen ya su pendiente escrito por la IA.</>}
