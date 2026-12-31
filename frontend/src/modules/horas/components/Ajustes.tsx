@@ -14,7 +14,7 @@ const aTexto = (o: object, claves: string[]): Campos => Object.fromEntries(
 const numero = (v: string) => (v === '' ? null : Number(v));
 
 const DEL_CONTADOR = ['capturas', 'cada_min', 'pausa_min'];
-const GENERALES = [...DEL_CONTADOR, 'guardar_dias', 'dias_tras_pago'];
+const GENERALES = [...DEL_CONTADOR, 'dias_tras_pago'];
 const contador = (c: Campos) => ({
   capturas: (c.capturas || null) as ModoCapturas | null, cada_min: numero(c.cada_min), pausa_min: numero(c.pausa_min),
 });
@@ -68,7 +68,6 @@ function Generales() {
     e.preventDefault();
     const c = campos!;
     const body: Partial<AjustesGenerales> = { ...contador(c) };
-    if (c.guardar_dias) body.guardar_dias = Number(c.guardar_dias);
     if (c.dias_tras_pago) body.dias_tras_pago = Number(c.dias_tras_pago);
     guardar(() => horasApi.guardarAjustes(body));
   }
@@ -80,10 +79,6 @@ function Generales() {
       {campos && (
         <form onSubmit={enviar} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <CamposDelContador campos={campos} cambiar={setCampos} apagados={!puede} />
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            Plazo máximo sin pago (días, aún no borra)
-            <input type="number" min={1} max={365} className={`${CAMPO} text-foreground`} disabled={!puede} value={campos.guardar_dias} onChange={(e) => setCampos({ ...campos, guardar_dias: e.target.value })} />
-          </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             Tras pagar la factura, borrar a los (días)
             <input type="number" min={0} max={90} className={`${CAMPO} text-foreground`} disabled={!puede} value={campos.dias_tras_pago} onChange={(e) => setCampos({ ...campos, dias_tras_pago: e.target.value })} />

@@ -1,6 +1,6 @@
 import { query, getClient } from '../../shared/config/db.js';
 
-const COLUMNAS_AJUSTES = ['capturas', 'cada_min', 'pausa_min', 'guardar_dias', 'dias_tras_pago', 'conservar'];
+const COLUMNAS_AJUSTES = ['capturas', 'cada_min', 'pausa_min', 'dias_tras_pago', 'conservar'];
 
 // ── Equipos (la clave se guarda solo como huella) ──────────────────────────
 export async function crearEquipo({ userId, nombre, tokenHash, dias }) {
