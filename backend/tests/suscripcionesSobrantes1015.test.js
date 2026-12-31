@@ -25,7 +25,7 @@ describe.skipIf(!hayBase)('#1015 · suscripciones sobrantes, en la base', () => 
     `INSERT INTO conversions (lead_id, project_id, producto_contratado, importe_total, importe_pagado, fecha_conversion, stripe_subscription_id, suscripcion_estado)
      VALUES ($1, $2, 'Curso de prueba', $3, 0, CURRENT_DATE, $4, 'activa') RETURNING id`, [lead, proyecto, total, principal])).id;
   const cobro = async (v, importe, s) => {
-    await query('INSERT INTO conversion_payments (conversion_id, importe, fecha_pago) VALUES ($1, $2, CURRENT_DATE)', [v, importe]);
+    await query('INSERT INTO conversion_payments (conversion_id, importe, fecha) VALUES ($1, $2, CURRENT_DATE)', [v, importe]);
     return (await uno(
       `INSERT INTO stripe_payments (project_id, stripe_id, amount, currency, status, conversion_id, stripe_subscription_id, suscripcion_buscada, stripe_created_at)
        VALUES ($1, $2, $3, 'eur', 'succeeded', $4, $5, true, NOW()) RETURNING id`, [proyecto, `ch_${M}_${n += 1}`, importe, v, s])).id;
