@@ -131,7 +131,7 @@ export default function ExportDialog({ open, onClose, scope, title = 'Exportar',
                 <div className="text-xs font-bold text-muted-foreground">Columnas</div>
                 <div className="flex items-center gap-2 text-xs">
                   <button onClick={() => setSelected(Object.fromEntries(columns.map((c) => [c.key, true])))} className="text-primary hover:underline">Todas</button>
-                  <span className="text-muted-foreground/40">·</span>
+                  <span className="text-tenue">·</span>
                   <button onClick={() => setSelected(Object.fromEntries(columns.map((c) => [c.key, false])))} className="text-muted-foreground hover:text-foreground">Ninguna</button>
                 </div>
               </div>
@@ -145,7 +145,7 @@ export default function ExportDialog({ open, onClose, scope, title = 'Exportar',
                       className="w-4 h-4"
                     />
                     <span className="flex-1">{c.label}</span>
-                    <span className="text-[11px] text-muted-foreground/60 font-mono">{c.key}</span>
+                    <span className="text-[11px] text-tenue font-mono">{c.key}</span>
                   </label>
                 ))}
               </div>

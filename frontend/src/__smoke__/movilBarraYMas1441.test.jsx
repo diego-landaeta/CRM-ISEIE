@@ -164,8 +164,9 @@ describe('el «Más» del móvil', () => {
     const orden = ['Tareas', 'Ventas', 'Clientes'].map((n) => filas.indexOf(n));
     expect(orden.every((i, k) => i >= 0 && (k === 0 || i > orden[k - 1])), filas.join(', ')).toBe(true);
     for (const nombre of ['Hoy', 'WhatsApp', 'Prospectos']) expect(filas).not.toContain(nombre);
-    // Ventas lleva pestañas dentro (Ventas, Links de pago…): «›» y ninguna cuenta.
-    expect(within(trabajo).getByRole('link', { name: 'Ventas' }).lastElementChild?.tagName.toLowerCase()).toBe('svg');
+    // Clientes lleva pestañas dentro: «›» y ninguna cuenta. Links de pago, a la vista y sin «›».
+    expect(within(trabajo).getByRole('link', { name: 'Links de pago' }).lastElementChild?.tagName.toLowerCase()).toBe('span');
+    expect(within(trabajo).getByRole('link', { name: 'Clientes' }).lastElementChild?.tagName.toLowerCase()).toBe('svg');
     // «Mi trabajo» es el primer grupo; «Avisos y ayuda» ya no es un grupo aparte.
     expect(menu.querySelector('[role="group"]')).toBe(trabajo);
     expect(within(menu).getByRole('link', { name: 'Cobros' })).toBeInTheDocument();
