@@ -11,7 +11,7 @@ import { enviarNotaAhora, programarNota, traerProgramada, type AQuien, type Prog
  */
 
 const A_QUIEN: Array<{ valor: AQuien; texto: string }> = [
-  { valor: 'gestion', texto: 'Administradores y gestoras' },
+  { valor: 'gestion', texto: 'Administración, gestoras y tutores redactores' },
   { valor: 'equipo', texto: 'Todo el equipo' },
 ];
 const cuantas = (n: number) => `${n} ${n === 1 ? 'persona' : 'personas'}`;

@@ -142,8 +142,8 @@ export async function refresh(refreshToken) {
   const projects = await authModel.getUserProjects(user.id, user.role);
   const activeProjectId = projects.length > 0 ? projects[0].id : null;
 
-  // Revocar token viejo y generar uno nuevo (rotacion)
-  await authModel.revokeRefreshToken(tokenHash);
+  // Rotacion: uno nuevo, y al viejo le quedan 30 s (dos pestañas, recarga doble)
+  await authModel.caducarTrasRotacion(tokenHash);
   const newRefreshToken = generateRefreshToken();
   const newRefreshTokenHash = hashToken(newRefreshToken);
 
@@ -167,7 +167,7 @@ export async function refresh(refreshToken) {
 export async function logout(refreshToken, userId, ipAddress) {
   if (refreshToken) {
     const tokenHash = hashToken(refreshToken);
-    await authModel.revokeRefreshToken(tokenHash);
+    await authModel.revocarAlCerrarSesion(tokenHash);
   }
 
   if (userId) {
