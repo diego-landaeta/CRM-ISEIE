@@ -5,6 +5,7 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 // Sin `globals` en vitest, Testing Library no limpia sola entre pruebas.
 afterEach(cleanup);
 import { MemoryRouter } from 'react-router-dom';
+import { ConfirmProvider } from '@/shared/components/ui/useConfirm';
 
 /**
  * WooCommerce · guardar las credenciales. Desde el repaso de seguridad del
@@ -39,7 +40,7 @@ beforeEach(() => {
 
 describe('WooCommerce · guardar las credenciales', () => {
   it('manda el campus en la dirección, que es lo que comprueba el servidor', async () => {
-    render(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    render(<MemoryRouter><ConfirmProvider><WooCommercePage /></ConfirmProvider></MemoryRouter>);
     fireEvent.change(await screen.findByPlaceholderText('https://tu-tienda.com'), { target: { value: 'https://tienda.test' } });
     fireEvent.change(screen.getByPlaceholderText('Consumer key (ck_...)'), { target: { value: 'ck_x' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -56,10 +57,10 @@ describe('WooCommerce · guardar las credenciales', () => {
     get.mockImplementation(async (url) => (String(url).includes('credentials?projectId=10')
       ? { success: true, data: { store_url: 'https://psiko.test', consumer_key: 'ck_psiko', source_strategy: 'wc_only' } }
       : { success: true, data: url.includes('credentials') ? null : [] }));
-    const { rerender } = render(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    const { rerender } = render(<MemoryRouter><ConfirmProvider><WooCommercePage /></ConfirmProvider></MemoryRouter>);
     await waitFor(() => expect(screen.getByPlaceholderText('https://tu-tienda.com').value).toBe('https://psiko.test'));
     CAMPUS.actual = { id: 20, nombre: 'Fono' };
-    rerender(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    rerender(<MemoryRouter><ConfirmProvider><WooCommercePage /></ConfirmProvider></MemoryRouter>);
     await waitFor(() => expect(get).toHaveBeenCalledWith('/woocommerce/credentials?projectId=20'));
     await waitFor(() => expect(screen.getByPlaceholderText('https://tu-tienda.com').value).toBe(''));
     expect(screen.getByPlaceholderText('Consumer key (ck_...)').value).toBe('');
@@ -69,7 +70,7 @@ describe('WooCommerce · guardar las credenciales', () => {
   // servidor lento el doble clic mandaba dos veces lo mismo.
   it('sin red, el aviso dice qué ha pasado', async () => {
     put.mockRejectedValue(Object.assign(new Error('Network Error'), { data: undefined }));
-    render(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    render(<MemoryRouter><ConfirmProvider><WooCommercePage /></ConfirmProvider></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast.mock.calls.at(-1)[0]).toMatchObject({ title: 'No se han guardado las credenciales', description: expect.stringMatching(/conexión/) });
@@ -78,7 +79,7 @@ describe('WooCommerce · guardar las credenciales', () => {
   it('mientras guarda, «Guardar» no se puede volver a pulsar', async () => {
     let soltar;
     put.mockImplementation(() => new Promise((r) => { soltar = () => r({ success: true, data: {} }); }));
-    render(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    render(<MemoryRouter><ConfirmProvider><WooCommercePage /></ConfirmProvider></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'Guardar' }));
     const boton = await screen.findByRole('button', { name: 'Guardando…' });
     expect(boton.disabled).toBe(true);
@@ -91,7 +92,7 @@ describe('WooCommerce · guardar las credenciales', () => {
   // QA de la #1409, ronda 6: los campos de la conexión solo tenían el texto de
   // ejemplo, que desaparece al rellenarlos; nada decía qué era cada uno.
   it('cada campo de la conexión tiene su nombre', async () => {
-    render(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    render(<MemoryRouter><ConfirmProvider><WooCommercePage /></ConfirmProvider></MemoryRouter>);
     for (const nombre of ['Dirección de la tienda', 'Clave de cliente', 'Clave secreta de cliente', 'Usuario de WordPress', 'Contraseña de aplicación']) {
       expect(await screen.findByLabelText(nombre)).toBeTruthy();
     }

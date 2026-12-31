@@ -3,6 +3,7 @@ import { getCreds } from './wc.model.js';
 import { query } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { proyectosDelAmbito } from '../../shared/utils/ambito.js';
+import { anotar, ACCIONES } from '../credentials/credentials.registro.js';
 
 /**
  * Pedidos de WooCommerce (#14): listado, sincronización a mano, interruptor y
@@ -58,6 +59,7 @@ export async function configurar(req, res, next) {
     if (typeof req.body?.sync_orders !== 'boolean') throw new AppError('sync_orders tiene que ser true o false', 400, 'VALIDATION_ERROR');
     const { rowCount } = await query(`UPDATE wc_credentials SET sync_orders = $2 WHERE project_id = $1`, [id, req.body.sync_orders]);
     if (!rowCount) throw new AppError('Este campus no tiene credenciales de WooCommerce', 404, 'NOT_FOUND');
+    await anotar(req, ACCIONES.CAMBIAR, { servicio: 'woocommerce', projectId: id });
     res.json({ success: true, data: { project_id: id, sync_orders: req.body.sync_orders } });
   } catch (err) { next(err); }
 }
@@ -66,7 +68,9 @@ export async function configurar(req, res, next) {
 export async function secretoDelAviso(req, res, next) {
   try {
     const id = await campusDe(req);
+    const antes = await getCreds(id);
     const secreto = await orders.crearSecretoDelAviso(id);
+    await anotar(req, antes?.webhook_secret ? ACCIONES.CAMBIAR : ACCIONES.CREAR, { servicio: 'woocommerce', projectId: id });
     res.json({ success: true, data: { project_id: id, secreto, ruta: `/api/woocommerce/webhook/${id}` } });
   } catch (err) { next(err); }
 }

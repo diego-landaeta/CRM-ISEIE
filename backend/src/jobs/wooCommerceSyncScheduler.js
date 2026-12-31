@@ -70,11 +70,15 @@ async function syncProject(creds) {
   }
 }
 
-async function tick() {
+export async function tick() {
   if (running) return;
   running = true;
   try {
-    const { rows } = await query(`SELECT * FROM wc_credentials WHERE active = true AND auto_sync_enabled = true`);
+    // Antes era un SELECT crudo aquí mismo: tras cifrar, el consumer_secret
+    // llegaba siempre vacío. listaParaAutoSync() descifra (y migra si hacía
+    // falta) cada fila antes de dársela a syncProject (hallazgo de Diego,
+    // CRM-ISEIE#844).
+    const rows = await wcModel.listaParaAutoSync();
     for (const c of rows) await syncProject(c);
   } catch (err) {
     logger.error({ err }, 'WC scheduler tick error');
