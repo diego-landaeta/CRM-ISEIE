@@ -136,6 +136,7 @@ export const FUNCIONES_QUE_LEEN = new Set([
   'mod_assign_get_grades',
   'mod_url_get_urls_by_courses',
   'local_crm_cuenta',
+  'local_crm_buscar_cuentas',
   'local_crm_mensajes_desde',
 ]);
 
@@ -351,6 +352,42 @@ export async function cuentaDelCampus(conexion, moodleUserId, opciones) {
   try {
     const r = await llamar(conexion, 'local_crm_cuenta', { userid: moodleUserId }, opciones);
     return { existe: Boolean(r?.existe), esAdministrador: Boolean(r?.siteadmin), permitida: Boolean(r?.permitida) };
+  } catch (err) {
+    if (err instanceof MoodleError && (err.codigo === 'SIN_FUNCION' || err.codigo === 'PERMISO')) return null;
+    throw err;
+  }
+}
+
+/**
+ * Cuentas del campus que dan clase, por nombre, usuario o correo (o parte), con el plugin del CRM
+ * (`local_crm_buscar_cuentas`, 1.21.0; CRM-ISEIE#882). El plugin nunca devuelve alumnos y da diez
+ * como mucho. Con un plugin anterior la función no está: null, y se busca solo por correo.
+ */
+export async function buscarCuentasDelCampus(conexion, texto, opciones) {
+  try {
+    const r = await llamar(conexion, 'local_crm_buscar_cuentas', { texto }, opciones);
+    return {
+      hayMas: Boolean(r?.hay_mas),
+      cuentas: (Array.isArray(r?.cuentas) ? r.cuentas : []).map((c) => ({
+        id: Number(c.id), nombre: c.nombre || null, usuario: c.usuario || null, email: c.correo || null,
+        suspendido: Boolean(c.suspendida), adminDelSitio: Boolean(c.siteadmin), permitida: Boolean(c.permitida),
+      })),
+    };
+  } catch (err) {
+    if (err instanceof MoodleError && (err.codigo === 'SIN_FUNCION' || err.codigo === 'PERMISO')) return null;
+    throw err;
+  }
+}
+
+/**
+ * Pone o quita a una administradora del sitio que da clase en «Administradoras que dan clase»
+ * del campus (`local_crm_admin_tutora_permitir`, 1.21.0). Devuelve si queda permitida, o null
+ * con un plugin anterior. No está en FUNCIONES_QUE_LEEN: escribe.
+ */
+export async function permitirAdminTutora(conexion, moodleUserId, permitir, opciones) {
+  try {
+    const r = await llamar(conexion, 'local_crm_admin_tutora_permitir', { userid: moodleUserId, permitir: permitir ? 1 : 0 }, opciones);
+    return { permitida: Boolean(r?.permitida) };
   } catch (err) {
     if (err instanceof MoodleError && (err.codigo === 'SIN_FUNCION' || err.codigo === 'PERMISO')) return null;
     throw err;

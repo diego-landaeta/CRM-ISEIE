@@ -41,11 +41,11 @@ export const RECORRIDOS_CUENTA_MOODLE: Record<IdRecorridoCuentaMoodle, Recorrido
       {
         donde: anclaje('cuenta-moodle-buscar'),
         titulo: 'Buscar su cuenta',
-        texto: 'Escribe el correo con el que entra a Moodle y pulsa «Buscar». Solo vale la cuenta con la que da clase en ese campus. Al pulsar «Enlazar», el CRM pide confirmar antes de guardar.',
+        texto: 'Escribe su nombre, su usuario o el correo con el que entra a Moodle y pulsa «Buscar». Solo vale la cuenta con la que da clase en ese campus. Al pulsar «Enlazar», el CRM pide confirmar antes de guardar.',
       },
       {
         titulo: 'La cuenta de administración',
-        texto: 'Si el correo es el de la cuenta de administración del sitio, sale un aviso: las acciones saldrán con el nombre de esa cuenta y responderá y corregirá desde Moodle. Solo se enlaza si marcas que lo confirmas.',
+        texto: 'Si es la cuenta de administración del sitio, sale un aviso y solo se enlaza si marcas que lo confirmas. Responderá y corregirá desde Moodle; si activas «Que pueda responder y corregir desde el CRM», también desde aquí, en los cursos donde da clase.',
       },
       {
         donde: anclaje('cuenta-moodle-desenlazar'),

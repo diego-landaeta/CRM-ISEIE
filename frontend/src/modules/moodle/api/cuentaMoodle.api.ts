@@ -27,6 +27,8 @@ export interface CampusCuentaMoodle {
   admin_sitio_excepcion: boolean;
   admin_sitio_excepcion_at: string | null;
   admin_sitio_excepcion_por: string | null;
+  /** Con la excepción: si el campus la deja responder y corregir desde el CRM. */
+  admin_sitio_permitida?: boolean;
   /** En cuántos cursos tiene un rol de tutora y en cuántos está (#1394). null = no se sabe. */
   cursos_tutora?: number | null;
   cursos_matriculada?: number | null;
@@ -41,8 +43,10 @@ export interface CuentasMoodleDeLaFicha {
   admin_del_sitio?: boolean;
 }
 
-/** Una cuenta de Moodle encontrada por su correo. */
-export interface CuentaMoodleEncontrada { id: number; nombre: string | null; email: string | null; suspendido: boolean }
+/** Una cuenta de Moodle encontrada. Buscando por nombre o usuario vienen también `usuario` y `admin_del_sitio`. */
+export interface CuentaMoodleEncontrada {
+  id: number; nombre: string | null; email: string | null; suspendido: boolean; usuario?: string | null; admin_del_sitio?: boolean;
+}
 
 export async function getCuentasMoodle(userId: number): Promise<CuentasMoodleDeLaFicha> {
   const res = await client.get(`/users/${userId}/moodle-campus`);
@@ -54,6 +58,20 @@ export async function buscarCuentaMoodle(userId: number, projectId: number, corr
   const res = await client.get(`/users/${userId}/moodle-campus/${projectId}/buscar-cuenta?q=${encodeURIComponent(correo)}`);
   if (!res.success) throw new Error(res.error || 'No se pudo buscar la cuenta');
   return res.data ?? null;
+}
+
+/** Por nombre, usuario o parte del correo: solo cuentas que dan clase en ese campus, diez como mucho. */
+export async function buscarCuentasMoodle(userId: number, projectId: number, texto: string): Promise<{ cuentas: CuentaMoodleEncontrada[]; hay_mas: boolean }> {
+  const res = await client.get(`/users/${userId}/moodle-campus/${projectId}/buscar-cuentas?q=${encodeURIComponent(texto)}`);
+  if (!res.success) throw new Error(res.error || 'No se pudo buscar la cuenta');
+  return res.data;
+}
+
+/** «Que pueda responder y corregir desde el CRM», con la cuenta de administración del sitio. */
+export async function permitirResponderMoodle(userId: number, projectId: number, permitir: boolean): Promise<CuentasMoodleDeLaFicha> {
+  const res = await client.post(`/users/${userId}/moodle-campus/${projectId}/responder`, { permitir });
+  if (!res.success) throw new Error(res.error || 'No se pudo cambiar');
+  return res.data;
 }
 
 /** Con `excepcionAdminDelSitio`, la cuenta de administración del sitio, confirmada en la ficha. */

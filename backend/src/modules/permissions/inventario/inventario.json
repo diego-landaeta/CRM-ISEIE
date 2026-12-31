@@ -22168,6 +22168,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/users/:id/moodle-campus/:projectId/buscar-cuentas",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "GET",
+  "ruta": "/api/users/:id/moodle-campus/:projectId/buscar-cuentas",
+  "relativa": "GET /:id/moodle-campus/:projectId/buscar-cuentas",
+  "controlador": "buscarCuentas",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "users.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/users/:id/moodle-campus/:projectId/responder",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "POST",
+  "ruta": "/api/users/:id/moodle-campus/:projectId/responder",
+  "relativa": "POST /:id/moodle-campus/:projectId/responder",
+  "controlador": "responder",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "users.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/users/:id/moodle-campus/:projectId/vincular",
   "tipo": "ruta",
   "modulo": "users",

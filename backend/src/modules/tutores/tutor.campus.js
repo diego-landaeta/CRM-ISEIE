@@ -27,7 +27,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import {
   usuarioPorCorreo, usuarioPor, estadoDeLaMatricula, MoodleError, cuentaDelToken, cuentaDelCampus, cursosDe, matriculadosDe, esRolDeTutora,
-  cursosComoTutora,
+  cursosComoTutora, buscarCuentasDelCampus, permitirAdminTutora,
 } from '../../shared/services/moodle.client.js';
 import { enEspera, mensajeDeEspera } from '../moodle/moodle.tokenRechazado.js';
 import { rolesDeTutoraDelCampus } from '../../shared/services/moodle.client.js';
@@ -504,6 +504,64 @@ export async function buscarCuentaMoodle(tutorId, projectId, texto, opciones = {
   } catch (err) {
     throw errorDelCampus(err, 'No se ha podido buscar en el campus.');
   }
+}
+
+/**
+ * Buscar su cuenta por nombre, usuario o parte del correo (CRM-ISEIE#882, plugin 1.21.0). Salen solo
+ * cuentas que dan clase en el campus; la del propio CRM no. Al enlazar se vuelve a comprobar todo
+ * (`vincularAMano`), así que esto no abre nada nuevo.
+ */
+export async function buscarCuentasMoodle(tutorId, projectId, texto, opciones = {}) {
+  await exigirCampusDeLaTutora(tutorId, projectId);
+  const conexion = await conexionUsable(projectId);
+  const q = String(texto || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  if (q.length < 3) throw new AppError('Escribe al menos 3 letras de su nombre, su usuario o su correo.', 400, 'VALIDATION_ERROR');
+  let r;
+  try {
+    r = await buscarCuentasDelCampus(conexion, q, opciones);
+  } catch (err) {
+    throw errorDelCampus(err, 'No se ha podido buscar en el campus.');
+  }
+  if (!r) throw new AppError('Este campus aún no deja buscar por nombre: escribe su correo de Moodle completo.', 409, 'PLUGIN_ANTIGUO');
+  return r;
+}
+
+/** Los rechazos del plugin al permitir (1.21.0), dichos para quien está en la ficha. */
+const RECHAZO_AL_PERMITIR = {
+  admintutoranoadmin: 'En el campus esa cuenta ya no es de administración del sitio: no hace falta permitirla.',
+  admintutorasincursos: 'Esa cuenta no da clase en ningún curso del campus: primero tiene que ser profesora de alguno.',
+  admintutoraocupado: 'El campus está guardando otro cambio. Vuelve a probar en unos segundos.',
+};
+
+/**
+ * «Que pueda responder y corregir desde el CRM» (CRM-ISEIE#882): pone o quita la cuenta enlazada en
+ * «Administradoras que dan clase» del campus (CRM#1118), sin entrar en Moodle. Solo para quien
+ * está enlazada con la cuenta de administración del sitio como excepción confirmada: el resto ya
+ * puede. Lo que queda es lo que dice el campus, no lo que se pidió.
+ */
+export async function permitirResponder(tutorId, projectId, permitir, opciones = {}) {
+  await exigirCampusDeLaTutora(tutorId, projectId);
+  const { rows: [f] } = await query(
+    'SELECT moodle_user_id, admin_sitio_excepcion_at FROM tutor_campus WHERE tutor_id = $1 AND project_id = $2', [tutorId, projectId]);
+  if (!f?.moodle_user_id || !f.admin_sitio_excepcion_at) {
+    throw new AppError('Solo hace falta con una cuenta de administración del sitio enlazada en este campus.', 409, 'SIN_EXCEPCION');
+  }
+  const conexion = await conexionUsable(projectId);
+  let r;
+  try {
+    r = await permitirAdminTutora(conexion, Number(f.moodle_user_id), permitir === true, opciones);
+  } catch (err) {
+    const rechazo = RECHAZO_AL_PERMITIR[err?.errorcode];
+    throw rechazo ? new AppError(rechazo, 409, 'NO_SE_PUEDE_PERMITIR') : errorDelCampus(err, 'No se ha podido cambiar en el campus.');
+  }
+  if (!r) {
+    throw new AppError('El plugin de este campus es anterior a la 1.21.0: hay que ponerlo al día para hacerlo desde aquí.', 409, 'PLUGIN_ANTIGUO');
+  }
+  // Solo si sigue enlazada con esa misma cuenta: si alguien la cambió mientras, no se toca la nueva.
+  await query(
+    'UPDATE tutor_campus SET admin_sitio_permitida = $3 WHERE tutor_id = $1 AND project_id = $2 AND moodle_user_id = $4 AND admin_sitio_excepcion_at IS NOT NULL',
+    [tutorId, projectId, r.permitida, f.moodle_user_id]);
+  return { moodleUserId: Number(f.moodle_user_id), permitida: r.permitida };
 }
 
 /**

@@ -379,6 +379,8 @@ function enCristiano(action, details) {
     // CRM-ISEIE#882: desde la ficha de Usuarios. La de administración del sitio solo se enlaza como excepción confirmada.
     'moodle.enlazar_cuenta': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id})`,
     'moodle.enlazar_cuenta_admin': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de ADMINISTRACIÓN DEL SITIO de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id}), como excepción confirmada`,
+    'moodle.permitir_responder': `Permitió que ${d.nombre || `usuario ${d.usuario_id}`} responda y corrija desde el CRM con la cuenta de administración del sitio (campus ${d.project_id})`,
+    'moodle.quitar_responder': `Quitó a ${d.nombre || `usuario ${d.usuario_id}`} el permiso de responder y corregir desde el CRM con la cuenta de administración del sitio (campus ${d.project_id})`,
     'moodle.desenlazar_cuenta': `Desenlazó la cuenta de Moodle de ${d.nombre || `usuario ${d.usuario_id}`} (campus ${d.project_id})`,
     password_changed: 'Cambió su contraseña',
     change_password: 'Cambió su contraseña',
