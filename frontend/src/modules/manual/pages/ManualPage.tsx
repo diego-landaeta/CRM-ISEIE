@@ -1662,7 +1662,7 @@ export default function ManualPage() {
         <SectionHeader id="roles" label="Roles y permisos"
           description="Qué puede hacer cada rol, y los roles a medida para lo que no encaja en ninguno" />
         <P>
-          Está en <strong>Ajustes</strong> (la rueda de abajo), pestaña «Roles y permisos». A la izquierda, los roles fijos y los roles a
+          Está en <strong>Configuración del CRM</strong> (pulsa tu nombre, abajo en el menú), pestaña «Roles y permisos». A la izquierda, los roles fijos y los roles a
           medida, cada uno con cuántas personas lo tienen. A la derecha, todo lo que trae el elegido, por secciones del menú, con
           casillas. Lo de una persona suelta no se cambia aquí: se cambia en su ficha de Usuarios.
         </P>
