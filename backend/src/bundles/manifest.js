@@ -24,14 +24,14 @@ export const BUNDLES = {
   },
   comercial: {
     label: 'Comercial / Ventas',
-    description: 'Productos + conversiones + comisiones + tutores + matriculas + dossiers',
+    description: 'Productos + conversiones + comisiones + tutores + matrículas + dossiers',
     modules: ['products', 'product-categories', 'cursos-pendientes', 'conversions', 'sales', 'commissions', 'tutores', 'consultas', 'matriculas', 'apostillas', 'dossiers', 'documents'],
     requires: ['core'],
   },
   accounting: {
     label: 'Contabilidad',
     description: 'Ingresos + egresos + cuentas por cobrar/pagar + integraciones (Stripe/Brevo)',
-    modules: ['accounting', 'expenses', 'accounts-payable', 'integrations', 'stripe-payments', 'invoices', 'facturacion-auditoria', 'facturacion-ajustes', 'conciliacion', 'facturas-colaborador', 'cobros-externos', 'factura-automatica', 'monitask', 'links-pago', 'impagos'],
+    modules: ['accounting', 'expenses', 'accounts-payable', 'integrations', 'stripe-payments', 'invoices', 'facturacion-auditoria', 'facturacion-ajustes', 'conciliacion', 'facturas-colaborador', 'cobros-externos', 'factura-automatica', 'monitask', 'horas', 'links-pago', 'impagos'],
     requires: ['core'],
   },
   payroll: {

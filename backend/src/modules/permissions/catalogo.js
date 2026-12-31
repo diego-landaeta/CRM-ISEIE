@@ -322,7 +322,8 @@ export const SECCIONES = [
           // «Avisar al tutor» desde Comisiones (CRM-ISEIE#188, gemela de CRM#165). Como en el 360.
           a('avisar', 'Avisar de comisiones', 'Ver el aviso de comisiones y mandarlo al tutor.', TODOS),
           a('liquidar', 'Liquidar comisiones', 'Pagar o revertir las comisiones de un tutor (mueve dinero).', ADMIN, { requiere: ['tutores.gestionar'] }),
-          a('ajustes', 'Ajustes de comisiones', 'Cambiar los porcentajes y reglas de las comisiones.', ADMIN, { requiere: ['tutores.gestionar'] }),
+          // CRM#1251 / CRM-ISEIE#869: también el remitente de «Avisar al tutor» de cada empresa de sus campus.
+          a('ajustes', 'Ajustes de comisiones', 'Cambiar los porcentajes y reglas de las comisiones, y el buzón de facturación y el nombre con los que sale «Avisar al tutor» en cada empresa de sus campus (con correo de prueba).', ADMIN, { requiere: ['tutores.gestionar'] }),
           a('contrasena', 'Contraseña de un tutor', 'Ponerle contraseña nueva a un tutor de sus campus.', ADMIN, { requiere: ['tutores.gestionar'] }),
           a('cambiar_correo', 'Correo de un tutor', 'Cambiar el correo de un tutor (es el de su factura).', NADIE, { requiere: ['tutores.gestionar'] }),
           // CRM-ISEIE#1018 (gemela de CRM#1426): en su ficha, sus cursos de Moodle con su rol. Solo
@@ -391,7 +392,9 @@ export const SECCIONES = [
           // factura sigue el modo del CRM (en ISEIE, «Por enviar» para administración).
           a('envio_auto', 'Elegir el envío de la factura', '«Enviar factura automáticamente: Sí / No» y «Enviar a este correo» al registrar una venta o crear un link, y cambiarlo en la venta.', ADMIN),
           a('automatica', 'Ver la facturación automática', 'Los formularios de datos fiscales (enviados, contestados y vencidos), las facturas que salieron solas y las que esperan revisión. Una gestora, las de sus alumnos.', [...ADMIN, 'gestor']),
-          a('automatica_configurar', 'Configurar la facturación automática', 'Encender/apagar por campus, días de plazo, envío del PDF, revisión de administración y la auditoría (antes solo por el .env, #835).', ADMIN),
+          // Solo superadmin de serie: encender la emisión automática o quitar la pausa no lo decide
+          // cada empresa. A quien haga falta se le da en su ficha.
+          a('automatica_configurar', 'Configurar la facturación automática', 'Encender/apagar por campus, días de plazo, envío del PDF, revisión de administración y la auditoría (antes solo por el .env, #835).', NADIE),
           a('editar_fechas', 'Cambiar fechas', 'Cambiar la fecha de emisión y de pago, sin tocar importes.', [...ADMIN, 'gestor']),
           a('edit', 'Editar facturas', 'Cambiar cualquier dato de una factura.', [...ADMIN_SOPORTE, 'gestor']),
           a('configurar', 'Configurar la facturación', 'Empresas emisoras, regímenes, plantillas, series y ajustes.', ADMIN_SOPORTE),
@@ -451,7 +454,7 @@ export const SECCIONES = [
         clave: 'impagos', nombre: 'Impagos y suspensiones', acciones: [
           a('view', 'Ver impagos y suspensiones', 'Las cuotas que vencen hoy, las que se suspenden mañana, los alumnos suspendidos por impago y los reactivados. Una gestora, los suyos.', yPM(COMERCIAL)),
           a('acuerdo', 'Acordar otra fecha de pago', 'En la ficha, apuntar un acuerdo con el alumno con una fecha nueva para una cuota: aplaza el aviso y la suspensión y queda quién lo acordó.', COMERCIAL),
-          a('gestionar', 'Volver a revisar una cuota', 'Que una cuota que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta.', ADMIN_SOPORTE),
+          a('gestionar', 'Suspender ahora o volver a revisar una cuota', 'Suspender ya en Moodle por una cuota vencida, o que una que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta.', ADMIN_SOPORTE),
           a('ajustes', 'Encender la suspensión por impago', 'Por campus: apagado, solo avisos o suspender en Moodle; los días de margen, el tope diario y el correo de facturación que ve el alumno.', NADIE, { requiere: ['impagos.view'] }),
         ],
       },
@@ -484,6 +487,16 @@ export const SECCIONES = [
           a('view', 'Ver la actividad de Monitask', 'Horas, % de actividad, proyectos y tareas de cada persona, y el cotejo con las horas de sus facturas (de sus empresas).', ADMIN),
           a('capturas', 'Ver las capturas de Monitask', 'Las capturas de pantalla del día de cada persona (de sus empresas). El CRM no las guarda.', ADMIN, { requiere: ['monitask.view'] }),
           a('configurar', 'Configurar Monitask', 'Conectar la cuenta de Monitask, sincronizar y emparejar sus personas con las del CRM.', ADMIN, { independiente: true }),
+        ],
+      },
+      {
+        // Control de horas propio (#1329). Las horas, las capturas y los ajustes,
+        // por separado: las capturas son lo más delicado.
+        clave: 'horas', nombre: 'Control de horas', acciones: [
+          a('view', 'Ver las horas', 'Las horas que mide el contador a cada persona (de sus empresas).', ADMIN),
+          a('capturas', 'Ver las capturas del contador', 'Las capturas de pantalla de cada persona (de sus empresas).', ADMIN, { requiere: ['horas.view'] }),
+          a('configurar', 'Configurar el control de horas', 'Los ajustes del contador, generales y de cada persona.', ADMIN, { independiente: true }),
+          a('fichar', 'Usar el contador de horas', 'Registrar sus horas con el programa, llevar sus tareas y ver sus capturas.', ['admin', 'colaborador', 'tutor_redactor'], { propia: true, independiente: true }),
         ],
       },
       {
@@ -611,6 +624,9 @@ export const SECCIONES = [
           // exige además el permiso de la pantalla que hace lo mismo.
           a('escribir_prospectos', 'Cambiar prospectos desde Claude', 'Desde Claude conectado por MCP: poner la formación de interés, mover el paso o el próximo contacto, reasignar y unir duplicados de los prospectos de sus campus, con nota en la ficha. No crea ni borra prospectos.', NADIE,
             { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar', 'leads.edit'] }),
+          // Tarea 2059 (28/12/2026): asociar un cobro de Stripe a su alumno. Ningún rol lo trae.
+          a('asociar_cobros', 'Asociar cobros desde Claude', 'Desde Claude conectado por MCP: asociar un cobro de Stripe a su alumno y marcar la cuota como pagada, y deshacerlo. No emite facturas, no reembolsa y no crea ventas.', NADIE,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar', 'stripe.edit'] }),
         ],
       },
       {
@@ -777,7 +793,7 @@ export const SECCIONES = [
         // todo el CRM: solo el super admin.
         clave: 'avisos_sistema', nombre: 'Avisos del sistema', acciones: [
           a('view', 'Ver los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y de dónde sale cada valor.', NADIE),
-          a('edit', 'Cambiar los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas, sin tocar el servidor.', NADIE, { requiere: ['avisos_sistema.view'] }),
+          a('edit', 'Cambiar los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y si sale el resumen semanal de tutores, sin tocar el servidor.', NADIE, { requiere: ['avisos_sistema.view'] }),
         ],
       },
     ],

@@ -225,12 +225,21 @@ export async function quienPuedeReconectar(projectId) {
   );
   const out = [];
   for (const { id, email } of rows) {
+    // CRM#1323: en CI, bajo carga, una consulta puede fallar por un instante
+    // (p. ej. cupo de conexiones agotado) sin que el destinatario tenga de
+    // verdad el permiso quitado — se reintenta una vez antes de descartarlo.
+    let e;
     try {
-      const e = await explicarPermisos(id);
-      if (e?.mapa?.['meta_ads.edit'] === true) out.push({ id, email });
+      e = await explicarPermisos(id);
     } catch (err) {
-      logger.warn({ err: err.message, userId: id }, 'Tokens de Meta: no se pudieron leer los permisos de un destinatario');
+      try {
+        e = await explicarPermisos(id);
+      } catch (err2) {
+        logger.warn({ err: err2.message, userId: id }, 'Tokens de Meta: no se pudieron leer los permisos de un destinatario (ni tras reintentar)');
+        continue;
+      }
     }
+    if (e?.mapa?.['meta_ads.edit'] === true) out.push({ id, email });
   }
   return out;
 }

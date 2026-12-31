@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Prohibit, CalendarCheck, ClockCounterClockwise } from '@phosphor-icons/react';
+import { Prohibit, ClockCounterClockwise } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import AcuerdoDialog from './AcuerdoDialog';
 import {
   impagosApi, fichaCompleta, errorDe, sumarDias, TEXTO_EVENTO, type FichaImpago, type CuotaFicha,
@@ -33,13 +34,19 @@ const TONO = {
   bad: 'bg-destructive-soft text-destructive-soft-foreground',
 };
 
-export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
+/**
+ * `alCambiar`: tras guardar o quitar un acuerdo, para que la ficha vuelva a pedir su
+ * resumen (las cuotas de la cabecera y la columna, CLICK-PATH-005).
+ */
+export default function ImpagoFichaCard({ leadId, alCambiar }: { leadId: number; alCambiar?: () => void }) {
   const { can } = usePermission();
   const puedeVer = can('leads.view');
   const puedeAcordar = can('impagos.acuerdo');
+  const puedeSuspender = can('impagos.gestionar');
   const [datos, setDatos] = useState<FichaImpago | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [acordando, setAcordando] = useState<CuotaFicha | null>(null);
+  const [suspendiendo, setSuspendiendo] = useState<CuotaFicha | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [errorDialogo, setErrorDialogo] = useState<string | null>(null);
   const [verHistorial, setVerHistorial] = useState(false);
@@ -73,6 +80,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
       if (r.success) {
         setDatos((prev) => ({ ...fichaCompleta(r.data as Partial<FichaImpago>), hoy: prev?.hoy }));
         setAcordando(null);
+        alCambiar?.();
         toast({ title: 'Acuerdo guardado', description: `La cuota ${acordando.numero} pasa a vencer el ${formatDate(fecha)}.${activa ? ' Si era la que debía, su acceso se reactiva.' : ''}` });
       }
     } catch (e) {
@@ -80,11 +88,29 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
     } finally { setGuardando(false); }
   }
 
+  async function suspender() {
+    if (!suspendiendo) return;
+    setGuardando(true);
+    try {
+      const r = await impagosApi.suspender(suspendiendo.id);
+      if (r.success) {
+        setDatos((prev) => ({ ...fichaCompleta(r.data.ficha as Partial<FichaImpago>), hoy: prev?.hoy }));
+        toast(r.data.estado === 'suspendida'
+          ? { title: 'Acceso suspendido', description: 'Se ha avisado al alumno, a su comercial y a administración.' }
+          : { title: 'Ya estaba suspendido', description: r.data.motivo || '' });
+      }
+    } catch (e) {
+      toast({ title: 'No se ha suspendido', description: errorDe(e, ''), variant: 'destructive' });
+      await cargar();
+    } finally { setGuardando(false); setSuspendiendo(null); }
+  }
+
   async function quitar(c: CuotaFicha) {
     try {
       const r = await impagosApi.quitarAcuerdo(c.id);
       if (r.success) {
         setDatos((prev) => ({ ...fichaCompleta(r.data as Partial<FichaImpago>), hoy: prev?.hoy }));
+        alCambiar?.();
         toast({ title: 'Acuerdo quitado', description: `La cuota ${c.numero} vuelve a su fecha (${formatDate(c.fecha_vencimiento)}).` });
       }
     } catch (e) {
@@ -96,7 +122,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
     <div className="bg-card p-5 rounded-lg border border-border" data-recorrido="ficha-impago" data-testid="ficha-impago">
       <div className="flex items-start gap-2 mb-1">
         <h3 className="font-semibold flex items-center gap-2 flex-1">
-          <CalendarCheck size={18} weight="duotone" className="text-primary" /> Pagos y acceso al campus
+          Pagos y acceso al campus
         </h3>
         <VerRecorrido id="impago-ficha" compacto />
       </div>
@@ -122,7 +148,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
             {activa.numero ? ` · cuota ${activa.numero}${activa.importe ? ` (${formatCurrency(activa.importe)})` : ''}` : ''}.
             {activa.cursos && activa.cursos > 1 ? ` Sin acceso a sus ${activa.cursos} cursos.` : ''}
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">Se reactiva sola cuando no le queden cuotas vencidas, o al acordar otra fecha.</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{activa.nota || 'Se reactiva sola cuando no le queden cuotas vencidas, o al acordar otra fecha.'}{activa.nota ? '. Cuando pague, os avisamos por si hay que reactivarla a mano.' : ''}</p>
         </div>
       )}
 
@@ -158,13 +184,19 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
                     <p className="text-xs text-warning-soft-foreground mt-1">No se ha suspendido: {c.impago_omitida_motivo}.</p>
                   )}
                 </div>
-                {puedeAcordar && (
-                  <div className="flex gap-1.5">
-                    <button type="button" onClick={() => { setErrorDialogo(null); setAcordando(c); }} data-recorrido={i === 0 ? 'impago-acordar' : undefined}
+                {(puedeAcordar || puedeSuspender) && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {puedeSuspender && !activa && seSuspende <= hoy && (
+                      <button type="button" onClick={() => setSuspendiendo(c)} disabled={guardando} data-recorrido={i === 0 ? 'impago-suspender' : undefined}
+                        className="h-8 px-2.5 rounded-md border border-destructive/50 text-destructive text-xs font-semibold hover:bg-destructive/5 disabled:opacity-50">
+                        Suspender ahora
+                      </button>
+                    )}
+                    {puedeAcordar && <button type="button" onClick={() => { setErrorDialogo(null); setAcordando(c); }} data-recorrido={i === 0 ? 'impago-acordar' : undefined}
                       className="h-8 px-2.5 rounded-md border border-border text-xs font-semibold hover:bg-muted">
                       {c.acuerdo_fecha ? 'Cambiar el acuerdo' : 'Acordar otra fecha'}
-                    </button>
-                    {c.acuerdo_fecha && (
+                    </button>}
+                    {puedeAcordar && c.acuerdo_fecha && (
                       <button type="button" onClick={() => quitar(c)}
                         className="h-8 px-2.5 rounded-md text-xs font-semibold text-muted-foreground hover:bg-muted">Quitar</button>
                     )}
@@ -197,6 +229,11 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
           )}
         </div>
       )}
+
+      <ConfirmDialog open={!!suspendiendo} tone="destructive" loading={guardando}
+        title="Suspender el acceso al campus"
+        message={suspendiendo ? `Se suspende su cuenta de Moodle por la cuota ${suspendiendo.numero} (${formatCurrency(suspendiendo.importe)}). No se le da de baja ni se borra nada. Se avisa al alumno, a su comercial y a administración.` : ''}
+        confirmLabel="Suspender ahora" onConfirm={suspender} onCancel={() => !guardando && setSuspendiendo(null)} />
 
       {acordando && (
         <AcuerdoDialog cuota={acordando} hoy={hoy} guardando={guardando} error={errorDialogo}

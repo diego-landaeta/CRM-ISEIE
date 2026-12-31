@@ -391,7 +391,7 @@ export async function rechazar(req, res, next) {
  */
 export async function avisos(req, res, next) {
   try {
-    const { nexpedientes } = parsear(avisosSchema, req.body);
+    const { nexpedientes, reenviar } = parsear(avisosSchema, req.body);
     await exigirExpedientes(await alcanceDe(req.user), nexpedientes);
     // El mismo candado que el lote de Emitidos (#1201): si ese diploma se está enviando ahora
     // (fila y lote a la vez, o dos pestañas), 409 y no sale un segundo correo.
@@ -400,7 +400,9 @@ export async function avisos(req, res, next) {
       if (ocupados.size) throw new AppError(`Ese diploma se está enviando ahora (${[...ocupados].join(', ')}): espera a que acabe y refresca la lista.`, 409, 'ENVIO_EN_CURSO');
       // El envío de siempre (certifex.envios.js): a nombre de quien pulsa, y apunta cuándo se le
       // mandó (#768) si el correo de Certifex está encendido. El lote de Emitidos usa el mismo.
-      const data = await aprobarAvisos(req.user, nexpedientes);
+      // #1611: «Enviar» (sin `reenviar`) no lo manda si ya salió (`soloSinEnviar`); entonces
+      // vuelve con `omitido`, que no es un error. «Reenviar» lo manda siempre.
+      const data = await aprobarAvisos(req.user, nexpedientes, { soloSinEnviar: reenviar !== true });
       res.json({ success: true, data });
     } finally {
       soltarEnvio(mios);
@@ -490,10 +492,10 @@ export async function editar(req, res, next) {
   try {
     const d = parsear(editarSchema, req.body);
     const c = await matriculaParaEditar(d.matriculaId, d.centro, d.q);
-    if (!c) throw new AppError('Esa solicitud no esta en Certifex (o no es de los campus de este CRM).', 404, 'NOT_FOUND');
-    exigirCentro(await alcanceDe(req.user), c.centro, 'Esa solicitud no esta en Certifex (o no es de tus campus).');
+    if (!c) throw new AppError('Esa solicitud no está en Certifex (o no es de los campus de este CRM).', 404, 'NOT_FOUND');
+    exigirCentro(await alcanceDe(req.user), c.centro, 'Esa solicitud no está en Certifex (o no es de tus campus).');
     if (c.nexpediente) {
-      throw new AppError(`Ya tiene el diploma emitido (${c.nexpediente}): se cambia con «Corregir», no aqui.`, 409, 'YA_EMITIDO');
+      throw new AppError(`Ya tiene el diploma emitido (${c.nexpediente}): se cambia con «Corregir», no aquí.`, 409, 'YA_EMITIDO');
     }
     // Una matrícula que el alumno no ha pedido (desde Certificaciones › Emisiones, #351) solo se
     // edita para lo que pide la issue: elegir la formación vendida y su programa, que es lo que
@@ -512,7 +514,7 @@ export async function editar(req, res, next) {
     if (d.productoId != null) {
       const { formaciones: lista, motivo } = await formacionesDeCentro(c.centro);
       if (!lista.some((f) => f.id === d.productoId)) {
-        throw new AppError(motivo || `Esa formacion no esta en el catalogo del campus ${c.centro}.`, 400, 'VALIDATION_ERROR');
+        throw new AppError(motivo || `Esa formación no está en el catálogo del campus ${c.centro}.`, 400, 'VALIDATION_ERROR');
       }
     }
 
@@ -578,8 +580,8 @@ function matriculaDe(valor) {
 /** La solicitud sin diploma de esa matricula, de los campus de quien pide (404/409 si no). */
 async function solicitudParaFirma(user, matriculaId) {
   const c = await solicitudDe(matriculaId);
-  if (!c) throw new AppError('Esa solicitud no esta en Certifex (o no es de los campus de este CRM).', 404, 'NOT_FOUND');
-  exigirCentro(await alcanceDe(user), c.centro, 'Esa solicitud no esta en Certifex (o no es de tus campus).');
+  if (!c) throw new AppError('Esa solicitud no está en Certifex (o no es de los campus de este CRM).', 404, 'NOT_FOUND');
+  exigirCentro(await alcanceDe(user), c.centro, 'Esa solicitud no está en Certifex (o no es de tus campus).');
   return c;
 }
 

@@ -486,5 +486,8 @@ async function avisarAdministracion(centro, title, message, matriculaId) {
     });
   } catch (err) {
     logger.warn({ err: err.message, matriculaId }, 'Confirmación de diploma: no se pudo avisar a administración');
+    // Diagnóstico temporal de CRM-ISEIE#676 (CI intermitente): en tests LOG_LEVEL es
+    // 'silent' y este catch se come el motivo real. Quitar en cuanto se confirme/arregle.
+    if (process.env.NODE_ENV === 'test') console.error('avisarAdministracion (#676):', err);
   }
 }

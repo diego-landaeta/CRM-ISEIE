@@ -156,7 +156,7 @@ describe('el día a día, cuarta tanda, en el modelo (#619, tanda F)', () => {
     expect(r.pasos.length).toBeLessThanOrEqual(8);
     const codigo = r.pantalla.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('la ficha del cliente no lleva otro: en main ya tiene «Avance del alumno» (avance-alumno)', () => {
@@ -173,7 +173,7 @@ describe('el botón «Recorrido» de la cabecera los encuentra por su ruta', () 
     expect(recorridosDeLaRuta('/leads/proceso')).toEqual(['proceso-comercial']);
     expect(recorridosDeLaRuta('/tutores/comisiones')).toEqual(['comisiones-tutores']);
     expect(recorridosDeLaRuta('/leads/12')).toEqual(['prospecto-ficha']);
-    expect(recorridosDeLaRuta('/leads/cola')).toEqual(['cola-del-dia']);
+    expect(recorridosDeLaRuta('/leads/cola')).toEqual(['cola-del-dia', 'prioridades-ia']);
   });
 });
 

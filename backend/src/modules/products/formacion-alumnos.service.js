@@ -5,6 +5,7 @@ import { esDeLaGestora } from '../conversions/parteDeGestora.js';
 import {
   TIPOS, alumnosDeVentas, hoyEnMadrid, ordenarAlumnos, reglaDelCampus, resumenDeAlumnos,
 } from './formacion-alumnos.reglas.js';
+import { SUSCRIPCION_SIN_PLAN } from '../conversions/venta-vencida.js';
 
 /**
  * Formaciones · alumnos activos (CRM-ISEIE#767, gemela de CRM#1113): lo que lee de la base.
@@ -60,6 +61,7 @@ export async function guardarReglaDeAcceso(projectId, regla, { userId = null, ip
 const ventasSql = (conBaja) => `
   SELECT c.id, c.lead_id, c.fecha_conversion, c.fecha_inicio, c.importe_total,
          c.fecha_compromiso_pago, c.suscripcion_estado,
+         ${SUSCRIPCION_SIN_PLAN('c')} AS suscripcion_sin_plan,
          ${conBaja ? 'c.baja_fecha, c.baja_motivo' : 'NULL::date AS baja_fecha, NULL::text AS baja_motivo'},
          ${COBRADO_DE('c')} AS cobrado,
          (SELECT COALESCE(SUM(r.importe), 0) FROM conversion_refunds r WHERE r.conversion_id = c.id) AS devuelto,
