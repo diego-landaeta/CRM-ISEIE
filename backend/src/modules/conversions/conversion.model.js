@@ -1,4 +1,5 @@
 import { query, getClient } from '../../shared/config/db.js';
+import { VENTA_SIN_FACTURA } from '../../shared/utils/facturaFuera.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { COBRADO_DE, recalcularCobrado } from './cobrado.js';
 import { saldarCuotas, cargosStripeSueltos, notaDeDiferencia } from './saldar-cuotas.js';
@@ -419,12 +420,12 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
               descuido-- y otras no tienen importe. Meterlas en el mismo saco
               convierte la unica cifra que hay que vigilar en ruido.
             */
-            COUNT(*) FILTER (WHERE c.factura_no_requerida IS TRUE) AS no_requiere_factura,
+            COUNT(*) FILTER (WHERE ${VENTA_SIN_FACTURA('c')}) AS no_requiere_factura,
             COUNT(*) FILTER (WHERE
               NOT EXISTS (SELECT 1 FROM invoices i
                            WHERE i.conversion_id = c.id
                              AND ${FACTURA_REAL})
-              AND c.factura_no_requerida IS NOT TRUE
+              AND NOT ${VENTA_SIN_FACTURA('c')}
               AND COALESCE(c.importe_total, 0) > 0
             ) AS pendientes_de_facturar
        FROM conversions c
@@ -646,7 +647,7 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
             c.importe_total, cob.cobrado AS importe_pagado,
             GREATEST(c.importe_total - cob.cobrado, 0) AS importe_pendiente,
             c.fecha_compromiso_pago, c.metodo_pago,
-            c.fecha_conversion, c.created_at,
+            c.fecha_conversion, c.created_at, c.alta_automatica,
             l.nombre as lead_nombre, l.email as lead_email,
             COALESCE(c.vendedora_id, l.responsable_id) AS responsable_id,
             COALESCE(uv.nombre, u.nombre) AS responsable_nombre,
@@ -783,7 +784,8 @@ export async function filasDelPeriodo({
               -- Todas sus facturas, para verlas en la fila de la venta.
               (SELECT string_agg(x.codigo, ', ' ORDER BY x.numero) FROM invoices x
                 WHERE x.conversion_id = c.id AND x.tipo <> 'proforma' AND x.estado <> 'cancelada') AS factura,
-              COALESCE(c.factura_no_requerida, false) AS factura_no_requerida,
+              ${VENTA_SIN_FACTURA('c')} AS factura_no_requerida,
+              c.alta_automatica::text AS alta_automatica,
               -- Atendida entre dos gestoras. La fila lo dice para que no
               -- parezca que la venta esta contada a medias por un error.
               EXISTS (SELECT 1 FROM conversion_vendedoras cv WHERE cv.conversion_id = c.id) AS compartida
@@ -801,6 +803,7 @@ export async function filasDelPeriodo({
               CASE WHEN i.estado = 'pagada' THEN i.total ELSE 0 END AS pagado,
               i.codigo::text AS factura,
               false AS factura_no_requerida,
+              c.alta_automatica::text AS alta_automatica,
               EXISTS (SELECT 1 FROM conversion_vendedoras cv WHERE cv.conversion_id = c.id) AS compartida
          FROM invoices i
          JOIN conversions c ON c.id = i.conversion_id
