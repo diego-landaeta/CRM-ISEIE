@@ -25,7 +25,7 @@ function Logo() {
 
 function Pie() {
   return (
-    <p className="text-xs text-muted-foreground/60 tabular-nums">
+    <p className="text-xs text-tenue tabular-nums">
       &copy; {new Date().getFullYear()} {MARCA}{ETIQUETA_VERSION ? ` · ${ETIQUETA_VERSION}` : ''}
     </p>
   );

@@ -26,6 +26,8 @@ export function AuthProvider({ children }) {
   // los permisos. Con él, los desplegables de gestora ofrecen solo su equipo y
   // se esconden los botones que el servidor le niega.
   const [alcanceComercial, setAlcanceComercial] = useState(null);
+  // Lo personal del menú (`menu_fijado`), también de /auth/me, como en MultiCRM.
+  const [view, setView] = useState(null);
   // Ni el refresh ni el login los traen: se piden aparte y sin esperar. Hasta
   // que llegan, vale la tabla del rol, que es lo que habia.
   const cargarPermisos = useCallback(() => {
@@ -34,6 +36,7 @@ export function AuthProvider({ children }) {
         if (!me.success) return;
         setPermissions(me.data.permissions || null);
         setAlcanceComercial(me.data.alcance_comercial || null);
+        setView(me.data.view || null);
         // Lo que el login y el refresh no traen y /auth/me sí: `funciones` (lo que el
         // servidor tiene encendido: links de pago, plugin de Moodle), `lleva_equipo`…
         // Diego, 23/11/2026: en producción nadie veía «Links de pago» aunque el
@@ -89,6 +92,7 @@ export function AuthProvider({ children }) {
       setUser(null);
       setPermissions(null);
       setAlcanceComercial(null);
+      setView(null);
       setProjects([]);
       setActiveProjectId(null);
       setAccessToken(null);
@@ -127,6 +131,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     setPermissions(null);
     setAlcanceComercial(null);
+    setView(null);
     setProjects([]);
     setActiveProjectId(null);
   }, []);
@@ -141,6 +146,7 @@ export function AuthProvider({ children }) {
         setUser(res.data.user);
         setPermissions(res.data.permissions || null);
         setAlcanceComercial(res.data.alcance_comercial || null);
+        setView(res.data.view || null);
         setProjects(res.data.projects || []);
       }
     } catch { /* ignore */ }
@@ -149,6 +155,7 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => ({
     user,
     permissions,
+    view,
     alcanceComercial,
     projects,
     activeProject,
@@ -158,7 +165,7 @@ export function AuthProvider({ children }) {
     login,
     logout,
     refreshUser,
-  }), [user, permissions, alcanceComercial, projects, activeProject, isAuthenticated, loading, login, logout, refreshUser]);
+  }), [user, permissions, view, alcanceComercial, projects, activeProject, isAuthenticated, loading, login, logout, refreshUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
