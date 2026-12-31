@@ -1,0 +1,12 @@
+:root { color-scheme: light dark; font: 14px system-ui, sans-serif; }
+body { margin: 0; padding: 0 20px 20px; }
+h1 { font-size: 16px; }
+label { display: grid; gap: 4px; margin-bottom: 10px; font-size: 12px; }
+input, select { font: inherit; padding: 6px 8px; border: 1px solid #8886; border-radius: 7px; }
+button { font: inherit; padding: 7px 14px; border: 1px solid #8886; border-radius: 7px; cursor: pointer; }
+#grabando { margin: 0 -20px; padding: 10px 20px; background: #b91c1c; color: #fff; font-weight: 600; }
+#mensaje { padding: 8px 10px; border: 1px solid #b4530966; border-radius: 7px; }
+#tiempo { font-size: 36px; font-variant-numeric: tabular-nums; margin: 12px 0; }
+#nueva { margin-top: 24px; border-top: 1px solid #8884; padding-top: 12px; }
+#salir { margin-top: 24px; }
+[hidden] { display: none !important; }

@@ -41,7 +41,7 @@ const COTEJO = {
   periodo: '2026-10', margen_pct: 10,
   filas: [{
     colaborador_id: 1, nombre: 'Ana María Rodríguez', email: 'ana@example.com', con_monitask: true, horas_facturadas: 140,
-    horas_otras_empresas: 0, horas_monitask: 120.5, horas_activas: 98, actividad_pct: 81.6, dias: 19, sin_cotejo: false,
+    horas_otras_empresas: 0, horas_registradas: 120.5, horas_monitask: 120.5, horas_activas: 98, actividad_pct: 81.6, dias: 19, sin_cotejo: false,
     diferencia_horas: 19.5, diferencia_pct: 16.2, fuera_de_margen: false, sin_factura: false,
     facturas: [{ id: 1, empresa: 'Psiko Aprende S.L.', horas: 140, modalidad: 'horas', numero_factura: 'F-1', numero_recepcion: null, pagada: false }],
   }],
