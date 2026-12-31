@@ -256,8 +256,8 @@ async function cerrarSobrantes(v, { clave, llamar, avisar }) {
     if (!mia) continue;
     const apuntar = (estado, error = null) => query(
       `UPDATE suscripciones_sobrantes
-          SET estado = $3, error = $4, tocada_at = NOW(),
-              cerrada_at = CASE WHEN $3 IN ('cancelada', 'ya_cerrada') THEN NOW() END
+          SET estado = $3::text, error = $4, tocada_at = NOW(),
+              cerrada_at = CASE WHEN $3::text IN ('cancelada', 'ya_cerrada') THEN NOW() END
         WHERE conversion_id = $1 AND stripe_subscription_id = $2`, [v.id, sub, estado, error]);
     let resultado;
     let detalle = null;
