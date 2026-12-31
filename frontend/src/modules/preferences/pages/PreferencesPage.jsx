@@ -1,6 +1,8 @@
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { usePreferences } from '../hooks/usePreferences';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda L).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { tonoElegido } from '@/shared/components/ui/Segmentado';
 import { Eye, Sliders } from '@phosphor-icons/react';
 import AvisosPorCorreo from '../components/AvisosPorCorreo';
@@ -12,20 +14,21 @@ export default function PreferencesPage() {
   const { preferences, update, loading } = usePreferences(activeProject?.id);
 
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Mis preferencias"
         subtitle="Personaliza cómo ves el CRM. Solo afecta a tu cuenta."
+        actions={<VerRecorrido id="preferencias" listo={!loading} />}
       />
 
         {/* Los avisos por correo van los PRIMEROS: es lo unico de esta
             pantalla que cambia lo que le LLEGA a alguien, y por tanto lo
             que de verdad se viene a buscar aqui. El resto es como se ve. */}
-        <AvisosPorCorreo />
+        <div data-recorrido="preferencias-avisos"><AvisosPorCorreo /></div>
 
-      <MisEquipos />
+      <div data-recorrido="preferencias-equipos"><MisEquipos /></div>
 
-      <div className="space-y-4 border-b border-border py-4 px-4 lg:px-6">
+      <div className="space-y-4 border-b border-border py-4 px-4 lg:px-6" data-recorrido="preferencias-densidad">
         <div className="flex items-center gap-2">
           <Sliders size={16} className="text-muted-foreground" aria-hidden="true" />
           <h3 className="text-sm font-semibold">Densidad de tablas</h3>
@@ -40,7 +43,7 @@ export default function PreferencesPage() {
         </div>
       </div>
 
-      <div className="space-y-4 border-b border-border py-4 px-4 lg:px-6">
+      <div className="space-y-4 border-b border-border py-4 px-4 lg:px-6" data-recorrido="preferencias-tema">
         <div className="flex items-center gap-2">
           <Eye size={16} className="text-muted-foreground" aria-hidden="true" />
           <h3 className="text-sm font-semibold">Tema preferido</h3>

@@ -18,7 +18,7 @@ export default function WebhooksLayout() {
   };
   return (
     <div className="flex flex-col h-full">
-      <SubNav tabs={pestanasDe(activeProject?.modules)} sectionLabel="Webhooks" sectionIcon={WebhooksLogo} />
+      <SubNav tabs={pestanasDe(activeProject?.modules)} sectionLabel="Webhooks" sectionIcon={WebhooksLogo} data-recorrido="webhooks-pestanas" />
       {/* Sin desplazamiento propio: recortaba la pantalla por los lados y los paneles que se abren. */}
       <div className="min-w-0 flex-1">
         <Outlet />

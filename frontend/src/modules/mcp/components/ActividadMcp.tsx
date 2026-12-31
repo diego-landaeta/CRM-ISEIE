@@ -52,7 +52,7 @@ export default function ActividadMcp() {
 
   return (
     // Rediseño CRM#1441: un bloque de borde a borde; los filtros en su barra y la tabla al borde.
-    <div id="actividad" className="border-b border-border bg-card">
+    <div id="actividad" className="border-b border-border bg-card" data-recorrido="mcp-actividad">
       <div className="flex items-start gap-2 px-4 pb-1.5 pt-4 lg:px-6">
         <ClockCounterClockwise size={16} weight="bold" className="mt-0.5 text-primary" />
         <div className="min-w-0 flex-1">

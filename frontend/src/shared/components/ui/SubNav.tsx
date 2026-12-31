@@ -30,13 +30,15 @@ interface Props {
   conMenu?: boolean;
   /** Con `conMenu`, las rutas que no se enseñan (las que ya pone la pantalla en el hueco). */
   omitir?: string[];
+  /** El anclaje de un recorrido guiado en la fila entera (#619, tanda L: las pestañas de Webhooks). */
+  'data-recorrido'?: string;
 }
 
 /**
  * La barra de pestañas de una pantalla. Avisa de que está (`useHayPestanasPropias`)
  * para que la barra de la entrada del menú, encima del contenido, no salga también.
  */
-export default function SubNav({ tabs, sectionLabel, sectionIcon, hueco, conMenu = false, omitir }: Props) {
+export default function SubNav({ tabs, sectionLabel, sectionIcon, hueco, conMenu = false, omitir, 'data-recorrido': recorrido }: Props) {
   useHayPestanasPropias();
   const delMenu = usePestanasDelMenu() as { esGrupo: boolean; pestanas: Tab[] } | null;
   if (conMenu && delMenu?.esGrupo) {
@@ -44,13 +46,13 @@ export default function SubNav({ tabs, sectionLabel, sectionIcon, hueco, conMenu
     const suyas = delMenu.pestanas.filter((t) => !fuera.includes(t.to));
     // Una sola pestaña no es una fila de pestañas: sin hueco que rellenar, nada.
     if (suyas.length < 2 && !hueco) return null;
-    return <BarraDePestanas tabs={suyas} sectionLabel={sectionLabel} sectionIcon={sectionIcon} hueco={hueco} />;
+    return <BarraDePestanas tabs={suyas} sectionLabel={sectionLabel} sectionIcon={sectionIcon} hueco={hueco} data-recorrido={recorrido} />;
   }
-  return <BarraDePestanas tabs={tabs} sectionLabel={sectionLabel} sectionIcon={sectionIcon} hueco={hueco} />;
+  return <BarraDePestanas tabs={tabs} sectionLabel={sectionLabel} sectionIcon={sectionIcon} hueco={hueco} data-recorrido={recorrido} />;
 }
 
 /** La fila de pestañas en sí, sin avisar a nadie: la usa también la barra de la entrada del menú. */
-export function BarraDePestanas({ tabs, sectionLabel, sectionIcon: Icon, hueco }: Omit<Props, 'conMenu' | 'omitir'>) {
+export function BarraDePestanas({ tabs, sectionLabel, sectionIcon: Icon, hueco, 'data-recorrido': recorrido }: Omit<Props, 'conMenu' | 'omitir'>) {
   // Una pestaña que lleva a una pantalla sin permiso no se enseña (#631): con la
   // misma regla que el menú y la ruta. Antes Finanzas enseñaba a todos Nóminas,
   // Integraciones o Por cobrar, y al pulsar llegaba el 403. Sin el mapa de
@@ -74,6 +76,7 @@ export function BarraDePestanas({ tabs, sectionLabel, sectionIcon: Icon, hueco }
   return (
     <nav
       ref={barra}
+      data-recorrido={recorrido}
       className={cn(
         // Los margenes negativos deshacen el relleno del contenido (AppLayout:
         // p-4 lg:p-6; rediseño #1441, sin el 8 de las pantallas anchas). Sin esto la barra sale metida hacia dentro y su

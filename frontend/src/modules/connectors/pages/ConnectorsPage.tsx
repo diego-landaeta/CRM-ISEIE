@@ -6,6 +6,8 @@ import {
 } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda L).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Button } from '@/shared/components/ui/button';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
@@ -279,7 +281,7 @@ export default function ConnectorsPage() {
 
   // Rediseño CRM#1441: de borde a borde, sin tarjetas; cada conector es una fila, dos por fila en el PC.
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Conectores"
         // «Traer datos de fuera» era la misma frase que dice Webhooks («entradas
@@ -288,11 +290,12 @@ export default function ConnectorsPage() {
           ? `${activeIssuer?.nombre || 'Empresa'} · ${campus.length} campus`
           : projectId ? activeProject?.nombre || '' : 'Todos los proyectos'}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <VerRecorrido id="conectores" listo={!cargando} />
             <Button variant="ghost" onClick={cargar} disabled={cargando} title="Actualizar" aria-label="Actualizar">
               <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} /> <span className="max-sm:hidden">Actualizar</span>
             </Button>
-            <Button onClick={() => setEditando(null)}>
+            <Button onClick={() => setEditando(null)} data-recorrido="conectores-nuevo">
               <Plus size={15} weight="bold" /> Nuevo conector
             </Button>
           </div>
@@ -321,12 +324,13 @@ export default function ConnectorsPage() {
               }
             />
           </div>
-          <QueNoEsEsto />
+          <div data-recorrido="conectores-otra-cosa"><QueNoEsEsto /></div>
         </>
       ) : (
         <div className="grid border-b border-border bg-card md:grid-cols-2 md:[&>*:nth-child(odd)]:border-r [&>*]:border-border/60 [&>*+*]:border-t md:[&>*:nth-child(2)]:border-t-0">
-          {conectores.map((c) => (
-            <div key={c.id} className="space-y-2.5 px-4 py-3 lg:px-6">
+          {conectores.map((c, i) => (
+            // Los anclajes del recorrido, en el primero.
+            <div key={c.id} className="space-y-2.5 px-4 py-3 lg:px-6" data-recorrido={i === 0 ? 'conectores-lista' : undefined}>
               <div className="flex items-start gap-3">
                 <PlugsConnected size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
@@ -365,12 +369,12 @@ export default function ConnectorsPage() {
                 )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pl-8">
-                <Estado c={c} />
+                <span data-recorrido={i === 0 ? 'conectores-estado' : undefined}><Estado c={c} /></span>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <Button variant="outline" size="sm" onClick={() => setMapeando(c)}>
+                  <Button variant="outline" size="sm" onClick={() => setMapeando(c)} data-recorrido={i === 0 ? 'conectores-mapear' : undefined}>
                     <ArrowsLeftRight size={12} /> Probar y mapear
                   </Button>
-                  <Button size="sm" onClick={() => importar(c)} disabled={importando === c.id}>
+                  <Button size="sm" onClick={() => importar(c)} disabled={importando === c.id} data-recorrido={i === 0 ? 'conectores-importar' : undefined}>
                     <DownloadSimple size={12} /> {importando === c.id ? 'Importando…' : 'Importar'}
                   </Button>
                 </div>

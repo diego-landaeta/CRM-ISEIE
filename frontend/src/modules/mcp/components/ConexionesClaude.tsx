@@ -119,7 +119,7 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
   const enOtroAmbito = cargando ? [] : (todasSusUrls || []).filter((u) => !visibles.has(u.id));
 
   return (
-    <div>
+    <div data-recorrido="mcp-conexiones">
       <div className="pb-3 border-b border-border flex flex-wrap items-center gap-2">
         <div className="flex-1 min-w-[200px]">
           <h2 className="font-semibold text-sm">Conexiones de Claude</h2>

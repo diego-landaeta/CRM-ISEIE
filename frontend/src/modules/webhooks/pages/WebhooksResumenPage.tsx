@@ -7,6 +7,8 @@ import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import { formatDateTime } from '@/shared/lib/format';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda L).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import StatusDot from '@/shared/components/ui/StatusDot';
 import { rutaPermitida } from '@/shared/components/layout/Sidebar';
@@ -134,9 +136,11 @@ export default function WebhooksResumenPage() {
     && !estados[t.id].error && !estados[t.id].filas.length);
   if (!tipos.some(seVe)) return sinNadaQueVer;
   const sinLeer = Object.values(estados).reduce((n, e) => n + (e.error ? 1 : 0) + e.filas.filter((f) => f.sinLeer && !f.fallo).length, 0);
+  // El primer grupo que se ve: en él, los anclajes del recorrido (#619, tanda L).
+  const primerGrupo = GRUPOS.find((g) => tipos.some((t) => t.grupo === g.id && seVe(t)))?.id;
 
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       {/* El subtítulo de la cabecera se recorta (`truncate`) y con un ámbito de
           nombre largo («CEDIA Investigación y Desarrollo SL») el «1 con fallos»
           del final no se veía. Los contadores van en las acciones, que no se
@@ -144,16 +148,21 @@ export default function WebhooksResumenPage() {
       <PageHeader
         title="Webhooks"
         subtitle={`Todos los de ${nombreAmbito}, por lo que hacen`}
-        actions={(fallan > 0 || sinLeer > 0) ? (
-          <span role="status" className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            {fallan > 0 && (
-              <span className="rounded-full border border-destructive/40 px-2 py-0.5 text-destructive">{fallan} con fallos</span>
+        actions={(
+          <>
+            <VerRecorrido id="webhooks" />
+            {(fallan > 0 || sinLeer > 0) && (
+              <span role="status" className="flex flex-wrap items-center gap-2 text-xs font-semibold" data-recorrido="webhooks-avisos">
+                {fallan > 0 && (
+                  <span className="rounded-full border border-destructive/40 px-2 py-0.5 text-destructive">{fallan} con fallos</span>
+                )}
+                {sinLeer > 0 && (
+                  <span className="rounded-full border border-warning/40 px-2 py-0.5 text-warning">{sinLeer} sin poder leer</span>
+                )}
+              </span>
             )}
-            {sinLeer > 0 && (
-              <span className="rounded-full border border-warning/40 px-2 py-0.5 text-warning">{sinLeer} sin poder leer</span>
-            )}
-          </span>
-        ) : null}
+          </>
+        )}
       />
       <p className="px-4 pt-4 text-xs text-muted-foreground lg:px-6">Cada uno se configura en su pantalla: el enlace de su tarjeta.</p>
 
@@ -161,12 +170,13 @@ export default function WebhooksResumenPage() {
         const suyos = tipos.filter((t) => t.grupo === g.id && seVe(t));
         if (!suyos.length) return null;
         return (
-          <Seccion key={g.id} titulo={g.titulo} detalle={g.detalle} sinRelleno>
+          <Seccion key={g.id} titulo={g.titulo} detalle={g.detalle} sinRelleno data-recorrido={g.id === primerGrupo ? 'webhooks-grupos' : undefined}>
             <div className="mt-2 grid border-t border-border/60 lg:grid-cols-2 [&>*]:border-border/60 [&>*+*]:border-t lg:[&>*:nth-child(2)]:border-t-0 lg:[&>*:nth-child(odd):not(:last-child)]:border-r">
               {/* La `key` lleva el ámbito: al cambiarlo, cada tarjeta empieza de
                   cero (plegada), no con el «Ver los N» del ámbito anterior. */}
-              {suyos.map((t) => (
+              {suyos.map((t, j) => (
                 <TarjetaTipo
+                  primera={g.id === primerGrupo && j === 0}
                   key={`${t.id}|${activeProject?.id ?? ''}`}
                   tipo={t}
                   estado={estados[t.id]}
@@ -181,7 +191,7 @@ export default function WebhooksResumenPage() {
           soporte se le enseñaba «Asignación de leads (sus avisos están arriba)»
           sin poder abrirla ni ver su tarjeta (prueba por perfiles, 11/11). */}
       {relacionados.length > 0 && (
-        <p className="px-4 py-4 text-xs text-muted-foreground lg:px-6">
+        <p className="px-4 py-4 text-xs text-muted-foreground lg:px-6" data-recorrido="webhooks-relacionados">
           Relacionado:{' '}
           {relacionados.map((r, i) => (
             <span key={r.to}>
@@ -198,7 +208,11 @@ export default function WebhooksResumenPage() {
 /** Filas que se ven de entrada; el resto, al pulsar (formularios: pueden ser cientos). */
 const A_LA_VISTA = 8;
 
-function TarjetaTipo({ tipo, estado }: { tipo: TipoWebhook; estado?: Estado }) {
+function TarjetaTipo({ tipo, estado, primera = false }: {
+  tipo: TipoWebhook; estado?: Estado;
+  /** La primera tarjeta de la pantalla: lleva los anclajes del recorrido. */
+  primera?: boolean;
+}) {
   const [todas, setTodas] = useState(false);
   const filas = estado ? ordenarFilas(estado.filas) : [];
   // Lo que falla va primero (`ordenarFilas`): recortar nunca esconde un fallo.
@@ -206,7 +220,7 @@ function TarjetaTipo({ tipo, estado }: { tipo: TipoWebhook; estado?: Estado }) {
   const Flecha = tipo.direccion === 'entra' ? ArrowDownLeft : tipo.direccion === 'sale' ? ArrowUpRight : ArrowsLeftRight;
   const direccion = { entra: 'Entra al CRM', sale: 'Sale del CRM', ambos: 'Entra y sale' }[tipo.direccion];
   return (
-    <div className="flex min-w-0 flex-col gap-2.5 px-4 py-4 lg:px-6" data-testid={`tipo-${tipo.id}`}>
+    <div className="flex min-w-0 flex-col gap-2.5 px-4 py-4 lg:px-6" data-testid={`tipo-${tipo.id}`} data-recorrido={primera ? 'webhooks-tarjeta' : undefined}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold leading-tight">{tipo.titulo}</h3>
@@ -247,7 +261,7 @@ function TarjetaTipo({ tipo, estado }: { tipo: TipoWebhook; estado?: Estado }) {
         )}
       </div>
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs" data-recorrido={primera ? 'webhooks-configurar' : undefined}>
         <span className="text-muted-foreground">{tipo.nota}</span>
         {!tipo.enlace ? null : (
           <Link to={tipo.enlace} className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"

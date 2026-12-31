@@ -3,6 +3,8 @@ import {
   Robot, Key, Plus, Copy, Trash, Buildings, WarningCircle, CheckCircle,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda L).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
@@ -181,10 +183,11 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
   }
 
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Conexión MCP"
         subtitle="Conecta Claude al CRM para consultar prospectos, ventas y facturas · solo consulta"
+        actions={<VerRecorrido id="mcp" listo={!cargando} />}
       />
       {/* Cada panel, un bloque de borde a borde (pasada 3): los de components/ traen su caja. */}
       <div className={`${BLOQUES_PLANOS} [&>*:empty]:hidden`}>
@@ -214,7 +217,7 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
       ) : (
         <>
           {/* Alcance: lo primero que tiene que quedar claro es QUE va a ver Claude. */}
-          <div className="space-y-3">
+          <div className="space-y-3" data-recorrido="mcp-alcance">
             <div className="flex items-center gap-2">
               <h2 className="font-semibold text-sm">Lo que Claude podrá consultar{estado.puedeAdministrar ? '' : ' con tu URL personal'}</h2>
             </div>
@@ -289,7 +292,7 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
           {/* Mis URLs: las gestoras con acceso. Quien administra usa las conexiones de arriba y
               solo ve aquí las URLs sueltas que le queden vivas, para revocarlas. */}
           {(!estado.puedeAdministrar || estado.tokens.some((t) => t.vivo)) && (
-          <div>
+          <div data-recorrido="mcp-urls">
             <div className="pb-3 flex flex-wrap items-center gap-2">
               <div className="flex-1 min-w-[200px]">
                 <h2 className="font-semibold text-sm">{estado.puedeAdministrar ? 'URLs sin conexión' : 'Tu URL personal'}</h2>
@@ -376,7 +379,7 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
           )}
 
           {/* Como conectar */}
-          <div className="space-y-3">
+          <div className="space-y-3" data-recorrido="mcp-como-conectar">
             <h2 className="font-semibold text-sm">Cómo conectar Claude</h2>
             <ol className="text-sm text-muted-foreground list-decimal pl-6 space-y-1">
               <li>
@@ -429,7 +432,7 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
 
       {/* Quien tiene acceso: solo super admin y admin. */}
       {estado?.puedeAdministrar && (
-        <div>
+        <div data-recorrido="mcp-acceso">
           <div className="pb-3">
             <h2 className="font-semibold text-sm">Quién tiene acceso</h2>
           </div>
