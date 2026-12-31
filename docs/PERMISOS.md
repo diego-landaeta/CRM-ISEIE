@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1149 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
+1151 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -585,7 +585,9 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | (anónima) | `POST /api/horas/contador/tareas` | (no existía) | (ruta nueva) | `horas.fichar` |
 | (anónima) | `PATCH /api/horas/contador/tareas/:id` | (no existía) | (ruta nueva) | `horas.fichar` |
 | (anónima) | `DELETE /api/horas/contador/tareas/:id` | (no existía) | (ruta nueva) | `horas.fichar` |
+| bajarInstalador | `GET /api/horas/instalador/:sistema` | (no existía) | (ruta nueva) | `horas.fichar` |
 | (anónima) | `GET /api/horas/tramos` | (no existía) | (ruta nueva) | `horas.view` o `horas.fichar` |
+| (anónima) | `GET /api/horas/instaladores` | (no existía) | (ruta nueva) | `horas.fichar` |
 | (anónima) | `GET /api/horas/tareas` | (no existía) | (ruta nueva) | `horas.view` o `horas.fichar` |
 | (anónima) | `GET /api/horas/tareas/proyectos` | (no existía) | (ruta nueva) | `horas.fichar` |
 | (anónima) | `POST /api/horas/tareas` | (no existía) | (ruta nueva) | `horas.fichar` |

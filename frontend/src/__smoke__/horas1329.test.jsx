@@ -11,7 +11,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@/shared/lib/enPruebas', async (importOriginal) => ({ ...(await importOriginal()), SOLO_EN_PRUEBAS: false }));
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
-vi.mock('@/shared/api/client', () => ({ default: api }));
+vi.mock('@/shared/api/client', () => ({ default: api, API_BASE_URL: '/api' }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => async () => true }));
 const permisos = vi.hoisted(() => ({ mapa: {} }));
@@ -50,6 +50,7 @@ beforeEach(() => {
   sesion.user = { id: 1, role: 'colaborador', funciones: { horas: true } };
   respuestas = {
     '/horas/tramos': TRAMOS,
+    '/horas/instaladores': [{ sistema: 'windows', mb: 98, firma: 'exp=1&sig=w' }, { sistema: 'linux', mb: 121, firma: 'exp=1&sig=l' }],
     '/horas/tareas': [{ id: 7, nombre: 'Redactar', project_id: null }],
     '/horas/tareas/proyectos': [{ id: 3, nombre: 'Web' }],
     '/horas/equipo': [{ user_id: 2, nombre: 'Persona Dos', segundos: 3600, tareas: [{ tarea_id: 1, tarea: 'Revisar', proyecto: null, segundos: 3600 }] }],
@@ -64,6 +65,29 @@ beforeEach(() => {
 });
 
 const pintar = (vista) => render(<MemoryRouter initialEntries={[`/horas${vista ? `?vista=${vista}` : ''}`]}><HorasPage /></MemoryRouter>);
+
+describe('el programa para el ordenador', () => {
+  it('cada botón baja el suyo con su enlace firmado', async () => {
+    const pulsados = [];
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function abrir() { pulsados.push(this.href); });
+    pintar();
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar para Linux (121 MB)' }));
+    await waitFor(() => expect(pulsados).toHaveLength(1));
+    expect(pulsados[0]).toMatch(/\/horas\/instalador\/linux\?exp=1&sig=l$/);
+    expect(screen.getByRole('button', { name: 'Descargar para Windows (98 MB)' })).toBeTruthy();
+    clic.mockRestore();
+  });
+
+  it('si no está subido o falla, lo dice', async () => {
+    respuestas['/horas/instaladores'] = [];
+    pintar();
+    expect(await screen.findByText(/La descarga no está disponible/)).toBeTruthy();
+    cleanup();
+    respuestas['/horas/instaladores'] = fallar;
+    pintar();
+    expect(await screen.findByText(/La descarga no está disponible/)).toBeTruthy();
+  });
+});
 
 describe('#1329 · la entrada del menú', () => {
   const ve = (role, mapa, encendido = true) => canSeeItem(ENTRADAS[0], role, false,
