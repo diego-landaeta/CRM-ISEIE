@@ -237,7 +237,7 @@ export default function CursosMoodleDelTutor({ tutorId, className = 'mt-6 border
             Cursos en Moodle
           </h3>
           <p className="mt-0.5 text-secundario text-muted-foreground">
-            Campus a campus, dónde está matriculada y con qué rol. Qué roles cuentan como tutora se elige en Integraciones › Moodle de cada campus.
+            Campus a campus, dónde está matriculada y con qué rol. Qué roles cuentan como tutora se elige en Cursos de Moodle › Conexión del campus, campus a campus.
           </p>
         </div>
         <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setVuelta((v) => v + 1)}

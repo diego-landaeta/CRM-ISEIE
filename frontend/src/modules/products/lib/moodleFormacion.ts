@@ -32,9 +32,9 @@ export function opcionesDeCategoria(todas: CategoriaMoodle[]): Array<{ value: nu
 
 /** De dónde sale la categoría que se usará. */
 export function textoDelOrigen(origen: OrigenCategoria): string {
-  if (origen === 'campus') return 'la elegida en Integraciones › Moodle';
-  if (origen === 'propuesta') return 'propuesta por su nombre (cámbiala en Integraciones › Moodle)';
-  return 'no hay ninguna que se llame como el tipo: elígela en Integraciones › Moodle';
+  if (origen === 'campus') return 'la elegida en Cursos de Moodle › Conexión del campus';
+  if (origen === 'propuesta') return 'propuesta por su nombre (cámbiala en Cursos de Moodle › Conexión del campus)';
+  return 'no hay ninguna que se llame como el tipo: elígela en Cursos de Moodle › Conexión del campus';
 }
 
 /** El nombre de la categoría elegida, sabiendo las del campus. */

@@ -173,7 +173,7 @@ export async function conexionesDeIntegraciones(projectIds) {
       if (token) resultado.set(id, { url, token });
     } catch {
       logger.warn({ projectId: id }, 'Moodle: no se pudo descifrar el token de Integraciones');
-      resultado.set(id, new ErrorMoodle('credencial_ilegible', 'no se pudo leer el token guardado en Integraciones › Moodle'));
+      resultado.set(id, new ErrorMoodle('credencial_ilegible', 'no se pudo leer el token guardado en Cursos de Moodle › Conexión del campus'));
     }
   }
   return resultado;

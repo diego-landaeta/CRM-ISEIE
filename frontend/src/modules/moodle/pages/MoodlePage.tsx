@@ -124,7 +124,7 @@ function TodosLosCampus() {
                 <EmptyState
                   icon={PlugsConnected}
                   title="Ningún campus tiene Moodle conectado todavía"
-                  description="El Moodle de cada campus se conecta en Integraciones › Moodle (elige el campus arriba) con la dirección del campus y su token."
+                  description="El Moodle de cada campus se conecta en Alumnos y campus › Cursos de Moodle › Conexión del campus (elige el campus arriba) con la dirección del campus y su token."
                 />
               )}
             </div>

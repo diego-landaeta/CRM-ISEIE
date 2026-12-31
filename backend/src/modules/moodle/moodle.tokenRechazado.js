@@ -56,7 +56,7 @@ const fechaLarga = (d) => new Date(d).toLocaleDateString('es-ES', { day: 'numeri
 export function explicar({ desde } = {}) {
   return `Moodle rechaza el token que el CRM tiene guardado${desde ? ` (desde el ${fechaLarga(desde)})` : ''}: ha caducado, se ha revocado o se cambió en el campus. `
     + 'El CRM ha dejado de insistir: espera cada vez más entre intentos, y mientras tanto no lee sus consultas ni su campus. '
-    + 'Para renovarlo, entra en Integraciones › Moodle de ese campus. Con el plugin local_crm: «Volver a conectar» y pega el código en el Moodle '
+    + 'Para renovarlo, entra en Alumnos y campus › Cursos de Moodle › Conexión del campus, con ese campus elegido. Con el plugin local_crm: «Volver a conectar» y pega el código en el Moodle '
     + '(Extensiones › Extensiones locales › Conectar con el CRM). A mano: en el Moodle, Administración del sitio › Servidor › Servicios web › '
     + 'Administrar tokens, crea uno para el servicio del CRM, pégalo en «Token del campus», guarda y pulsa «Probar conexión».';
 }
@@ -74,7 +74,7 @@ export function enEspera(config, ahora = new Date()) {
 /** El mensaje de una conexión en espera (lo ve quien abre «Mi campus», o el registro de una tarea). */
 export function mensajeDeEspera(t) {
   return `El campus rechaza el token del CRM${t?.desde ? ` desde el ${fechaLarga(t.desde)}` : ''}, así que el CRM espera antes de volver a intentarlo. `
-    + 'Se renueva en Integraciones › Moodle de este campus.';
+    + 'Se renueva en Alumnos y campus › Cursos de Moodle › Conexión del campus, con este campus elegido.';
 }
 
 /** A quién avisar: quien puede reconectar ese campus (`integrations.edit`), con su alcance. */

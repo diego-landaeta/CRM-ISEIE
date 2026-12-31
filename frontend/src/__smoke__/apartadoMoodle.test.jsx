@@ -179,12 +179,12 @@ describe('Moodle › Cursos y alumnos sigue al campus de arriba', () => {
     expect(screen.queryByText('Todos los campus')).toBeNull();
   });
 
-  it('un campus sin Moodle: lo dice y lleva a Integraciones › Moodle de ese campus', async () => {
+  it('un campus sin Moodle: lo dice y lleva a la conexión de ese campus', async () => {
     ctx.proyecto = { activeProject: { id: 8, nombre: 'Fono Aprende', type: 'crm' }, isAllProjects: false, activeIssuerId: null };
     api.campus.mockResolvedValue({ data: { campus: [sinMoodle], funciones: [] } });
     abrir();
     expect(await screen.findByText('Este campus no tiene Moodle conectado')).toBeTruthy();
-    const enlace = screen.getByRole('link', { name: /Integraciones › Moodle/ });
+    const enlace = screen.getByRole('link', { name: /Conexión del campus/ });
     expect(enlace.getAttribute('href')).toBe('/accounting/integrations?campus=8&seccion=moodle');
   });
 
