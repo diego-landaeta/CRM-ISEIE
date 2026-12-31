@@ -23,7 +23,7 @@ const LISTA = [
         "items": [
           {
             "titulo": "Cliente automático por WordPress",
-            "texto": "Cuando alguien compra en la web con tarjeta y nadie ha registrado la venta, el CRM la crea con su curso. Sale como «Cliente automático por WordPress · Sin gestor» en Ingresos, en la venta y en Prospectos.",
+            "texto": "Cuando alguien compra en la web con tarjeta y nadie ha registrado la venta, el CRM la crea con su curso. Sale como «Cliente automático por WordPress · Sin gestor» en Ingresos, en la venta, en Clientes y en su ficha.",
             "roles": ["superadmin", "admin", "soporte"],
             "ruta": "/accounting/income",
             "boton": "Ir a Ingresos"

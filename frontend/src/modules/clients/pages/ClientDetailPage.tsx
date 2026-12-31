@@ -1,3 +1,4 @@
+import { sinGestor } from '@/shared/lib/altaAutomatica';
 // @ts-nocheck — Migración piloto a TypeScript (CRM-207). El archivo está
 // renombrado a .tsx, types principales (Lead, Conversion) declarados en
 // `useState<...>(...)` arriba, pero el archivo consume varios componentes UI
@@ -441,7 +442,7 @@ export default function ClientDetailPage() {
                 <InfoRow label="Responsable">
                   {lead.responsable_nombre
                     ? <span className="flex items-center gap-1.5"><User size={16} className="text-muted-foreground" />{lead.responsable_id ? <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /> : lead.responsable_nombre}</span>
-                    : <span className="text-muted-foreground">Sin asignar</span>}
+                    : <span className="text-muted-foreground">{sinGestor(lead)}</span>}
                 </InfoRow>
               </div>
             </div>

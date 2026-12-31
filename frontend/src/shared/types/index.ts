@@ -162,6 +162,8 @@ export interface Client {
   email: string;
   telefono?: string | null;
   responsable_id?: number | null;
+  /** 'wordpress': la creó el CRM al cobrarse una compra de la web. */
+  alta_automatica?: string | null;
   responsable_nombre?: string | null;
   programas?: string[];
   total_cuotas: number;
