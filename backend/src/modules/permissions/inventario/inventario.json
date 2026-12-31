@@ -8389,6 +8389,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/horas/equipo/excel",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/equipo/excel",
+  "relativa": "GET /equipo/excel",
+  "controlador": "equipoExcel",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/ahora",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/ahora",
+  "relativa": "GET /ahora",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "horas.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/horas/borrado/ensayo",
   "tipo": "ruta",
   "modulo": "horas",

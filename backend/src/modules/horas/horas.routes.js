@@ -64,6 +64,8 @@ router.delete('/tareas/:id', verifyToken, puede('horas.fichar'), comprobarInterr
 router.get('/capturas', verifyToken, puede('horas.capturas', 'horas.fichar'), comprobarInterruptor, ctrl.capturas);
 router.get('/capturas/:id/imagen', verifyToken, puede('horas.capturas', 'horas.fichar'), comprobarInterruptor, ctrl.imagen);
 router.get('/equipo', verifyToken, puede('horas.view'), comprobarInterruptor, ctrl.equipo);
+router.get('/equipo/excel', verifyToken, puede('horas.view'), comprobarInterruptor, ctrl.equipoExcel);
+router.get('/ahora', verifyToken, puede('horas.view'), comprobarInterruptor, ctrl.ahora);
 router.get('/borrado/ensayo', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.ensayoDeBorrado);
 router.get('/ajustes', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.ajustes);
 router.put('/ajustes', verifyToken, puede('horas.configurar'), comprobarInterruptor, ctrl.guardarAjustes);

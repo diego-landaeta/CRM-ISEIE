@@ -44,6 +44,8 @@ vi.mock('../src/modules/horas/horas.model.js', () => {
       ...t, persona: db.usuarios.find((u) => u.id === t.user_id).nombre,
       tarea: db.tareas.find((x) => x.id === t.tarea_id)?.nombre ?? null, proyecto: null,
     })),
+    tramosAbiertosHasta: async (limite) => db.tramos.filter((t) => t.abierto && t.fin >= limite)
+      .map((t) => ({ ...t, nombre: db.usuarios.find((u) => u.id === t.user_id).nombre, tarea: null, proyecto: null })),
     personasDelContador: async () => db.usuarios.map((u) => ({ user_id: u.id, nombre: u.nombre })),
     tarifasDe: async (userId) => db.tarifas[userId] || [],
     sociedadDelProyecto: async (id) => db.sociedadDe[id] ?? null,
@@ -72,7 +74,10 @@ vi.mock('../src/modules/horas/horas.model.js', () => {
 });
 vi.mock('../src/shared/services/r2.service.js', () => ({
   uploadToR2: async (key, buffer, tipo) => { db.r2.push({ key, size: buffer.length, tipo }); return key; },
-  getFromR2: async (key) => ({ body: key }),
+  getFromR2: async (key) => {
+    if (key.includes('perdida')) throw Object.assign(new Error('x'), { name: 'NoSuchKey' });
+    return { body: key };
+  },
   deleteFromR2: async () => {},
 }));
 vi.mock('../src/modules/auth/auth.service.js', async () => {
@@ -251,6 +256,11 @@ describe('#1329 · capturas y lo de otra persona', () => {
     expect(db.r2).toEqual([{ key: `horas/1/2026-07/${hex(9)}.webp`, size: WEBP.length, tipo: 'image/webp' }]);
   });
 
+  it('un archivo que ya no está en el almacenamiento es un 404, no un error del servidor', async () => {
+    db.capturas.push({ id: hex(8), user_id: 1, r2_key: 'horas/1/perdida.webp' });
+    await expect(servicio.imagenDeCaptura({ userId: 1, role: 'colaborador' }, hex(8), false)).rejects.toMatchObject({ statusCode: 404 });
+  });
+
   it('nada fuera del tramo: con el contador parado no hay capturas', async () => {
     const c = await contador('ana@example.test');
     await c.tramo(tramo(1));
@@ -290,7 +300,7 @@ describe('#1329 · capturas y lo de otra persona', () => {
 
   it('las rutas con sesión no se abren sin sesión ni con la clave del contador', async () => {
     const c = await contador('ana@example.test');
-    for (const ruta of ['/tramos', '/tareas', '/capturas', `/capturas/${hex(9)}/imagen`, '/ajustes']) {
+    for (const ruta of ['/tramos', '/tareas', '/capturas', `/capturas/${hex(9)}/imagen`, '/ajustes', '/ahora', '/equipo/excel']) {
       expect((await api.get(`/api/horas${ruta}`)).status).toBe(401);
       expect((await api.get(`/api/horas${ruta}`).set('Authorization', `Bearer ${c.token}`)).status).toBe(401);
     }
@@ -356,6 +366,34 @@ describe('#1329 · lo que piden las pantallas', () => {
       .toEqual(['Ana', 1200, [['Redactar', 900], [null, 300]]]);
     expect(await servicio.verEquipo(ADMIN_AJENO, periodo)).toEqual([]);
     expect((await servicio.verTramos(ANA, periodo, false)).tramos[0].partes).toEqual([{ dia: '2026-07-15', segundos: 600 }]);
+  });
+
+  it('«ahora»: solo tramos abiertos con señal reciente y de su ámbito', async () => {
+    const ana = await contador('ana@example.test');
+    const bea = await contador('bea@example.test');
+    await ana.tramo(tramo(1, 60, 58, { abierto: true }));
+    await bea.tramo(tramo(2, 60, 30, { abierto: true })); // sin señal hace media hora
+    expect((await servicio.verAhora(ADMIN_PROPIO)).map((p) => p.nombre)).toEqual(['Ana']);
+    expect(await servicio.verAhora(ADMIN_AJENO)).toEqual([]);
+    await ana.tramo(tramo(1, 60, 59));
+    expect(await servicio.verAhora(ADMIN_PROPIO)).toEqual([]);
+  });
+
+  it('el Excel lleva lo mismo que la pantalla, por persona, tarea y día', async () => {
+    const ana = await contador('ana@example.test');
+    const { id } = (await ana.crear('Redactar')).body.data;
+    await ana.tramo(tramo(1, 14 * 60, 90, { tarea_id: id })); // la víspera, de 22:00 a 23:30 en Madrid
+    await ana.tramo(tramo(2, 60, 30));
+    const { default: ExcelJS } = await import('exceljs');
+    const libro = new ExcelJS.Workbook();
+    const periodo = { desde: '2026-07-14', hasta: '2026-07-15' };
+    await libro.xlsx.load(await servicio.excelEquipo(ADMIN_PROPIO, periodo));
+    const filas = (n) => libro.getWorksheet(n).getSheetValues().slice(2).map((f) => f.slice(1));
+    expect(filas('Por persona')).toEqual([['Ana', 2], ['Total', 2]]);
+    expect(filas('Por tarea').map((f) => [f[1], f[3]])).toEqual([['Redactar', 1.5], ['Sin tarea', 0.5]]);
+    expect(filas('Por día').map((f) => [f[1].toISOString().slice(0, 10), f[2]])).toEqual([['2026-07-14', 1.5], ['2026-07-15', 0.5]]);
+    await libro.xlsx.load(await servicio.excelEquipo(ADMIN_AJENO, periodo));
+    expect(libro.getWorksheet('Por persona').rowCount).toBe(2);
   });
 
   it('ajustes: dice quién puede tocar los generales y lista solo su ámbito', async () => {

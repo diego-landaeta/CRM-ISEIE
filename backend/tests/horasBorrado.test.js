@@ -127,6 +127,15 @@ describe.skipIf(!hayBase)('#1329 · borrar capturas de meses pagados', () => {
     }
   });
 
+  it('parado para una persona no se borra lo suyo; al quitarlo, vuelve a su plazo', async () => {
+    const p = await persona({ dias: 10 });
+    await p.factura(0, { pagada: '2026-06-01' });
+    await query('UPDATE horas_ajustes SET conservar = true WHERE user_id = $1', [p.id]);
+    expect(await borraria(p, new Date('2027-06-20T10:00:00Z'))).toBe(0);
+    await query('UPDATE horas_ajustes SET conservar = false WHERE user_id = $1', [p.id]);
+    expect(await borraria(p)).toBe(1);
+  });
+
   it('pago deshecho: deja de ser elegible', async () => {
     const p = await persona();
     await p.factura(0, { pagada: '2026-06-01' });

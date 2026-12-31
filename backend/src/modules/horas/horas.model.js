@@ -1,6 +1,6 @@
 import { query, getClient } from '../../shared/config/db.js';
 
-const COLUMNAS_AJUSTES = ['capturas', 'cada_min', 'pausa_min', 'guardar_dias', 'dias_tras_pago'];
+const COLUMNAS_AJUSTES = ['capturas', 'cada_min', 'pausa_min', 'guardar_dias', 'dias_tras_pago', 'conservar'];
 
 // ── Equipos (la clave se guarda solo como huella) ──────────────────────────
 export async function crearEquipo({ userId, nombre, tokenHash, dias }) {
@@ -173,10 +173,23 @@ export async function tramosDeTodos(desde, hasta) {
   return rows;
 }
 
+/** Los tramos abiertos que llegan al menos hasta ese momento: quién trabaja ahora. */
+export async function tramosAbiertosHasta(limite) {
+  const { rows } = await query(
+    `SELECT t.user_id, u.nombre, t.inicio, t.fin, ta.nombre AS tarea, p.nombre AS proyecto
+       FROM horas_tramos t JOIN users u ON u.id = t.user_id
+       LEFT JOIN projects p ON p.id = t.project_id LEFT JOIN horas_tareas ta ON ta.id = t.tarea_id
+      WHERE t.abierto AND t.fin >= $1
+      ORDER BY u.nombre, t.inicio`,
+    [limite],
+  );
+  return rows;
+}
+
 /** Quién usa el contador (o puede por su rol) y quién tiene ajustes propios. */
 export async function personasDelContador() {
   const { rows } = await query(
-    `SELECT u.id AS user_id, u.nombre, a.capturas, a.cada_min, a.pausa_min
+    `SELECT u.id AS user_id, u.nombre, a.capturas, a.cada_min, a.pausa_min, COALESCE(a.conservar, false) AS conservar
        FROM users u LEFT JOIN horas_ajustes a ON a.user_id = u.id
       WHERE u.active = true
         AND (u.role::text IN ('colaborador', 'tutor_redactor') OR a.id IS NOT NULL

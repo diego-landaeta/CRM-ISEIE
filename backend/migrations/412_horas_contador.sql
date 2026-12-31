@@ -113,9 +113,12 @@ CREATE TABLE IF NOT EXISTS horas_ajustes (
   pausa_min       INTEGER       CHECK (pausa_min BETWEEN 1 AND 30),
   guardar_dias    INTEGER       CHECK (guardar_dias BETWEEN 1 AND 365),
   dias_tras_pago  INTEGER       CHECK (dias_tras_pago BETWEEN 0 AND 90),
+  -- Solo en las filas de persona: mientras esté puesto, sus capturas no se borran.
+  conservar       BOOLEAN       NOT NULL DEFAULT FALSE,
   updated_by      INTEGER       REFERENCES users(id) ON DELETE SET NULL,
   updated_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );
+ALTER TABLE horas_ajustes ADD COLUMN IF NOT EXISTS conservar BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_horas_ajustes_general ON horas_ajustes ((TRUE)) WHERE user_id IS NULL;
 
 INSERT INTO horas_ajustes (capturas, cada_min, pausa_min, guardar_dias, dias_tras_pago)

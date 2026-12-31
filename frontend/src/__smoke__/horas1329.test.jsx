@@ -144,6 +144,18 @@ describe('#1329 · Equipo y Ajustes', () => {
     await waitFor(() => expect(api.get.mock.calls.some(([u]) => /^\/horas\/capturas\?dia=.*user_id=2/.test(u))).toBe(true));
   });
 
+  it('Equipo: quién trabaja ahora y descargar el Excel del periodo', async () => {
+    permisos.mapa = { 'horas.view': true };
+    respuestas['/horas/ahora'] = [{ user_id: 2, nombre: 'Persona Tres', inicio: `${HOY}T08:00:00Z`, tarea: 'Maquetar', proyecto: null }];
+    pintar('equipo');
+    expect(await screen.findByText('Trabajando ahora: 1')).toBeTruthy();
+    expect(screen.getByText(/desde las \d\d:\d\d · Maquetar/)).toBeTruthy();
+    respuestas['/horas/equipo/excel'] = fallar;
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar Excel' }));
+    await waitFor(() => expect(api.get.mock.calls.some(([u, o]) => /^\/horas\/equipo\/excel\?desde=.*hasta=/.test(u) && o.responseType === 'blob')).toBe(true));
+    expect((await screen.findByRole('button', { name: 'Descargar Excel' })).disabled).toBe(false);
+  });
+
   it('Equipo: vacío y error', async () => {
     permisos.mapa = { 'horas.view': true };
     respuestas['/horas/equipo'] = [];
@@ -164,7 +176,10 @@ describe('#1329 · Equipo y Ajustes', () => {
     const form = screen.getByRole('button', { name: 'Guardar para Persona Dos' }).closest('form');
     fireEvent.change(within(form).getByLabelText('Capturas'), { target: { value: 'sin' } });
     fireEvent.submit(form);
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/horas/ajustes/personas/2', { capturas: 'sin', cada_min: null, pausa_min: null }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/horas/ajustes/personas/2', { capturas: 'sin', cada_min: null, pausa_min: null, conservar: false }));
+    fireEvent.click(within(form).getByLabelText(/No borrar sus capturas/));
+    fireEvent.submit(form);
+    await waitFor(() => expect(api.put).toHaveBeenLastCalledWith('/horas/ajustes/personas/2', expect.objectContaining({ conservar: true })));
   });
 
   it('Ajustes: el ensayo del borrado dice qué caería, sin borrar nada', async () => {

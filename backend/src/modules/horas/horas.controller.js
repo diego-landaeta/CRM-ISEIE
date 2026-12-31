@@ -50,6 +50,17 @@ export const tramos = responder(async (req) => servicio.verTramos(
   req.user, validar(v.tramosSchema, req.query), await tienePermiso(req, 'horas.view'),
 ));
 export const equipo = responder((req) => servicio.verEquipo(req.user, validar(v.tramosSchema, req.query)));
+export const ahora = responder((req) => servicio.verAhora(req.user));
+export async function equipoExcel(req, res, next) {
+  try {
+    const periodo = validar(v.tramosSchema, req.query);
+    const libro = await servicio.excelEquipo(req.user, periodo);
+    res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.set('Content-Disposition', `attachment; filename="horas_${periodo.desde}_${periodo.hasta}.xlsx"`);
+    res.set('Cache-Control', 'private, no-store');
+    res.send(libro);
+  } catch (err) { next(err); }
+}
 export const proyectos = responder((req) => servicio.misProyectos(req.user));
 export const capturas = responder(async (req) => servicio.verCapturas(
   req.user, validar(v.capturasSchema, req.query), await tienePermiso(req, 'horas.capturas'),

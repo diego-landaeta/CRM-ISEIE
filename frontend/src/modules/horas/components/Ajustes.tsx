@@ -125,16 +125,18 @@ function PorPersona() {
   const { datos, error, recargar, releer } = useCarga(horasApi.personas, []);
   const [elegida, setElegida] = useState<PersonaAjustes | null>(null);
   const [campos, setCampos] = useState<Campos | null>(null);
+  const [conservar, setConservar] = useState(false);
 
   function elegir(id: string) {
     const p = datos?.find((x) => String(x.user_id) === id) || null;
     setElegida(p);
     setCampos(p ? aTexto(p, DEL_CONTADOR) : null);
+    setConservar(!!p?.conservar);
   }
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
-    if (await guardar(() => horasApi.guardarPersona(elegida!.user_id, contador(campos!)))) releer();
+    if (await guardar(() => horasApi.guardarPersona(elegida!.user_id, { ...contador(campos!), conservar }))) releer();
   }
 
   return (
@@ -151,6 +153,10 @@ function PorPersona() {
       {elegida && campos && (
         <form onSubmit={enviar} className="mt-3 grid gap-3 sm:grid-cols-3">
           <CamposDelContador campos={campos} cambiar={setCampos} conGeneral />
+          <label className="flex items-center gap-2 text-sm sm:col-span-3">
+            <input type="checkbox" checked={conservar} onChange={(e) => setConservar(e.target.checked)} />
+            No borrar sus capturas aunque el mes esté pagado
+          </label>
           <div className="sm:col-span-3"><Button type="submit">Guardar para {elegida.nombre}</Button></div>
         </form>
       )}
