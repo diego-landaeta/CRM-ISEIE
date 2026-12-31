@@ -1,17 +1,19 @@
 import { apiPublicUrl, appPublicUrl } from '@/shared/lib/direccionesPublicas';
-import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { codigoIframe } from '../lib/codigoIframe';
 import { useSearchParams } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import Select from '@/shared/components/ui/Select';
 import { Globe, Plus, Trash, Copy, X, FloppyDisk, Code, Power } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 // El recorrido guiado de la pantalla (#619, tanda H).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Button } from '@/shared/components/ui/button';
@@ -57,12 +59,15 @@ export default function FormsPage() {
   const [embedFor, setEmbedFor] = useState<FormDef | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FormDef | null>(null);
 
+  const [fallo, setFallo] = useState(false);
   const load = useCallback(async () => {
     if (!activeProject?.id) return;
     setLoading(true);
+    setFallo(false);
     try {
       const res = await client.get(`/forms?projectId=${activeProject.id}&kind=form`);
       if (res.success) setForms((res.data as FormDef[]) || []);
+    } catch { setFallo(true);
     } finally { setLoading(false); }
   }, [activeProject?.id]);
 
@@ -136,7 +141,7 @@ export default function FormsPage() {
       />
 
       {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={3} columns={3} /></div> :
-        forms.length === 0 ? (
+        fallo ? <NoSeHaPodidoLeer que="los formularios" onReintentar={load} /> : forms.length === 0 ? (
           <div className="border-b border-border bg-card"><EmptyState icon={Globe} title="Sin formularios" description="Crea uno e insértalo en tu web." /></div>
         ) : (
           <div data-recorrido="forms-lista" className="divide-y divide-border border-b border-border bg-card">
@@ -195,6 +200,9 @@ interface FormEditorProps {
 
 function FormEditor({ form, onSave, onClose }: FormEditorProps) {
   const [f, setF] = useState<FormDef>({ ...form, kind: 'form', config: form.config || {} });
+  // Escape cierra, como en el resto de ventanas del CRM.
+  const ventana = useRef<HTMLDivElement>(null);
+  useModalAccesible(ventana, { onClose });
 
   function saveAndClose(): void {
     onSave({ ...f, kind: 'form' });
@@ -202,7 +210,7 @@ function FormEditor({ form, onSave, onClose }: FormEditorProps) {
 
   return (
     <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="form-editor-title" className="bg-card rounded-2xl border border-border max-w-3xl w-full max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div ref={ventana} role="dialog" aria-modal="true" aria-labelledby="form-editor-title" className="bg-card rounded-2xl border border-border max-w-3xl w-full max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h3 id="form-editor-title" className="font-semibold">{f.id ? 'Editar' : 'Nuevo'} form</h3>
           <Button onClick={onClose} variant="ghost" size="icon" className="h-7 w-7" aria-label="Cerrar"><X size={18} /></Button>
@@ -257,6 +265,8 @@ interface EmbedDialogProps {
 }
 
 function EmbedDialog({ form, onClose }: EmbedDialogProps) {
+  const ventana = useRef<HTMLDivElement>(null);
+  useModalAccesible(ventana, { onClose });
   async function copy(text: string): Promise<void> {
     const ok = await copyToClipboard(text);
     toast({ title: ok ? 'Copiado' : 'No se pudo copiar — usa Ctrl+C', variant: ok ? undefined : 'destructive' });
@@ -269,7 +279,7 @@ function EmbedDialog({ form, onClose }: EmbedDialogProps) {
   const scriptHtml = `<div id="crm-form-${form.embed_id}"></div>\n<script src="${appPublicUrl('/embed/form.js')}" data-form-id="${form.embed_id}"></script>`;
   return (
     <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="form-embed-title" className="bg-card rounded-2xl border border-border max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div ref={ventana} role="dialog" aria-modal="true" aria-labelledby="form-embed-title" className="bg-card rounded-2xl border border-border max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h3 id="form-embed-title" className="font-semibold">Embed: {form.nombre}</h3>
           <Button onClick={onClose} variant="ghost" size="icon" className="h-7 w-7" aria-label="Cerrar"><X size={18} /></Button>

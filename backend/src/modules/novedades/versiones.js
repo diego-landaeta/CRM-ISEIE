@@ -13,6 +13,401 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "4.0.1",
+    "fecha": "2026-12-31",
+    "titulo": "Versión 4.0.1",
+    "intro": "El menú enseña todos tus apartados y te deja poner arriba los que más usas.",
+    "grupos": [
+      {
+        "titulo": "El menú",
+        "items": [
+          {
+            "titulo": "Todos tus apartados, a la vista",
+            "texto": "La flecha de cada entrada del menú enseña las pantallas que guarda, sin tener que entrar. Links de pago vuelve a estar en Comercial.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ver el menú"
+          },
+          {
+            "titulo": "Lo que más usas, arriba del todo",
+            "texto": "Pasa por encima de cualquier pantalla del menú y pulsa la chincheta. Sale la primera, en todos tus ordenadores y en el móvil. No se quita de su sitio.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ver el menú"
+          }
+        ]
+      },
+      {
+        "titulo": "Tutores redactores",
+        "items": [
+          {
+            "titulo": "Todo tu menú, abierto",
+            "texto": "Tareas, Mi campus, Consultas, Subir al campus y Mi factura salen a la vista desde que entras, y Formaciones si la tienes. Con la chincheta pones arriba lo que más usas.",
+            "roles": [
+              "superadmin",
+              "tutor_redactor"
+            ],
+            "ruta": "/mis-cursos/campus",
+            "boton": "Ir a Mi campus"
+          }
+        ]
+      }
+    ],
+    "arreglos": []
+  },
+  {
+    "version": "4.0.0",
+    "fecha": "2026-12-30",
+    "titulo": "Versión 4.0.0",
+    "lema": "la del rediseño",
+    "intro": "El CRM estrena diseño, en claro y en oscuro: menú más corto, «Hoy» con lo que te toca y pantallas que se leen mejor también en el móvil.",
+    "grupos": [
+      {
+        "titulo": "Diseño nuevo",
+        "items": [
+          {
+            "titulo": "Todo el CRM estrena diseño",
+            "texto": "Las pantallas son más limpias: menos recuadros y colores, los filtros en una fila y las cifras importantes arriba. Tus datos son los mismos.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ir a Hoy",
+            "recorrido": "hoy-dashboard"
+          },
+          {
+            "titulo": "Modo claro y modo oscuro",
+            "texto": "Elige el que prefieras en el menú de tu nombre. Las gráficas cambian con él y se leen bien en los dos.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ir a Hoy"
+          },
+          {
+            "titulo": "El menú, más corto",
+            "texto": "Hay menos entradas y con nombres más sencillos. Lo que antes colgaba de cada una ahora son pestañas dentro de su pantalla. Ves lo mismo que antes: solo cambia el sitio.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ver el menú",
+            "pasos": [
+              "Hoy: tu día, WhatsApp y Tareas.",
+              "Comercial: Prospectos, Ventas y Clientes.",
+              "Dinero: Cobros (cuotas e impagos) y Facturación.",
+              "Más: Productos e Informes.",
+              "Avisos y ayuda: Notificaciones, Mensajes, Novedades, Manual y Soporte."
+            ],
+            "recorrido": "menu-bloques"
+          },
+          {
+            "titulo": "Todos tus apartados, a la vista",
+            "texto": "La flecha de cada entrada del menú enseña las pantallas que guarda, sin tener que entrar. Links de pago vuelve a estar en Comercial.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ver el menú"
+          },
+          {
+            "titulo": "Lo que más usas, arriba del todo",
+            "texto": "Pasa por encima de cualquier pantalla del menú y pulsa la chincheta. Sale la primera, en todos tus ordenadores y en el móvil. No se quita de su sitio.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ver el menú"
+          },
+          {
+            "titulo": "Más cómodo en el móvil",
+            "texto": "Las listas se leen mejor en pantallas pequeñas. En la ficha del prospecto tienes a mano Llamar, WhatsApp, Nota y Cobrar, y cuatro pestañas: Resumen, Actividad, Cuotas y Campus.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads",
+            "boton": "Ir a Prospectos"
+          },
+          {
+            "titulo": "Si algo no carga, te lo dice",
+            "texto": "Más pantallas avisan cuando no pueden leer los datos y ofrecen «Reintentar». Antes podía parecer que no había nada.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": null
+          }
+        ]
+      },
+      {
+        "titulo": "Tu día",
+        "items": [
+          {
+            "titulo": "«Hoy»: lo que te toca, en una sola lista",
+            "texto": "El Dashboard ahora se llama «Hoy». Junta en una lista las llamadas y mensajes de tu cola, los cobros vencidos y los WhatsApp sin leer. Con «Hecho» quitas a la persona de la lista y con «Posponer» la dejas para mañana.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ir a Hoy",
+            "pasos": [
+              "Entra en Hoy y mira con quién te toca hablar.",
+              "Filtra por llamadas, cobros o mensajes si quieres.",
+              "Pulsa el botón de la fila para llamar, escribir o cobrar.",
+              "Al terminar, márcala con «Hecho» o pásala a mañana con «Posponer»."
+            ],
+            "recorrido": "hoy-dashboard"
+          },
+          {
+            "titulo": "La Cola del día, más ligera",
+            "texto": "Cada persona ocupa dos líneas, con su paso y su formación. Arriba buscas por nombre, correo, teléfono o ID, y en «Más filtros» eliges formación y estado.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads/cola",
+            "boton": "Ir a la Cola del día",
+            "recorrido": "cola-del-dia"
+          },
+          {
+            "titulo": "Seguimiento de fin de mes, igual que la Cola",
+            "texto": "Tiene los mismos filtros y la misma forma de lista que la Cola del día. Si sabes usar una, sabes usar la otra.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads/seguimiento",
+            "boton": "Ir a Seguimiento",
+            "recorrido": "seguimiento-fin-de-mes"
+          },
+          {
+            "titulo": "«Necesita tu atención»",
+            "texto": "En Hoy, un apartado reúne lo que espera a alguien, como tareas vencidas o prospectos sin gestora. Solo sale lo que tú puedes resolver, con el botón que te lleva allí.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ir a Hoy"
+          }
+        ]
+      },
+      {
+        "titulo": "Prospectos y ventas",
+        "items": [
+          {
+            "titulo": "La formación se rellena sola cuando se puede saber",
+            "texto": "Si un prospecto nuevo llega sin formación, el CRM la busca en el anuncio, en la página por la que entró o en su primer WhatsApp. Si no está claro, la deja sin indicar. Nunca cambia una que ya estuviera puesta. Compruébala al hablar con la persona.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads",
+            "boton": "Ir a Prospectos"
+          },
+          {
+            "titulo": "Si vendes a un prospecto de otra gestora, te avisa",
+            "texto": "Al registrar la venta, el CRM te dice de quién es el prospecto y que la venta saldrá a su nombre. Si te toca a ti, pulsa «Asignármela y registrar la venta».",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/ventas",
+            "boton": "Ir a Ventas",
+            "pasos": [
+              "Entra en Ventas y registra una venta.",
+              "Busca a la persona y elígela.",
+              "Si es de otra gestora, lee el aviso.",
+              "Si te corresponde, pulsa «Asignármela y registrar la venta». Si no, guarda como siempre."
+            ]
+          }
+        ]
+      },
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "Un abono por el total deja la factura anulada",
+            "texto": "Ya no hay que marcarla aparte. Y el CRM no deja abonar dos veces lo mismo.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturación"
+          },
+          {
+            "titulo": "«Total facturado» cuenta también las proformas con número",
+            "texto": "Por eso la cifra puede ser distinta de la que veías antes. Las facturas y los cobros no cambian.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturación"
+          }
+        ]
+      },
+      {
+        "titulo": "Ajustes y administración",
+        "items": [
+          {
+            "titulo": "Marcar a quien ya no trabaja aquí",
+            "texto": "En Ajustes, en la disponibilidad del equipo, usa «Marcar como baja». La persona deja de recibir prospectos y de salir en el ranking. Conserva sus ventas y prospectos, y se puede deshacer. No le quita el acceso al CRM: eso se hace aparte.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "soporte"
+            ],
+            "ruta": "/configuracion",
+            "boton": "Ir a Ajustes"
+          },
+          {
+            "titulo": "Aviso si un buzón deja de leerse",
+            "texto": "Si el CRM falla dos veces seguidas al leer un buzón, avisa en la campana a quien lo gestiona. El estado de cada uno se ve en Correos, en sus buzones.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/correos",
+            "boton": "Ir a Correos"
+          },
+          {
+            "titulo": "Ordenar los módulos de una formación",
+            "texto": "En Formaciones, si hay módulos con el número fuera de sitio, sale un aviso con el botón «Ordenar 1…n». Solo cambia el número: el orden y los títulos se quedan igual.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "soporte"
+            ],
+            "ruta": "/products/formaciones",
+            "boton": "Ir a Formaciones"
+          },
+          {
+            "titulo": "Avisos del sistema, desde Ajustes",
+            "texto": "Se elige en pantalla a quién llegan los avisos del CRM, sin tocar el servidor.",
+            "roles": [
+              "superadmin"
+            ],
+            "ruta": "/configuracion",
+            "boton": "Ir a Ajustes"
+          }
+        ]
+      },
+      {
+        "titulo": "Tutores redactores",
+        "items": [
+          {
+            "titulo": "Tu CRM estrena diseño",
+            "texto": "Pantallas más limpias, en claro y en oscuro, y más cómodas en el móvil. Tus tareas, tus cursos y tus alumnos son los mismos.",
+            "roles": [
+              "superadmin",
+              "tutor_redactor"
+            ],
+            "ruta": "/tareas",
+            "boton": "Ir a Tareas"
+          },
+          {
+            "titulo": "Todo tu menú, abierto",
+            "texto": "Tareas, Mi campus, Consultas, Subir al campus y Mi factura salen a la vista desde que entras, y Formaciones si la tienes. Con la chincheta pones arriba lo que más usas.",
+            "roles": [
+              "superadmin",
+              "tutor_redactor"
+            ],
+            "ruta": "/mis-cursos/campus",
+            "boton": "Ir a Mi campus"
+          }
+        ]
+      },
+      {
+        "titulo": "Próximamente",
+        "items": [
+          {
+            "titulo": "WhatsApp compartido, dentro del CRM",
+            "texto": "Una misma bandeja para todas las gestoras, con cada chat asignado a quien lleva a esa persona.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Respuestas automáticas propias",
+            "texto": "Contestar solo a quien pide información, con reglas que se crean y se prueban en el CRM.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Control de horas propio",
+            "texto": "Empezar y parar el tiempo de trabajo desde el CRM, para Windows y Linux.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Meta, más conectado",
+            "texto": "Enviar a Meta las compras cobradas y pausar o activar campañas desde el CRM.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
+          }
+        ]
+      }
+    ],
+    "arreglos": [
+      "La sesión ya no se cierra sola con dos pestañas abiertas.",
+      "La factura de una cuota toma el NIF y la dirección de la factura anterior de esa venta cuando faltan en la ficha.",
+      "Un cobro de Stripe que ya estaba apuntado a mano no se apunta otra vez.",
+      "Los prospectos llegan a su gestora aunque un formulario mande su correo anterior.",
+      "«Guardar cuotas» funciona nada más abrir la ventana."
+    ]
+  },
+  {
     "version": "3.1.38",
     "fecha": "2026-12-30",
     "titulo": "Versión 3.1.38",

@@ -4,6 +4,7 @@ import { FloppyDisk, ArrowsClockwise } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { invoicesApi } from '../api/invoices.api';
 import type { InvoiceSequence, Issuer } from '../api/invoices.api';
@@ -37,6 +38,7 @@ export default function InvoicingConfigPage() {
   const [resetUltimo, setResetUltimo] = useState(0);
   const [resetting, setResetting] = useState(false);
 
+  const [fallo, setFallo] = useState(false);
   const load = useCallback(async () => {
     if (!pid) return;
     const [cfg, seqs, iss, regs] = await Promise.all([
@@ -130,7 +132,8 @@ export default function InvoicingConfigPage() {
       toast({ title: 'Error', description: e?.message, variant: 'destructive' });
     }
   }
-  useEffect(() => { load(); }, [load]);
+  const cargar = useCallback(() => { setFallo(false); load().catch(() => setFallo(true)); }, [load]);
+  useEffect(() => { cargar(); }, [cargar]);
 
   async function saveConfig() {
     if (!pid) return;
@@ -176,6 +179,8 @@ export default function InvoicingConfigPage() {
           </Link>
         )}
       />
+
+      {fallo && <NoSeHaPodidoLeer que="los ajustes" onReintentar={cargar} />}
 
       <div className="border-b border-border bg-card px-4 py-5 lg:px-6">
         <PasoAPaso

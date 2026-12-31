@@ -15,6 +15,7 @@ import { candidatas, elegirProbables } from './aviso-comercial.js';
  *     vence antes, como «Asociar». Sin plan de cuotas: por correo, si no pasa de lo
  *     que falta; por nombre, solo si es justo lo que falta.
  *
+ * Si la venta ya tiene un cobro parecido apuntado a mano, tampoco: lo mira una persona.
  * Que solo cuadre el importe NO basta: dos alumnos pagan lo mismo. Eso va al correo.
  *
  * NO emite factura (queda en la cola) ni crea ventas. Queda como `auto_claro`, con
@@ -22,6 +23,7 @@ import { candidatas, elegirProbables } from './aviso-comercial.js';
  */
 export const METODO_CLARO = 'auto_claro';
 const MARGEN = 1;
+const DIAS_APUNTADO_A_MANO = 20;
 const POR = { 1: 'mismo correo', 2: 'mismo nombre' };
 const encaja = (a, b) => Math.abs(Number(a) - Number(b)) <= MARGEN + 0.001;
 
@@ -61,6 +63,18 @@ async function asociarUno(e) {
     const importe = Number(cargo.amount);
     // Si ese dinero ya está apuntado a mano, puede ser el mismo o no: lo mira una persona.
     if (await findPagoDuplicado(venta.id, importe, diaDeMadrid(cargo.stripe_created_at), cargo.stripe_id)) return null;
+    // Y no solo a 3 días (30/12): un cargo del 23 apuntado a mano el 28 no se veía, y
+    // el dinero contaba dos veces. Un cobro parecido SIN cargo de Stripe, a 20 días o
+    // menos, puede ser este mismo. El de otra cuota ya tiene su cargo y no estorba.
+    const { rows: [sinCargo] } = await query(
+      `SELECT cp.id FROM conversion_payments cp
+        WHERE cp.conversion_id = $1 AND ABS(cp.importe - $2::numeric) <= $3
+          AND ABS(cp.fecha - $4::date) <= $5
+          AND NOT EXISTS (SELECT 1 FROM stripe_payments sp
+                           WHERE sp.conversion_payment_id = cp.id AND sp.status = 'succeeded')
+        LIMIT 1`,
+      [venta.id, importe, MARGEN, diaDeMadrid(cargo.stripe_created_at), DIAS_APUNTADO_A_MANO]);
+    if (sinCargo) return null;
 
     const { rows: cuotas } = await query(
       `SELECT id, numero, importe_previsto::float8 AS importe, fecha_cobro IS NOT NULL AS cobrada
