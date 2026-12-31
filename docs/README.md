@@ -9,6 +9,9 @@
 
 **Versiones.** Los dos CRM llevan el mismo número de versión desde v2.7.0 (Diego, 18/11/2026). Cada salida a producción sube los dos a la vez (v2.7.1, v2.7.2…), aunque uno lleve menos cambios que el otro, con la misma etiqueta `vX.Y.Z` en cada repo. La web enseña ese número: lo saca de la etiqueta o del título de la fusión al compilar (`frontend/scripts/versionDeLaApp.js`).
 
+**Novedades obligatoria en PR a `main`** (CRM#1397/CRM-ISEIE#1004): el CI falla en el trabajo **Novedades** si la PR toca una pantalla (`frontend/src/.../pages|components/`) o el servidor (`backend/src/`) y no trae su entrada en `backend/src/modules/novedades/versiones.js`. Para lo que nadie ve (refactor interno, CI, un typo, config), la etiqueta `sin-novedad` en la PR salta la comprobación.
+
+
 | | Producción | Pruebas |
 |---|---|---|
 | Web | https://crm.iseie.com | https://crm.iseie.com/staging |
