@@ -43,7 +43,7 @@ export default function Descarga() {
         )}
       </div>
       {datos?.map(({ sistema, mb }) => (
-        <Button key={sistema} type="button" size="sm" disabled={bajando} onClick={() => bajar(sistema)}>
+        <Button key={sistema} type="button" size="sm" variant="outline" disabled={bajando} onClick={() => bajar(sistema)}>
           <DownloadSimple className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Descargar para {NOMBRE[sistema]} ({mb} MB)
         </Button>
