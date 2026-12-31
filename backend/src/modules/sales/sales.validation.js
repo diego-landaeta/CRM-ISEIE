@@ -51,6 +51,9 @@ export const createSaleSchema = z.object({
   // CREAR OTRA IGUALMENTE (CRM#898): el alumno ya tiene una venta de este
   // programa y quien registra dice que es otra compra. Queda apuntado quién.
   forzar: z.boolean().optional(),
+  // FICHA PARECIDA CON VENTA O COBRO (#1021/#1430): como `forzar` arriba,
+  // pero para la ficha parecida (no la venta repetida).
+  forzar_ficha_parecida: z.boolean().optional(),
   // «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» (#764, 24/11).
   envio_factura: envioFacturaSchema.optional(),
   // Los datos fiscales de la persona (25/11): ver conversion.validation.js.

@@ -329,6 +329,14 @@ export async function crear(req, res, next) {
         projectId: destino.projectId, leadId: destino.leadId, productId: prod.id, importe: b.importe,
         modalidad: b.modalidad, forzar: b.forzar === true, reusar: b.codigos_promo !== true,
       });
+      if (ventaDelLink.crear) {
+        // Ficha parecida (#1021/#1430) solo si de verdad se va a crear una venta
+        // nueva: si el link va a una que ya existía, no hay nada que avisar.
+        await ventaAlCrear.fichaParecidaDelLink({
+          projectId: destino.projectId, leadId: destino.leadId, productId: prod.id,
+          forzarFichaParecida: b.forzar_ficha_parecida === true, requestUser: req.user,
+        });
+      }
       if (ventaDelLink.conversionId) {
         // Va a una venta que ya existía: como un link desde ella, por lo pendiente y sin códigos.
         destino.conversionId = ventaDelLink.conversionId;
@@ -362,6 +370,7 @@ export async function crear(req, res, next) {
     if (ventaDelLink.crear) {
       venta = await ventaAlCrear.crearVentaDelLink(link.id, {
         userId: Number(req.user.userId), role: req.user.role, forzar: b.forzar === true,
+        forzarFichaParecida: b.forzar_ficha_parecida === true,
       });
     } else {
       await ventaAlCrear.anotarVentaUsada(link.id, ventaDelLink.conversionId, req.user.userId);

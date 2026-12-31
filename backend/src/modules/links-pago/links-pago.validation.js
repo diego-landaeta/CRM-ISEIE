@@ -195,6 +195,8 @@ export const crearSchema = z.object({
   codigos_promo: z.boolean({ invalid_type_error: 'Códigos promocionales: sí o no' }).optional(),
   // CRM#1107: el alumno ya tiene una venta de ese programa y la gestora crea otra igualmente.
   forzar: z.boolean({ invalid_type_error: 'Forzar: sí o no' }).optional(),
+  // #1021/#1430: hay otra ficha parecida con venta o cobro y la gestora crea igualmente.
+  forzar_ficha_parecida: z.boolean({ invalid_type_error: 'Forzar ficha parecida: sí o no' }).optional(),
   // «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» (#764, 24/11).
   // Con venta, se guarda en ella; sin venta, en el link y pasa a la que nazca al pagarlo.
   envio_factura: envioFacturaSchema.optional(),

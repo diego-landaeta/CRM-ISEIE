@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { hoyEnMadrid, sumarMeses } from '@/shared/lib/fechas';
 import { Receipt, X, MagnifyingGlass, UserCheck, UserPlus, UserMinus } from '@phosphor-icons/react';
+import MergeLeadDialog from '@/modules/leads/components/MergeLeadDialog';
 import usePermission from '@/shared/hooks/usePermission';
 import client from '@/shared/api/client';
 import EmitirFacturaCobro, { QueEsCadaUna } from '@/modules/invoices/components/EmitirFacturaCobro';
@@ -16,6 +17,7 @@ import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import { inputClass } from '@/shared/lib/ui';
 import VentaYaExisteAviso, { ventaYaExistente, type VentaExistente } from '@/modules/conversions/components/VentaYaExisteAviso';
+import FichaParecidaAviso, { fichaParecidaDeError, type FichaParecida } from '@/modules/leads/components/FichaParecidaAviso';
 // «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» (#764, 24/11).
 import EnvioFacturaCampos from '@/modules/factura-automatica/components/EnvioFacturaCampos';
 import { useEnvioFacturaAlta } from '@/modules/factura-automatica/hooks/useEnvioFacturaAlta';
@@ -148,7 +150,11 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
   // Venta registrada con algo cobrado: se dice qué pasa con la factura de ese
   // cobro y, con «Emitir desde la cola», se emite ya (CRM#1043).
   const [ventaConCobro, setVentaConCobro] = useState<number | null>(null);
-  useEffect(() => { if (!open) { setVentaExistente(null); setVentaConCobro(null); } }, [open]);
+  // Ficha parecida con venta o cobro (#1021/#1430): igual que ventaExistente
+  // arriba, pero para otra ficha (no el mismo producto en el mismo lead).
+  const [fichaParecida, setFichaParecida] = useState<{ fichas: FichaParecida[]; body: Record<string, unknown> } | null>(null);
+  const [fusionarCon, setFusionarCon] = useState<FichaParecida | null>(null);
+  useEffect(() => { if (!open) { setVentaExistente(null); setVentaConCobro(null); setFichaParecida(null); setFusionarCon(null); } }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -401,6 +407,13 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
         setVentaExistente({ venta: ya, body });
         return;
       }
+      // Ficha parecida con venta o cobro (#1021/#1430): se avisa ANTES de
+      // crear nada, igual que arriba.
+      const fichas = fichaParecidaDeError(err);
+      if (fichas) {
+        setFichaParecida({ fichas, body });
+        return;
+      }
       const e = err as { data?: { error?: string }; message?: string };
       toast({ title: 'No se pudo registrar la venta', description: e?.data?.error || e?.message, variant: 'destructive' });
     } finally {
@@ -423,9 +436,31 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
   // «Crear otra venta igualmente»: lo mismo, con `forzar`. El servidor apunta quién.
   async function crearIgualmente() {
     if (!ventaExistente) return;
+    const body = { ...ventaExistente.body, forzar: true };
     try {
-      await registrar({ ...ventaExistente.body, forzar: true });
+      await registrar(body);
       setVentaExistente(null);
+    } catch (err: unknown) {
+      // Al forzar la venta repetida puede salir una ficha parecida (#1430): se
+      // abre ese aviso también, conservando `forzar` en el cuerpo.
+      const fichas = fichaParecidaDeError(err);
+      if (fichas) {
+        setVentaExistente(null);
+        setFichaParecida({ fichas, body });
+        return;
+      }
+      const e = err as { data?: { error?: string }; message?: string };
+      toast({ title: 'No se pudo registrar la venta', description: e?.data?.error || e?.message, variant: 'destructive' });
+    }
+  }
+
+  // «Crear la venta igualmente» pese al aviso de ficha parecida: reenvía con
+  // `forzar_ficha_parecida`, igual que `crearIgualmente` arriba con `forzar`.
+  async function crearFichaParecidaIgualmente() {
+    if (!fichaParecida) return;
+    try {
+      await registrar({ ...fichaParecida.body, forzar_ficha_parecida: true });
+      setFichaParecida(null);
     } catch (err: unknown) {
       const e = err as { data?: { error?: string }; message?: string };
       toast({ title: 'No se pudo registrar la venta', description: e?.data?.error || e?.message, variant: 'destructive' });
@@ -860,6 +895,31 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
         onCrearIgualmente={crearIgualmente}
         onCobroApuntado={() => { setVentaExistente(null); onClose(); }}
       />
+         <FichaParecidaAviso
+        fichas={fichaParecida?.fichas ?? null}
+        onCancelar={() => setFichaParecida(null)}
+        onCrearIgualmente={crearFichaParecidaIgualmente}
+        onFusionar={(mode === 'existing' || mode === 'otra_gestora') && selectedClient ? (f) => setFusionarCon(f) : undefined}
+      />
+      {/* z-[95]: por encima del aviso de ficha parecida (z-[90], en su propio Portal a document.body). */}
+      <div className="relative z-[95]">
+        <MergeLeadDialog
+          open={!!fusionarCon}
+          winner={selectedClient ? { id: selectedClient.id, nombre: selectedClient.nombre || '—' } : null}
+          projectId={pid ?? null}
+          initialLoserId={fusionarCon?.id ?? null}
+          onClose={() => setFusionarCon(null)}
+          onMerged={() => {
+            const id = fusionarCon?.id;
+            setFusionarCon(null);
+            setFichaParecida((prev) => {
+              if (!prev) return prev;
+              const restantes = prev.fichas.filter((f) => f.id !== id);
+              return restantes.length ? { ...prev, fichas: restantes } : null;
+            });
+          }}
+        />
+      </div>
     </Portal>
   );
 }

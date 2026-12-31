@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import client from '@/shared/api/client';
 import Dialogo from '@/shared/components/ui/Dialogo';
 import Field from '@/shared/components/ui/Field';
@@ -7,6 +7,7 @@ import { inputClass } from '@/shared/lib/ui';
 import { toast } from '@/shared/hooks/useToast';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import VentaYaExisteAviso, { ventaYaExistente, type VentaExistente } from '@/modules/conversions/components/VentaYaExisteAviso';
+import FichaParecidaAviso, { fichaParecidaDeError, type FichaParecida } from '@/modules/leads/components/FichaParecidaAviso';
 import type { CargoSinEnlazar } from './tipos';
 
 /*
@@ -41,6 +42,10 @@ export default function CrearVentaDialog({ cargo, onClose, onHecho }: Props) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [repetida, setRepetida] = useState<VentaExistente | null>(null);
+  const [fichaParecida, setFichaParecida] = useState<FichaParecida[] | null>(null);
+  // Venta repetida y ficha parecida pueden salir seguidas, en cualquier orden:
+  // se acumulan los dos permisos, no se pisa el que ya se dio (#1021/#1430).
+  const forzadoRef = useRef<{ forzar?: boolean; forzarFichaParecida?: boolean }>({});
 
   useEffect(() => {
     let vivo = true;
@@ -54,7 +59,20 @@ export default function CrearVentaDialog({ cargo, onClose, onHecho }: Props) {
   const totalMal = !(totalNum > 0) || totalNum + 0.005 < Number(cargo.importe);
   const listo = Boolean(productoId && vendedoraId && !totalMal && (cargo.ficha || nombre.trim()));
 
-  async function crear(forzar = false) {
+  async function crear(opciones: { forzar?: boolean; forzarFichaParecida?: boolean } = {}) {
+    if (opciones.forzar || opciones.forzarFichaParecida) {
+      forzadoRef.current = {
+        ...forzadoRef.current,
+        ...(opciones.forzar ? { forzar: true } : {}),
+        ...(opciones.forzarFichaParecida ? { forzarFichaParecida: true } : {}),
+      };
+    } else {
+      // El botón principal llama a crear() sin opciones: es un intento nuevo,
+      // no hereda el permiso que se dio para otros datos (revisión de
+      // molinangel, 28/12 — si no, tras un error se podía crear sin avisar).
+      forzadoRef.current = {};
+    }
+    const todo = forzadoRef.current;
     setEnviando(true); setError(null);
     try {
       await client.post(`/stripe-payments/${cargo.id}/crear-venta`, {
@@ -62,13 +80,20 @@ export default function CrearVentaDialog({ cargo, onClose, onHecho }: Props) {
         vendedoraId: Number(vendedoraId),
         importeTotal: totalNum,
         ...(cargo.ficha ? {} : { nombre: nombre.trim(), email: email.trim() || null }),
-        ...(forzar ? { forzar: true } : {}),
+        ...(todo.forzar ? { forzar: true } : {}),
+        ...(todo.forzarFichaParecida ? { forzar_ficha_parecida: true } : {}),
       });
       toast({ title: 'Venta creada', description: `Con el cobro de ${formatCurrency(cargo.importe)} del cargo de Stripe ya enlazado.` });
+      forzadoRef.current = {};
       onHecho();
     } catch (e: unknown) {
       const existente = ventaYaExistente(e);
-      if (existente) { setRepetida(existente); return; }
+      if (existente) { setFichaParecida(null); setRepetida(existente); return; }
+      // Ficha parecida con venta o cobro (#1021/#1430): mismo aviso que en Ventas.
+      const fichas = fichaParecidaDeError(e);
+      if (fichas) { setRepetida(null); setFichaParecida(fichas); return; }
+      // Otro error: se cierran los dos avisos para que el mensaje se vea.
+      setRepetida(null); setFichaParecida(null);
       const err = e as { data?: { error?: string }; message?: string };
       setError(err?.data?.error || err?.message || 'No se pudo crear la venta');
     } finally { setEnviando(false); }
@@ -84,10 +109,20 @@ export default function CrearVentaDialog({ cargo, onClose, onHecho }: Props) {
     return (
       <VentaYaExisteAviso
         venta={repetida}
-        onCancelar={() => setRepetida(null)}
-        onCrearIgualmente={async () => { setRepetida(null); await crear(true); }}
+        onCancelar={() => { forzadoRef.current = {}; setRepetida(null); }}
+        onCrearIgualmente={async () => { setRepetida(null); await crear({ forzar: true }); }}
         onApuntarCobro={apuntarEnLaQueExiste}
         onCobroApuntado={onHecho}
+      />
+    );
+  }
+
+  if (fichaParecida) {
+    return (
+      <FichaParecidaAviso
+        fichas={fichaParecida}
+        onCancelar={() => { forzadoRef.current = {}; setFichaParecida(null); }}
+        onCrearIgualmente={() => crear({ forzarFichaParecida: true })}
       />
     );
   }

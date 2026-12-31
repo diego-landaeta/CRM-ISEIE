@@ -97,6 +97,7 @@ export async function crearVentaDelCargo(cargo, datos, user) {
     fecha_pago: fechaDelCargo(cargo),
     vendedora_id: datos.vendedoraId,
     ...(datos.forzar ? { forzar: true } : {}),
+    ...(datos.forzar_ficha_parecida ? { forzar_ficha_parecida: true } : {}),
     notas: `Venta creada desde Conciliación con el cargo de Stripe ${cargo.stripe_id}.`,
   });
   if (!alta.success) throw new AppError(alta.error.errors[0].message, 400, 'VALIDATION_ERROR');

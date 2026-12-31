@@ -252,6 +252,19 @@ describe('la venta nace con el link desde un prospecto', { timeout: 60_000 }, ()
     expect(await q('SELECT id FROM conversions WHERE lead_id = $1', [lead])).toHaveLength(1);
   });
 
+  it('con ficha parecida pero reusando la venta que ya tenía (molinangel, 28/12, gemela de CRM#1430): no avisa, porque no se crea ninguna venta nueva', async () => {
+    const correo = `parecida${++n}@${m}.test`;
+    const lead = await nuevoLead({ email: correo });
+    const venta = await nuevaVenta(lead, { total: 900 });
+    // Mismo correo, con venta propia: si se mirara la ficha parecida aquí, 409.
+    const otraFicha = await nuevoLead({ email: correo });
+    await nuevaVenta(otraFicha, { total: 500 });
+
+    const r = await crear(p.gestora, { leadId: lead, productId: prod, importe: 900 });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.data.venta_del_link).toEqual({ conversion_id: venta.id, creada: false });
+  });
+
   it('venta repetida (CRM#898): 409 con la venta, sin tocar Stripe; con «forzar», otra venta que lo dice', async () => {
     const lead = await nuevoLead();
     const vieja = await nuevaVenta(lead, { total: 900, pagado: 900 });
