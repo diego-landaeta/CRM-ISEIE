@@ -45,17 +45,21 @@ describe('ConversionsTab · dar de baja desde la ficha (CRM-ISEIE#1066)', () => 
   it('cada compra tiene «Dar de baja» y abre la tarjeta de su venta', async () => {
     ventas = [venta()];
     render(<ConversionsTab lead={{ id: 5 }} projectId={2} canManage />);
-    fireEvent.click(await screen.findByRole('button', { name: /Dar de baja/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Dar de baja/ }));
     expect(screen.getByRole('dialog', { name: /Baja del alumno: Curso de prueba/ })).toBeInTheDocument();
     expect(screen.getByTestId('tarjeta-baja')).toHaveTextContent('baja de la venta 77');
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByTestId('tarjeta-baja')).not.toBeInTheDocument();
+    // La X de arriba y «Cerrar» del pie: los dos cierran.
+    for (const cual of [0, 1]) {
+      if (cual) fireEvent.click(screen.getByRole('menuitem', { name: /Dar de baja/ }));
+      fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[cual]);
+      expect(screen.queryByTestId('tarjeta-baja')).not.toBeInTheDocument();
+    }
   });
 
   it('Escape cierra el diálogo', async () => {
     ventas = [venta()];
     render(<ConversionsTab lead={{ id: 5 }} projectId={2} canManage />);
-    fireEvent.click(await screen.findByRole('button', { name: /Dar de baja/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Dar de baja/ }));
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('tarjeta-baja')).not.toBeInTheDocument();
   });
@@ -64,7 +68,7 @@ describe('ConversionsTab · dar de baja desde la ficha (CRM-ISEIE#1066)', () => 
     ventas = [venta({ baja_fecha: '2026-11-01' })];
     render(<ConversionsTab lead={{ id: 5 }} projectId={2} canManage />);
     expect(await screen.findByText('De baja')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Baja$/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /^Baja$/ })).toBeInTheDocument();
   });
 
   it('una baja con fecha futura sale como «Baja programada»', async () => {

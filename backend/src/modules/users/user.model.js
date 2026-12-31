@@ -154,8 +154,8 @@ export async function findByEmail(email) {
  * Si cambiarle el correo a alguien puede dejarle sin prospectos (#248).
  *
  * Make asigna el responsable de un prospecto por su correo (`responsable_email`,
- * cabecera X-Asesora-Email): si se cambia aquí y no en Make, ese prospecto ya no
- * le llega y se reparte a otra, sin error. Se mira si la persona:
+ * cabecera X-Asesora-Email). Si se cambia aquí y no en Make, el CRM lo reconoce
+ * por el correo anterior (`leads/lead.model.js`), pero hay que cambiarlo allí. Se mira si la persona:
  *   · entra en el reparto de algún campus (mismas reglas que `reparto.js`);
  *   · tiene prospectos asignados;
  *   · aparece por su correo en los envíos de Make.

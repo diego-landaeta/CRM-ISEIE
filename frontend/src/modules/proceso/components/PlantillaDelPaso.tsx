@@ -157,7 +157,7 @@ export default function PlantillaDelPaso({
         return (
           <div key={p.id} className="rounded-md border border-border bg-muted/30">
             <div className="flex items-start justify-between gap-2 border-b border-border/60 px-2.5 py-1.5">
-              <p className="min-w-0 truncate text-[11px] font-semibold">
+              <p className="min-w-0 truncate text-xs font-semibold">
                 {/* Los días 2 y 3 son TRES mensajes seguidos, no uno largo, y
                     el orden es parte de la instrucción. */}
                 {suyas.length > 1 && (
@@ -176,12 +176,12 @@ export default function PlantillaDelPaso({
               </button>
             </div>
 
-            <p className="whitespace-pre-wrap px-2.5 py-2 text-[12px] leading-snug">{texto}</p>
+            <p className="whitespace-pre-wrap px-2.5 py-2 text-xs leading-snug">{texto}</p>
 
             {/* La letra pequeña del documento: se lee mientras se elige y NO se
                 manda. Antes solo estaba en el PDF, que nadie tiene abierto. */}
             {(p.pista || p.pide_adjunto) && (
-              <p className="flex items-start gap-1 px-2.5 pb-1.5 text-[11px] text-muted-foreground">
+              <p className="flex items-start gap-1 px-2.5 pb-1.5 text-xs text-muted-foreground">
                 {p.pide_adjunto && <ImageSquare size={11} weight="bold" className="mt-0.5 shrink-0" />}
                 {p.pista}
               </p>
@@ -190,7 +190,7 @@ export default function PlantillaDelPaso({
             {/* Con icono además del color: un texto ámbar a secas no lo
                 distingue quien no ve bien el color. */}
             {huecos.length > 0 && (
-              <p className="flex items-start gap-1 px-2.5 pb-2 text-[11px] font-medium text-warning-soft-foreground">
+              <p className="flex items-start gap-1 px-2.5 pb-2 text-xs font-medium text-warning-soft-foreground">
                 <WarningCircle size={12} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>Falta {huecos.map((h) => `{${h}}`).join(', ')} — complétalo antes de mandarlo</span>
               </p>

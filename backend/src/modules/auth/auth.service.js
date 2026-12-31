@@ -125,7 +125,7 @@ export async function refresh(refreshToken) {
   const storedToken = await authModel.findRefreshToken(tokenHash);
 
   if (!storedToken || storedToken.revoked) {
-    throw new AppError('Refresh token invalido', 401, 'REFRESH_INVALID');
+    throw new AppError('Refresh token no válido', 401, 'REFRESH_INVALID');
   }
 
   if (new Date(storedToken.expires_at) < new Date()) {
@@ -142,8 +142,8 @@ export async function refresh(refreshToken) {
   const projects = await authModel.getUserProjects(user.id, user.role);
   const activeProjectId = projects.length > 0 ? projects[0].id : null;
 
-  // Revocar token viejo y generar uno nuevo (rotacion)
-  await authModel.revokeRefreshToken(tokenHash);
+  // Rotacion: uno nuevo, y al viejo le quedan 30 s (dos pestañas, recarga doble)
+  await authModel.caducarTrasRotacion(tokenHash);
   const newRefreshToken = generateRefreshToken();
   const newRefreshTokenHash = hashToken(newRefreshToken);
 
@@ -167,7 +167,7 @@ export async function refresh(refreshToken) {
 export async function logout(refreshToken, userId, ipAddress) {
   if (refreshToken) {
     const tokenHash = hashToken(refreshToken);
-    await authModel.revokeRefreshToken(tokenHash);
+    await authModel.revocarAlCerrarSesion(tokenHash);
   }
 
   if (userId) {
@@ -180,7 +180,7 @@ export async function setPassword(token, newPassword) {
   const user = await authModel.findUserBySetPasswordToken(tokenHash);
 
   if (!user) {
-    throw new AppError('Token invalido o ya utilizado', 400, 'TOKEN_INVALID');
+    throw new AppError('Token no válido o ya utilizado', 400, 'TOKEN_INVALID');
   }
 
   if (new Date(user.set_password_expires) < new Date()) {
@@ -201,7 +201,7 @@ export async function setPassword(token, newPassword) {
   await authModel.updatePassword(user.id, passwordHash);
   await authModel.logActivity(user.id, 'set_password', null, null);
 
-  return { message: 'Contrasena establecida correctamente' };
+  return { message: 'Contraseña establecida correctamente' };
 }
 
 /** Lo que dura el enlace de recuperacion. El mismo que el del alta. */

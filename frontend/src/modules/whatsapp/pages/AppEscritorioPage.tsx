@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Desktop, DownloadSimple, CheckCircle, WarningCircle, Clock, Prohibit } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import {
@@ -38,6 +39,7 @@ export default function AppEscritorioPage() {
   const [mia, setMia] = useState<EstadoAppEscritorio | null>(null);
   const [equipo, setEquipo] = useState<EstadoAppEscritorio[] | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [bajando, setBajando] = useState(false);
 
   const leer = useCallback(() => {
     appEscritorioApi.mia().then((r) => setMia(r.success ? r.data : null)).catch(() => {});
@@ -56,29 +58,36 @@ export default function AppEscritorioPage() {
     }
   };
 
+  // La descarga la hace el navegador, no la pantalla: son 120 MB y, guardándolos
+  // aquí antes de soltarlos, el botón parecía no hacer nada (30/12).
   const descargar = async () => {
+    setBajando(true);
     try {
-      const blob = await appEscritorioApi.descargar();
-      const url = URL.createObjectURL(blob);
+      const { data } = await appEscritorioApi.enlaceDescarga();
       const a = document.createElement('a');
-      a.href = url;
+      a.href = appEscritorioApi.urlInstalador(data.firma);
       a.download = 'WhatsApp-CRM-Setup.exe';
+      document.body.appendChild(a);
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      a.remove();
+      toast({ title: 'Descarga empezada', description: `Pesa ${data.mb} MB: síguela en las descargas del navegador. No hace falta volver a pulsar.` });
+      setTimeout(() => setBajando(false), 5000);
     } catch (err) {
+      setBajando(false);
       toast({ title: 'No se pudo descargar', description: (err as Error).message, variant: 'destructive' });
     }
   };
 
   return (
-    <div className="space-y-4 pb-8 max-w-4xl">
+    <div className="space-y-4 pb-8 max-w-4xl [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title={(<span className="flex items-center gap-2"><Desktop size={20} /> App de escritorio</span>) as unknown as string}
-        subtitle="Conecta tu WhatsApp con el CRM desde tu ordenador"
+        subtitle="Obligatoria para todo el equipo comercial: instálala y vincula el WhatsApp del trabajo"
+        actions={<VerRecorrido id="app-whatsapp" />}
       />
 
       {mia && (
-        <div className="bg-card border border-border rounded-md p-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+        <div data-recorrido="app-wa-estado" className="border-b border-border py-5 flex flex-wrap gap-x-8 gap-y-2 text-[14px]">
           <div><div className="text-xs text-muted-foreground">Tu app</div><Salud e={mia} /></div>
           {mia.numero && <div><div className="text-xs text-muted-foreground">WhatsApp</div>+{mia.numero}</div>}
           {mia.equipo && <div><div className="text-xs text-muted-foreground">Ordenador</div>{mia.equipo}</div>}
@@ -95,64 +104,64 @@ export default function AppEscritorioPage() {
         </div>
       )}
 
-      <section className="bg-card border border-border rounded-md p-4 space-y-3">
+      <section data-recorrido="app-wa-descargar" className="border-b border-border py-5 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">1.</span> Descarga e instala la app</h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[14px] text-muted-foreground">
           Solo para Windows. Se instala sin permisos de administrador, arranca sola con el ordenador y se queda junto al reloj.
         </p>
-        <button type="button" onClick={descargar} disabled={!mia?.hayInstalador}
-          className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50">
-          <DownloadSimple size={16} weight="bold" /> Descargar para Windows
+        <button type="button" onClick={descargar} disabled={!mia?.hayInstalador || bajando}
+          className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-[14px] font-semibold inline-flex items-center gap-2 disabled:opacity-50">
+          <DownloadSimple size={16} weight="bold" /> {bajando ? 'Descargando…' : 'Descargar para Windows'}
         </button>
         {mia && !mia.hayInstalador && (
           <p className="text-xs text-muted-foreground">El instalador aún no está subido. Avisa a soporte.</p>
         )}
       </section>
 
-      <section className="bg-card border border-border rounded-md p-4 space-y-3">
+      <section data-recorrido="app-wa-sesion" className="border-b border-border py-5 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">2.</span> Inicia sesión en la app</h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[14px] text-muted-foreground">
           Elige tu CRM y entra con <b>el mismo correo y contraseña</b> que usas aquí. La app queda unida a tu perfil.
           Si entras en otro ordenador, se cierra la sesión del anterior.
         </p>
         {mia?.prefijo && (
-          <div className="flex flex-wrap items-center gap-3 text-sm">
+          <div className="flex flex-wrap items-center gap-3 text-[14px]">
             <span>
               Tienes la sesión iniciada
               {mia.last_used_at ? `; la app la usó por última vez el ${cuando(mia.last_used_at)}` : ''}.
             </span>
             <button type="button" onClick={anular} disabled={ocupado}
-              className="h-9 px-4 rounded-md border border-destructive/50 text-destructive text-sm hover:bg-destructive/5 disabled:opacity-50">
+              className="h-9 px-4 rounded-md border border-destructive/50 text-destructive text-[14px] hover:bg-destructive/5 disabled:opacity-50">
               Cerrar la sesión de la app
             </button>
           </div>
         )}
       </section>
 
-      <section className="bg-card border border-border rounded-md p-4 space-y-3">
+      <section data-recorrido="app-wa-qr" className="border-b border-border py-5 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">3.</span> Escanea el QR con tu móvil</h2>
-        <ol className="list-decimal pl-5 text-sm text-muted-foreground space-y-1">
+        <ol className="list-decimal pl-5 text-[14px] text-muted-foreground space-y-1">
           <li>En la app, lee el aviso, marca <b>Acepto</b> y pulsa <b>Conectar</b>: sale un código QR.</li>
           <li>En el móvil: WhatsApp › <b>Dispositivos vinculados</b> › <b>Vincular un dispositivo</b>, y apunta al código.</li>
           <li>Cuando ponga <b>Conectado</b>, ya está.</li>
         </ol>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[14px] text-muted-foreground">
           Tus conversaciones se guardan en el CRM y las veis tú y quien supervisa WhatsApp. Usa el número del trabajo, no el personal.
         </p>
       </section>
 
       {supervisa && (
-        <section className="bg-card border border-border rounded-md p-4 space-y-3">
+        <section data-recorrido="app-wa-equipo" className="border-b border-border py-5 space-y-3">
           <h2 className="font-semibold">Cómo va la de cada persona</h2>
           {!equipo ? (
-            <p className="text-sm text-muted-foreground">Cargando…</p>
+            <p className="text-[14px] text-muted-foreground">Cargando…</p>
           ) : !equipo.length ? (
-            <p className="text-sm text-muted-foreground">Nadie tiene la app todavía.</p>
+            <p className="text-[14px] text-muted-foreground">Nadie tiene la app todavía.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-[14px]">
                 <thead>
-                  <tr className="text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border">
+                  <tr className="text-xs text-muted-foreground border-b border-border">
                     <th className="text-left py-1.5 pr-2 font-semibold">Persona</th>
                     <th className="text-left py-1.5 px-2 font-semibold">Estado</th>
                     <th className="text-left py-1.5 px-2 font-semibold">WhatsApp</th>
@@ -167,7 +176,7 @@ export default function AppEscritorioPage() {
                       <td className="py-1.5 px-2 text-xs">
                         <Salud e={e} />
                         {/* Lo que dice el comprobador de la app. */}
-                        {e.ultimo_error && <div className="text-[11px] text-muted-foreground max-w-[28rem]" title={e.ultimo_error}>{e.ultimo_error}</div>}
+                        {e.ultimo_error && <div className="text-xs text-muted-foreground max-w-[28rem]" title={e.ultimo_error}>{e.ultimo_error}</div>}
                       </td>
                       <td className="py-1.5 px-2 text-xs">{e.numero ? `+${e.numero}` : '—'}</td>
                       <td className="py-1.5 px-2 text-xs">{cuando(e.ultimo_latido_at)}</td>

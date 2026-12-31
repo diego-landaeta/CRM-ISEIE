@@ -66,6 +66,10 @@ export interface Conversion {
   producto_contratado_id?: number | null;
   /** La baja del alumno en esta venta (CRM#1113 / #1455), si la tiene. */
   baja_fecha?: string | null;
+  /** Se cobra por una suscripción de Stripe activa y no tiene plan de cuotas (CRM#1570): no está «vencida». */
+  suscripcion_sin_plan?: boolean;
+  /** Vencida (CRM#1570): con plan, alguna cuota pasada sin cobrar; sin plan, el compromiso pasado (salvo suscripción activa). */
+  vencida?: boolean;
   importe_total: number | string;
   importe_pagado: number | string;
   metodo_pago?: MetodoPago | null;

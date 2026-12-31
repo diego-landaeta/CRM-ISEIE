@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { CalendarBlank } from '@phosphor-icons/react';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 // El periodo de la pantalla de Ventas, elegido una sola vez.
 //
@@ -49,42 +49,35 @@ export function mesDe(from, to) {
   return 'all';
 }
 
+/**
+ * El periodo en UN desplegable, como en Ingresos y Facturas (rediseño #1030): los seis
+ * botones con las dos fechas al lado partían en dos la fila de filtros a 1280 px.
+ * Con «Elegir fechas» salen las dos casillas, partiendo del periodo que ya había.
+ */
 export default function FiltroPeriodo({ valor, onChange, desde, hasta, onFechas }) {
-  const activo = !desde && !hasta;
+  const conFechas = Boolean(desde || hasta);
+  function elegir(clave) {
+    if (clave === 'fechas') {
+      const r = rangoDe(valor);
+      onFechas(r.from, r.to);
+      return;
+    }
+    onFechas('', '');
+    onChange(clave);
+  }
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {OPCIONES.map((o) => (
-        <button
-          key={o.k}
-          type="button"
-          onClick={() => { onFechas('', ''); onChange(o.k); }}
-          className={`h-8 px-2.5 rounded-md text-[13px] font-medium border transition-colors ${
-            activo && valor === o.k
-              ? 'bg-primary text-primary-foreground border-primary'
-              : 'bg-card border-border hover:bg-muted'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground px-1">
-        <CalendarBlank size={13} weight="bold" /> o entre fechas
-      </span>
-      <input
-        type="date" value={desde} onChange={(e) => onFechas(e.target.value, hasta)} aria-label="Desde"
-        className="h-8 px-2 rounded-md border border-border bg-card text-[13px]"
-      />
-      <input
-        type="date" value={hasta} onChange={(e) => onFechas(desde, e.target.value)} aria-label="Hasta"
-        className="h-8 px-2 rounded-md border border-border bg-card text-[13px]"
-      />
-      {(desde || hasta) && (
-        <button
-          type="button" onClick={() => onFechas('', '')}
-          className="h-8 px-2 rounded-md text-xs text-muted-foreground hover:bg-muted"
-        >
-          Quitar
-        </button>
+    <div className="flex flex-none items-center gap-2">
+      <select
+        aria-label="Periodo" value={conFechas ? 'fechas' : valor} onChange={(e) => elegir(e.target.value)}
+        className="h-8 min-w-0 rounded-md max-sm:rounded-full border border-border bg-card px-2 text-sm"
+      >
+        {OPCIONES.map((o) => <option key={o.k} value={o.k}>{o.label}</option>)}
+        <option value="fechas">Elegir fechas</option>
+      </select>
+      {conFechas && (
+        <EntreFechas desde={desde} hasta={hasta}
+          onDesde={(d) => onFechas(d, hasta)}
+          onHasta={(d) => onFechas(desde, d)} />
       )}
     </div>
   );

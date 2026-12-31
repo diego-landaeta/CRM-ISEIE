@@ -112,7 +112,7 @@ export async function upsert(req, res, next) {
 export async function remove(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const borrada = await model.remove(id);
     if (borrada) {
       await anotar(req, ACCIONES.BORRAR, {
@@ -148,7 +148,7 @@ export async function revelar(req, res, next) {
 export async function test(req, res, next) {
   const id = parseInt(req.params.id);
   try {
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
 
     // Carga la fila completa para conocer el `service`. Necesario para decidir
     // si hacemos validacion real (google_ads) o stub.

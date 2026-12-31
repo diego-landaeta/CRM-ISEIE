@@ -63,6 +63,8 @@ export function soloEsColaborador(user) {
  */
 export const RUTAS_DEL_COLABORADOR = [
   /^\/api\/auth(?:\/|$)/,
+  // Control de horas (#1329): sus horas, sus tareas y sus capturas. Cada ruta pide su permiso.
+  /^\/api\/horas\/(?:tramos|tareas|capturas)(?:\/|$)/,
   /^\/api\/tasks(?:\/|$)/,
   // «Mi factura» (#202): solo lo suyo. Lo de administración, nunca. (El enlace
   // público y las descargas firmadas no pasan por `verifyToken`: no llegan aquí.)
@@ -127,6 +129,8 @@ export const RUTAS_DEL_TUTOR = [
  */
 export const RUTAS_DEL_TUTOR_REDACTOR = [
   /^\/api\/auth(?:\/|$)/,
+  // Control de horas (#1329): sus horas, sus tareas y sus capturas. Cada ruta pide su permiso.
+  /^\/api\/horas\/(?:tramos|tareas|capturas)(?:\/|$)/,
   /^\/api\/tasks(?:\/|$)/,
   /^\/api\/facturas-colaborador\/mias(?:\/|$)/,
   /^\/api\/tutores(?:\/|$)/,
@@ -213,7 +217,7 @@ export function limpiaRolesExtra(extra, principal) {
 
 /** Para los guardias: el error de siempre, en un solo sitio. */
 export function sinPermiso() {
-  return new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN');
+  return new AppError('No tienes permisos para esta acción', 403, 'FORBIDDEN');
 }
 
 
