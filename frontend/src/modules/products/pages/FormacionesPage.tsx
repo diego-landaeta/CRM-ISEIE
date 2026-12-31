@@ -9,6 +9,8 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import { CifraFranja, FranjaCifras } from '@/shared/components/ui/FranjaCifras';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda O).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import Segmentado from '@/shared/components/ui/Segmentado';
 import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
@@ -111,17 +113,22 @@ export default function FormacionesPage() {
   const lista = !cargando && visibles.length > 0;
 
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Formaciones"
         subtitle="Cada formación con sus módulos (título, horas y temario), sus horas, precio, fechas y tutoras. Los módulos son los que imprime el diploma."
         detalle={campus.id && !cargando && !cifras ? String(filas.length) : null}
-        actions={campus.id && can('products.create') ? (
-          <Link to={rutaDeFormacion('nueva', campus.id)} className={buttonVariants()}>
-            <Plus size={16} aria-hidden="true" />
-            Nueva formación
-          </Link>
-        ) : null}
+        actions={(
+          <>
+            <VerRecorrido id="formaciones" />
+            {campus.id && can('products.create') && (
+              <Link data-recorrido="formaciones-nueva" to={rutaDeFormacion('nueva', campus.id)} className={buttonVariants()}>
+                <Plus size={16} aria-hidden="true" />
+                Nueva formación
+              </Link>
+            )}
+          </>
+        )}
       />
 
       {/* CRM-ISEIE#876 (gemela de CRM#1258): de todos sus campus, no solo del elegido: va antes de elegir. */}
@@ -138,7 +145,7 @@ export default function FormacionesPage() {
       {campus.id && (
         <>
           {cifras && (
-            <FranjaCifras etiqueta="Alumnos de las formaciones">
+            <FranjaCifras etiqueta="Alumnos de las formaciones" recorrido="formaciones-cifras">
               <CifraFranja titulo="Formaciones" cifra={cargando ? '…' : filas.length} detalle="En el catálogo" />
               <CifraFranja titulo="Alumnos activos" cifra={totales.activos} detalle={alumnos?.solo_lo_suyo ? 'De tus ventas' : 'En todas'} />
               <CifraFranja titulo="Con impago" cifra={totales.impago} tono={totales.impago > 0 ? 'peligro' : 'neutro'} detalle="De los activos" />
@@ -188,7 +195,7 @@ export default function FormacionesPage() {
               title={texto ? 'Ninguna formación con ese nombre.' : 'Este campus aún no tiene formaciones en el catálogo.'} />
           )}
           {lista && (
-            <Tabla className="border-b border-border bg-card">
+            <Tabla data-recorrido="formaciones-lista" className="border-b border-border bg-card">
               <thead>
                 <tr>
                   <Th className="max-lg:pl-4">Formación</Th>
@@ -251,7 +258,7 @@ export default function FormacionesPage() {
 /** CRM#873: la formación tiene módulos con otros días de «se desbloquea» en Moodle. En el móvil, solo el icono. */
 function MarcaDesbloqueo({ n }: { n: number }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-2 py-px text-xs font-medium text-warning-soft-foreground"
+    <span data-recorrido="formaciones-desbloqueo" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-2 py-px text-xs font-medium text-warning-soft-foreground"
       title={textoDeLaMarca(n)} aria-label={textoDeLaMarca(n)} data-testid="marca-desbloqueo">
       <Warning size={12} aria-hidden="true" />
       <span className="hidden sm:inline" aria-hidden="true">Otros días en Moodle</span>

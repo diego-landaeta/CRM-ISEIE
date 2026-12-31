@@ -92,7 +92,8 @@ export default function CertifexConsultasPage({ embebida = false }: { embebida?:
         </Button>
       </FilaFiltros>
 
-      <div className="border-b border-border bg-card">
+      {/* Lo que señala el recorrido de Certificaciones (#619, tanda O). */}
+      <div data-recorrido="certificaciones-consultas" className="border-b border-border bg-card">
         {fallo ? <NoSeHaPodidoLeer que="las consultas" onReintentar={cargar} /> : filas.length === 0 ? (
           <EmptyState
             icon={SealCheck}

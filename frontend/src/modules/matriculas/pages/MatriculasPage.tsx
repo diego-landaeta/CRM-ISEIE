@@ -244,7 +244,9 @@ export default function MatriculasPage() {
           : enCertificaciones
           ? 'Quien termina la formación se aprueba aquí, y Certifex emite su título'
           : `${stats.total || 0} ${stats.total === 1 ? 'solicitud' : 'solicitudes'} en ${campusDelServidor.find((c) => String(c.id) === filtros.campusId)?.nombre || nombreAmbito}`}
-        actions={enCertifex ? null : <VerRecorrido id="solicitud-admision" listo={!loading} />}
+        actions={enDiplomas ? null
+          : enCertificaciones ? (verConsultas ? <VerRecorrido id="certificaciones" /> : null)
+          : <VerRecorrido id="solicitud-admision" listo={!loading} />}
       />
 
       <div data-recorrido="admision-pestanas" className="flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border bg-card px-2 lg:px-4 [&>button]:shrink-0">
@@ -302,6 +304,7 @@ export default function MatriculasPage() {
             {verEmisiones && (
               <Segmentado
                 etiqueta="Certificaciones"
+                recorrido="certificaciones-vistas"
                 alto="h-8"
                 valor={vistaCert}
                 onCambiar={(clave) => setParams(clave === 'consultas' ? { vista: 'consultas' } : {}, { replace: true })}

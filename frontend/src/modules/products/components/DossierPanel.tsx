@@ -87,7 +87,7 @@ export default function DossierPanel({ productId, projectId }) {
   }
 
   return (
-    <Seccion titulo="Dossier PDF" sinRelleno className="[&>div:last-child]:pb-4">
+    <Seccion titulo="Dossier PDF" data-recorrido="producto-dossier" sinRelleno className="[&>div:last-child]:pb-4">
       {activeDossier && (
         <div className="lg:px-2">
           <div className="flex flex-wrap items-center gap-3 p-4">
@@ -124,6 +124,7 @@ export default function DossierPanel({ productId, projectId }) {
       )}
 
       {puedeSubir && <div
+        data-recorrido="producto-subir"
         {...getRootProps({ role: 'button', 'aria-label': 'Subir un dossier en PDF (arrástralo aquí o pulsa Intro para elegirlo)' })}
         className={`mx-4 mt-1 flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-5 text-center text-sm cursor-pointer lg:mx-6 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           isDragActive ? 'border-primary bg-info-soft' : 'border-border hover:border-primary hover:bg-muted/40'

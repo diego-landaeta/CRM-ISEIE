@@ -7,6 +7,8 @@ import {
 import type { Icon } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda O).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { cn } from '@/shared/lib/utils';
 import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
@@ -122,7 +124,7 @@ export default function CursoCompletoPage() {
   return (
     // Rediseño #1441: de borde a borde, sin tarjetas. Cabecera con volver y Moodle;
     // cada tema, un bloque plegable separado por líneas finas y sus actividades en filas.
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title={(
           <span className="inline-flex min-w-0 items-center gap-2">
@@ -133,18 +135,23 @@ export default function CursoCompletoPage() {
         backTo="/mis-cursos/campus"
         backLabel="Mi campus"
         detalle={datos && (
-          <>
+          <span data-recorrido="curso-resumen">
             {datos.secciones.length} temas · {resumen.actividades} actividades · {datos.curso.alumnos} alumnos
             {resumen.porCorregir > 0 && <> · <span className="font-medium text-warning">{resumen.porCorregir} por corregir</span></>}
             {resumen.ocultas > 0 && <> · {resumen.ocultas} ocultas</>}
-          </>
+          </span>
         )}
-        actions={datos && (
-          <Button asChild variant="outline">
-            <a href={datos.curso.url} target="_blank" rel="noopener noreferrer" aria-label="Abrir en Moodle">
-              <span className="hidden sm:inline">Abrir en Moodle</span> <ArrowSquareOut size={14} aria-hidden />
-            </a>
-          </Button>
+        actions={(
+          <>
+            <VerRecorrido id="curso-completo" />
+            {datos && (
+              <Button asChild variant="outline">
+                <a href={datos.curso.url} target="_blank" rel="noopener noreferrer" aria-label="Abrir en Moodle">
+                  <span className="hidden sm:inline">Abrir en Moodle</span> <ArrowSquareOut size={14} aria-hidden />
+                </a>
+              </Button>
+            )}
+          </>
         )}
       />
 
@@ -166,8 +173,8 @@ export default function CursoCompletoPage() {
         <p className="border-b border-border px-4 py-10 text-center text-secundario text-muted-foreground lg:px-6">Este curso todavía no tiene temas ni actividades.</p>
       )}
 
-      {datos?.secciones.map((s) => (
-        <details key={s.id} open={s.actividades.length > 0} className="group border-b border-border bg-card">
+      {datos?.secciones.map((s, i) => (
+        <details key={s.id} open={s.actividades.length > 0} data-recorrido={i === 0 ? 'curso-tema' : undefined} className="group border-b border-border bg-card">
           <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 lg:px-6 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             <CaretRight size={13} weight="bold" aria-hidden className="shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
             <span className="min-w-0 flex-1">
@@ -180,11 +187,11 @@ export default function CursoCompletoPage() {
               </span>
             </span>
             {s.actividades.some((a) => (a.tarea?.porCorregir ?? 0) > 0) && (
-              <span className="inline-flex h-[22px] shrink-0 items-center rounded-[6px] bg-warning-soft px-2 text-xs font-medium text-warning-soft-foreground dark:bg-warning/15">Por corregir</span>
+              <span data-recorrido="curso-por-corregir" className="inline-flex h-[22px] shrink-0 items-center rounded-[6px] bg-warning-soft px-2 text-xs font-medium text-warning-soft-foreground dark:bg-warning/15">Por corregir</span>
             )}
           </summary>
           {s.actividades.length > 0 ? (
-            <ul className="border-t border-border/60">
+            <ul data-recorrido="curso-actividades" className="border-t border-border/60">
               {s.actividades.map((a) => <Actividad key={a.cmid} a={a} projectId={projectId} cursoId={cursoId} />)}
             </ul>
           ) : (

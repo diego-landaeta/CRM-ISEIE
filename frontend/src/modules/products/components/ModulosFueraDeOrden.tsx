@@ -90,7 +90,7 @@ export default function ModulosFueraDeOrden() {
       )}
 
       {hay && datos && (
-        <section aria-labelledby="modulos-fuera-de-orden" className="border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
+        <section data-recorrido="formaciones-fuera-de-orden" aria-labelledby="modulos-fuera-de-orden" className="border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <ListNumbers size={16} aria-hidden="true" className="shrink-0" />
             <h2 id="modulos-fuera-de-orden" className="min-w-0 flex-1 basis-60 font-medium">

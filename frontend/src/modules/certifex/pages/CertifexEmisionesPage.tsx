@@ -517,7 +517,8 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
       <AvisoDireccionPublica conexion={conexion} />
 
       {/* Resumen de todos los campus de este CRM. */}
-      <FranjaCifras etiqueta="Resumen de todos los campus">
+      {/* Lo que señala el recorrido de Certificaciones (#619, tanda O); su botón va en la cabecera de Matrículas. */}
+      <FranjaCifras etiqueta="Resumen de todos los campus" recorrido="certificaciones-cifras">
         <CifraFranja titulo="Por decidir" cifra={campus ? totales.porDecidir.toLocaleString('es') : '…'} />
         <CifraFranja titulo="Listas para emitir" cifra={campus ? totales.aprobadasSinEmitir.toLocaleString('es') : '…'} />
         <CifraFranja titulo="Rechazadas" cifra={campus ? totales.rechazadas.toLocaleString('es') : '…'} />
@@ -529,7 +530,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
       </FranjaCifras>
 
       {/* Los campus. */}
-      <section className="border-b border-border">
+      <section data-recorrido="certificaciones-campus" className="border-b border-border">
         <div className="flex flex-wrap items-baseline gap-x-3 px-4 py-2.5 lg:px-6">
           <h2 className="text-sm font-semibold">Campus <span className="font-normal text-muted-foreground">· {campus?.length ?? '…'}</span></h2>
           <span className="text-xs text-muted-foreground">Elige uno para ver sus cursos y sus alumnos</span>
@@ -609,7 +610,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
           )}
 
           <div className="bg-card">
-            <div className="flex flex-wrap items-center gap-3 px-4 pt-3 lg:px-6">
+            <div data-recorrido="certificaciones-curso" className="flex flex-wrap items-center gap-3 px-4 pt-3 lg:px-6">
               <h2 className="min-w-0 truncate text-sm font-semibold"><span className="font-normal text-muted-foreground">Alumnos de</span> {elegido.nombre}</h2>
               <div className="order-last w-full sm:order-none sm:ml-auto sm:w-auto">
                 <SelectorCurso campus={elegido} cursos={cursos} curso={curso} alElegir={(c) => { setCurso(c); setPagina(1); }} />
@@ -620,7 +621,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
                 </Button>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 border-b border-border px-4 lg:px-6">
+            <div data-recorrido="certificaciones-alumnos" className="flex flex-wrap items-center gap-x-4 border-b border-border px-4 lg:px-6">
               <div className="-ml-2.5 flex min-w-0 gap-0.5 overflow-x-auto max-lg:sin-barra">
               {ESTADOS.map((e) => (
                 <Pestana key={e.clave} activa={estado === e.clave} cuenta={ambito ? e.cuenta(ambito) : undefined}
