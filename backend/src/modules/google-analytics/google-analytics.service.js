@@ -59,7 +59,7 @@ export async function proyectosConGA4() {
        JOIN projects p ON p.id = ac.project_id
        LEFT JOIN ga4_sincronizacion s ON s.project_id = ac.project_id
       WHERE ac.service = $1 AND ac.active = true
-        AND COALESCE(ac.metadata->>'entorno', 'produccion') = 'produccion'
+        AND ac.entorno = 'produccion'
       ORDER BY p.nombre`,
     [SERVICIO]
   );
@@ -293,7 +293,7 @@ export async function estadoDelCampus(projectId) {
     query(
       `SELECT 1 AS hay FROM api_credentials
         WHERE service = $1 AND project_id = $2 AND active = true
-          AND COALESCE(metadata->>'entorno', 'produccion') = 'produccion'
+          AND entorno = 'produccion'
         LIMIT 1`,
       [SERVICIO, projectId]
     ),

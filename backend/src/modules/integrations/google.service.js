@@ -109,7 +109,7 @@ async function filaDe(servicio, projectId) {
        FROM api_credentials ac
        LEFT JOIN users quien ON quien.id = (ac.metadata->>'updated_by')::int
       WHERE ac.service = $1 AND ac.project_id = $2 AND ac.active = true
-        AND COALESCE(ac.metadata->>'entorno', 'produccion') = 'produccion'
+     AND ac.entorno = 'produccion'
       ORDER BY ac.updated_at DESC NULLS LAST
       LIMIT 1`,
     [servicio, projectId]
@@ -253,7 +253,7 @@ export async function guardar(clave, projectId, { json, misma_cuenta, property_i
     service: s.servicio,
     value: JSON.stringify(valor),
     entorno: 'produccion',
-    userId,
+    updatedBy: userId,
     metadata: {
       client_email: valor.client_email,
       ...(clave === 'ga4' ? { property_id: propiedad } : { site_url: propiedad }),
@@ -265,7 +265,7 @@ export async function guardar(clave, projectId, { json, misma_cuenta, property_i
   await query(
     `UPDATE api_credentials SET last_tested_at = NULL, last_test_result = NULL
       WHERE service = $1 AND project_id = $2 AND active = true
-        AND COALESCE(metadata->>'entorno', 'produccion') = 'produccion'`,
+        AND entorno = 'produccion'`,
     [s.servicio, projectId]
   );
   // Otra propiedad: el histórico guardado es de la anterior, se vuelve a traer entero.

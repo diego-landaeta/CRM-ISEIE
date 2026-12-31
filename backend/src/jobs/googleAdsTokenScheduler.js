@@ -30,7 +30,7 @@ async function loadActiveGoogleCreds() {
            p.nombre AS project_nombre, p.slug AS project_slug, p.logo_url AS project_logo, p.emoji AS project_emoji
       FROM api_credentials ac
       LEFT JOIN projects p ON p.id = ac.project_id
-     WHERE ac.service = 'google_ads' AND ac.active = true
+     WHERE ac.service = 'google_ads' AND ac.active = true AND ac.entorno = 'produccion'
   `);
   return rows;
 }

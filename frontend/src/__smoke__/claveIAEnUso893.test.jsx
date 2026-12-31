@@ -67,7 +67,7 @@ describe('APIs globales dice qué clave usa la IA', () => {
 describe('«Test» dice cuándo falla', () => {
   it('una clave que Anthropic rechaza sale como fallo', async () => {
     api.get.mockImplementation(async (url) => {
-      if (url === '/credentials') return { success: true, data: [{ id: 9, service: 'claude', project_id: null, masked_value: '••••abcd' }] };
+      if (url === '/credentials') return { success: true, data: [{ id: 9, service: 'claude', project_id: null, entorno: 'produccion', masked_value: '••••abcd' }] };
       return { success: true, data: { origen: 'global', texto: 'La IA usa la global de la web.' } };
     });
     api.post.mockResolvedValue({ success: true, data: { result: 'failed', message: 'Anthropic rechaza la clave: no es válida o está revocada.' } });

@@ -10,7 +10,7 @@ import { MemoryRouter } from 'react-router-dom';
 /*
   Gemela de CRM#880 · Configuración vista por una gestora: las pestañas que el
   servidor le niega (403) no salen ni se montan. Usuarios y Disponibilidad leen
-  `/users*` (users.view) y APIs globales lee `/credentials` (credentials.view).
+  `/users*` (users.view) y Claves y variables lee `/credentials` (credentials.view).
   En ISEIE la pestaña de entrada es Usuarios: sin users.view se abre Seguridad.
   Cada perfil lleva el mapa de serie que le da el servidor (`resolverPermisos`).
 */
@@ -40,12 +40,12 @@ beforeEach(() => {
 });
 
 describe('Configuración · pestañas según los permisos (gemela de CRM#880)', () => {
-  it('gestora: no salen Usuarios, Disponibilidad ni APIs globales, se abre Seguridad y no se pide nada a /users ni /credentials', async () => {
+  it('gestora: no salen Usuarios, Disponibilidad ni Claves y variables, se abre Seguridad y no se pide nada a /users ni /credentials', async () => {
     como('gestor');
     abrir();
     expect(screen.queryByRole('button', { name: 'Usuarios' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Disponibilidad' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'APIs globales' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Claves y variables' })).toBeNull();
     // Lo que no pide permiso para leerse sigue ahí.
     expect(screen.getByRole('button', { name: 'Seguridad' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Marca' })).toBeTruthy();
@@ -70,7 +70,7 @@ describe('Configuración · pestañas según los permisos (gemela de CRM#880)', 
     abrir();
     expect(screen.getByRole('button', { name: 'Usuarios' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Disponibilidad' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'APIs globales' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Claves y variables' })).toBeTruthy();
     await waitFor(() => expect(pedidas().some((u) => u.startsWith('/users?'))).toBe(true));
   });
 
@@ -81,26 +81,27 @@ describe('Configuración · pestañas según los permisos (gemela de CRM#880)', 
     expect(nav().textContent).toContain('Webhooks');
   });
 
-  // QA del 21/11/2026: «Guardar y cifrar» mandaba `service: undefined` → 400 «Required».
-  it('APIs globales: «Guardar y cifrar» manda el servicio de la entrada', async () => {
+  // QA del 21/11/2026: «Guardar y cifrar» mandaba `service: undefined` → 400 «Required». Ahora es «Añadir clave» (CRM-ISEIE#894).
+  it('Claves y variables: «Guardar» manda el servicio elegido', async () => {
     como('superadmin');
     const post = (await import('@/shared/api/client')).default.post;
     post.mockResolvedValue({ success: true, data: {} });
     abrir();
-    fireEvent.click(screen.getByRole('button', { name: 'APIs globales' }));
-    const configurar = await screen.findAllByRole('button', { name: /Configurar|Actualizar/ });
-    fireEvent.click(configurar[configurar.length - 1]);
-    fireEvent.change(screen.getByPlaceholderText('Pega tu credencial aquí…'), { target: { value: 'sk-ant-prueba' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar y cifrar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Claves y variables' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir clave' }));
+    fireEvent.click(screen.getByRole('combobox'));
+    fireEvent.mouseDown(await screen.findByRole('option', { name: /Anthropic Claude/ }));
+    fireEvent.change(screen.getByPlaceholderText('Pega aquí la clave'), { target: { value: 'sk-ant-prueba' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(post).toHaveBeenCalledWith('/credentials', expect.objectContaining({ service: 'claude', value: 'sk-ant-prueba' })));
   });
 
-  it('con users.view pero sin credentials.view: Usuarios sí y APIs globales no', () => {
+  it('con users.view pero sin credentials.view: Usuarios sí y Claves y variables no', () => {
     como('gestor', { 'users.view': true });
     abrir();
     expect(screen.getByRole('button', { name: 'Usuarios' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Disponibilidad' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'APIs globales' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Claves y variables' })).toBeNull();
   });
 
   it('el mapa de permisos llega después: se pasa sola de Seguridad a Usuarios', () => {

@@ -124,7 +124,7 @@ export async function campusConMoodle(projectIds) {
       `SELECT DISTINCT project_id
          FROM api_credentials
         WHERE service = $1 AND project_id = ANY($2::int[]) AND active = true
-          AND COALESCE(metadata->>'entorno', 'produccion') = 'produccion'`,
+        AND entorno = 'produccion'`,
       [SERVICIO_MOODLE, projectIds]
     );
     return new Set(rows.map((r) => Number(r.project_id)));
@@ -202,7 +202,7 @@ export async function credencialesMoodle(projectIds, { conIntegraciones = false 
       `SELECT project_id, encrypted_value, iv, auth_tag
          FROM api_credentials
         WHERE service = $1 AND project_id = ANY($2::int[]) AND active = true
-          AND COALESCE(metadata->>'entorno', 'produccion') = 'produccion'`,
+        AND entorno = 'produccion'`,
       [SERVICIO_MOODLE, projectIds]
     ));
   } catch (err) {

@@ -63,8 +63,16 @@ export async function anotar(req, accion, { servicio, projectId = null, entorno 
  *
  * Se filtra por el prefijo `credencial.` para no mezclar con los inicios de
  * sesion y lo de WhatsApp, que viven en la misma tabla.
+ *
+ * `soloProyectos` (molinangel, revisión del 30/12): antes el recorte por
+ * campus se hacía en el controller, DESPUÉS de este LIMIT — un admin con
+ * entradas reales más allá del recorte podía ver el registro vacío. Ahora
+ * entra en la propia consulta, antes del LIMIT.
+ *   - null: sin restricción (ve todo: superadmin/soporte).
+ *   - array (puede ir vacío): solo los apuntes de esos campus — nunca los
+ *     generales (project_id null), igual que `generales: false` en `recortar`.
  */
-export async function historial({ limite = 100, servicio = null, userId = null } = {}) {
+export async function historial({ limite = 100, servicio = null, userId = null, soloProyectos = null } = {}) {
   const { rows } = await query(
     `SELECT l.id, l.action, l.details, l.created_at,
             u.nombre AS usuario, u.email AS usuario_email
@@ -73,9 +81,10 @@ export async function historial({ limite = 100, servicio = null, userId = null }
       WHERE l.action LIKE 'credencial.%'
         AND ($1::text IS NULL OR l.details->>'servicio' = $1)
         AND ($2::int  IS NULL OR l.user_id = $2)
+        AND ($3::int[] IS NULL OR (l.details->>'project_id')::int = ANY($3::int[]))
       ORDER BY l.created_at DESC
-      LIMIT $3`,
-    [servicio, userId, Math.min(Number(limite) || 100, 500)]
+      LIMIT $4`,
+    [servicio, userId, soloProyectos, Math.min(Number(limite) || 100, 500)]
   );
   return rows;
 }
