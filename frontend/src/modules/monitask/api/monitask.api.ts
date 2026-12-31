@@ -84,9 +84,14 @@ export interface FilaCotejo {
   nombre: string;
   email: string;
   con_monitask: boolean;
+  /** Tiene ese mes horas del contador propio. */
+  con_contador?: boolean;
   horas_facturadas: number | null;
   horas_otras_empresas: number;
+  /** Monitask y el contador propio, sin contar dos veces el mismo día. */
+  horas_registradas: number;
   horas_monitask: number;
+  horas_contador?: number;
   horas_activas: number | null;
   actividad_pct: number | null;
   dias: number;

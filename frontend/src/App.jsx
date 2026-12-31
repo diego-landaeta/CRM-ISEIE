@@ -45,6 +45,8 @@ const PendienteFacturarPage = lazy(() => import('./modules/accounting/pages/Pend
 const StripePaymentsPage = lazy(() => import('./modules/accounting/pages/StripePaymentsPage'));
 // Cobros de PayPal y extractos del banco (#766).
 const CobrosExternosPage = lazy(() => import('./modules/accounting/pages/CobrosExternosPage'));
+// Horas (#1329): el control de horas propio.
+const HorasPage = lazy(() => import('./modules/horas/pages/HorasPage'));
 // Equipo › Actividad (#236): lo que registra Monitask y el cotejo con las facturas.
 const MonitaskActividadPage = lazy(() => import('./modules/monitask/pages/MonitaskActividadPage'));
 const DisputasStripePage = lazy(() => import('./modules/accounting/pages/DisputasStripePage'));
@@ -320,6 +322,8 @@ function App() {
           <Route path="/accounting/facturas-colaboradores"
             element={<FacturasColaboradoresPage />} />
           <Route path="/mi-factura" element={<MiFacturaPage />} />
+          {/* Horas (#1329): la pantalla dice si el servidor lo tiene apagado (HORAS_ACTIVO). */}
+          <Route path="/horas" element={<ConPermiso permiso={['horas.fichar', 'horas.view', 'horas.configurar']}><HorasPage /></ConPermiso>} />
           {/* Monitask (#236): la pantalla dice si el servidor lo tiene apagado (MONITASK_ACTIVO). */}
           <Route path="/equipo/actividad" element={<ConPermiso permiso="monitask.view"><MonitaskActividadPage /></ConPermiso>} />
           <Route path="/revenue" element={<RevenuePage />} />

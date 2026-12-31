@@ -36,7 +36,7 @@ function tutorPuede(pathname) {
 // «Mi factura» (#202): su factura del mes, y nada más de Finanzas.
 // /meta-ads (26/10/2026): solo a quien se le da `meta_ads.view`; el servidor le
 // responde 403 si no lo tiene, y el menú no se la enseña.
-const RUTAS_DEL_COLABORADOR = ['/tareas', '/mi-factura', '/meta-ads', '/notificaciones', '/preferencias', '/perfil', '/set-password'];
+const RUTAS_DEL_COLABORADOR = ['/tareas', '/horas', '/mi-factura', '/meta-ads', '/notificaciones', '/preferencias', '/perfil', '/set-password'];
 
 function colaboradorPuede(pathname) {
   return RUTAS_DEL_COLABORADOR.some((p) => pathname === p || pathname.startsWith(p + '/'));
@@ -49,7 +49,7 @@ function colaboradorPuede(pathname) {
 // Y «Subir al campus» (Diego, 11/12, gemela de CRM#1514): lo que hace, a los módulos de sus cursos en Moodle.
 // '/products/formaciones': solo si se le da el permiso a ella (Diego, 15/12); sin él,
 // la pantalla dice «No tienes acceso», como a cualquiera.
-const RUTAS_DEL_TUTOR_REDACTOR = ['/tareas', '/mi-factura', '/mis-cursos', '/consultas', '/products/pending', '/products/formaciones', '/moodle/subir', '/notificaciones', '/preferencias', '/perfil', '/set-password'];
+const RUTAS_DEL_TUTOR_REDACTOR = ['/tareas', '/horas', '/mi-factura', '/mis-cursos', '/consultas', '/products/pending', '/products/formaciones', '/moodle/subir', '/notificaciones', '/preferencias', '/perfil', '/set-password'];
 
 function redactorPuede(pathname) {
   return RUTAS_DEL_TUTOR_REDACTOR.some((p) => pathname === p || pathname.startsWith(p + '/'));
