@@ -387,7 +387,7 @@ export default function ManualPage() {
         </Filas>
         <Callout type="tip">
           Si no ves alguna sección en el menú, tu rol no tiene acceso o el módulo está desactivado para ese proyecto.
-          Un Admin puede habilitarlo en Configuración → Proyecto → Módulos.
+          Un Admin puede habilitarlo en Configuración del CRM (pulsa tu nombre, abajo en el menú), en los módulos del proyecto.
         </Callout>
 
         {/* ── DASHBOARD ── */}
@@ -649,7 +649,7 @@ export default function ManualPage() {
         <SectionHeader id="apostillas" label="Apostillas"
           description="El trámite de cada apostilla de La Haya vendida, paso a paso" />
         <P>
-          Cada apostilla que se vende, en qué paso va y quién la lleva. Está en <strong>Clientes › Apostillas</strong>.
+          Cada apostilla que se vende, en qué paso va y quién la lleva. Está en <strong>Comercial › Clientes › Apostillas</strong>.
           Es una pantalla del equipo: desde aquí no se escribe nada al alumno.
         </P>
 
@@ -959,9 +959,9 @@ export default function ManualPage() {
         <SectionHeader id="facturacion" label="Facturación"
           description="Facturas fiscales con multi-emisor, editor visual (Canva) y numeración por empresa" />
         <P>
-          La facturación vive en <b>Finanzas → Facturación</b>. Emite facturas y rectificativas (de abono),
+          La facturación vive en <b>Dinero › Facturación</b>. Emite facturas y rectificativas (de abono),
           con datos fiscales del cliente, IVA/descuentos, y un diseño de PDF totalmente personalizable.
-          Los certificados/diplomas están aparte, en <b>Catálogo → Certificados</b>.
+          Los diplomas están aparte, en <b>Alumnos y campus › Diplomas</b>.
         </P>
 
         <SubHeader>Empresas emisoras (multi-emisor)</SubHeader>
@@ -989,7 +989,7 @@ export default function ManualPage() {
 
         <SubHeader>Editor visual de facturas (Canva)</SubHeader>
         <P>
-          Desde Configuración → <b>Diseñador de facturas</b> armás el PDF arrastrando bloques en una hoja A4:
+          Desde <b>Dinero › Facturación</b>, menú «⋮» › Configuración › <b>Diseñador de facturas</b>, armás el PDF arrastrando bloques en una hoja A4:
           logo, datos emisor, datos cliente, Nº/fecha, tabla de ítems, totales/IVA, pie y texto libre.
           Cada bloque se mueve, redimensiona y se le ajusta fuente, alineación, color. Los <b>encabezados de
           la tabla</b> (Descripción, Cant., Precio, Total) son editables — por ejemplo, escribí «Precio unitario».
@@ -1025,7 +1025,7 @@ export default function ManualPage() {
 
         {/* ── CERTIFICADOS (ex Documentos) ── */}
         <SectionHeader id="documentos" label="Certificados"
-          description="Certificados y diplomas en PDF. Las facturas ahora se emiten en Finanzas → Facturación." />
+          description="Certificados y diplomas en PDF. Las facturas ahora se emiten en Dinero › Facturación." />
         <P>
           Genera facturas y certificados en PDF directamente desde el CRM, sin depender de Canva o
           herramientas externas. Cada documento se numera secuencialmente por proyecto y queda
@@ -1072,7 +1072,7 @@ export default function ManualPage() {
 
         <SubHeader>Configuración avanzada</SubHeader>
         <P>
-          En <strong>Configuración → Numeración docs</strong> (solo SA/Admin) tienes el panel de
+          En <strong>Configuración del CRM › Numeración docs</strong> (solo SA/Admin; pulsa tu nombre, abajo en el menú) tienes el panel de
           administración cross-proyecto:
         </P>
         <FeatureGrid>
@@ -1104,7 +1104,7 @@ export default function ManualPage() {
           description="Cobrar con tarjeta por un enlace de Stripe: el cobro entra solo en la venta y en su cuota" />
         <P>
           Un link de pago es un enlace de Stripe. El alumno lo abre y paga con tarjeta, y el cobro entra solo en el CRM,
-          en su venta y en su cuota. Se crean y se siguen en <strong>Comercial › Ventas</strong>, pestaña «Links de pago».
+          en su venta y en su cuota. Se crean y se siguen en <strong>Comercial › Links de pago</strong>.
         </P>
 
         <SubHeader>Crear un link</SubHeader>
@@ -1168,7 +1168,7 @@ export default function ManualPage() {
           guardada por si se vuelve a activar.
         </P>
         <Callout type="warn">
-          Si sale «Todavía no se pueden crear links» o «Cuotas no disponibles», el campus no tiene Stripe conectado para los
+          Si sale «Falta conectar Stripe» o «Cuotas no disponibles», el campus no tiene Stripe conectado para los
           links o no tiene permitido el cobro automático. Lo conecta un admin en Ajustes › Conexiones › Integraciones, en «Links de pago».
           Mientras, cobra con «Pago único» o con un link por cuota.
         </Callout>
@@ -1340,7 +1340,7 @@ export default function ManualPage() {
         {/* ── CONFIGURACIÓN ── */}
         <SectionHeader id="configuracion" label="Configuración"
           description="Gestión de usuarios, proyectos, módulos, API keys y webhooks" />
-        <Callout type="info">Solo accesible para roles Admin y Superadmin.</Callout>
+        <Callout type="info">Solo accesible para roles Admin y Superadmin. Se abre pulsando tu nombre, abajo en el menú, en «Configuración del CRM».</Callout>
 
         <SubHeader>Crear un nuevo usuario</SubHeader>
         <Steps items={[
@@ -1370,7 +1370,7 @@ export default function ManualPage() {
             Añade campos extra a la ficha del prospecto (texto, número, fecha, lista, sí/no). Agrúpalos por sección.
           </FeatureCard>
           <FeatureCard title="Email automático docs">
-            Toggle desde «Configuración → Numeración docs» que activa el envío automático de facturas y
+            Toggle desde «Configuración del CRM › Numeración docs» que activa el envío automático de facturas y
             certificados al cliente al generarse.
           </FeatureCard>
         </FeatureGrid>
@@ -1397,7 +1397,7 @@ export default function ManualPage() {
 
         <SubHeader>1. Obtener el API key del proyecto</SubHeader>
         <Steps items={[
-          { title: 'Abre Configuración → Webhooks', desc: 'Acceso desde el sidebar (sólo Admin/Superadmin).' },
+          { title: 'Abre Ajustes › Conexiones › Webhooks', desc: 'Ajustes es la rueda de abajo, en el menú (sólo Admin/Superadmin).' },
           { title: 'Copia URL y API key', desc: 'Verás la URL del webhook y el API key. Copia ambos — los pegarás en Make. Si necesitas regenerar la key, hay un botón "Regenerar" (invalida la anterior).' },
         ]} />
 
@@ -1539,7 +1539,7 @@ export default function ManualPage() {
 
         <SubHeader>Dónde se gestiona</SubHeader>
         <Steps items={[
-          { title: 'Ve a Configuración → tab «Disponibilidad»', desc: 'Lista todos los gestores del CRM con su estado actual.' },
+          { title: 'Ve a Configuración del CRM › «Disponibilidad»', desc: 'Lista todos los gestores del CRM con su estado actual.' },
           { title: 'Toggle Disponible / No disponible', desc: 'Botón verde/rojo a la derecha de cada gestor. Al marcar como No disponible, el sistema pide un motivo opcional ("enfermo", "formación", etc.) que queda registrado.' },
           { title: 'Botón «Bloques»', desc: 'Despliega un panel para programar ausencias futuras (vacaciones, baja, formación). Indica fecha inicio, fecha fin y motivo. El sistema lo aplica automáticamente cuando llega el día y lo desactiva cuando termina.' },
         ]} />
