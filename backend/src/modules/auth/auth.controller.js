@@ -1,3 +1,4 @@
+import { leerMenuFijado } from '../users/menu-fijado.js';
 import * as authService from './auth.service.js';
 import { alcanceDeLider } from '../../shared/utils/roles.js';
 import { sanitizeProjects } from './auth.service.js';
@@ -192,7 +193,7 @@ export async function me(req, res, next) {
 
     // Los permisos NO pueden tumbar /me: si fallan, la pantalla se queda con
     // la tabla del rol, que es lo que tenia hasta ahora.
-    const [projects, permissions, equipo] = await Promise.all([
+    const [projects, permissions, equipo, menu_fijado] = await Promise.all([
       authModel.getUserProjects(user.id, user.role),
       buildPermissionsMap(user.id, user.role, user.custom_role_id, user.roles_extra)
         .catch(() => ({})),
@@ -201,6 +202,7 @@ export async function me(req, res, next) {
       // servidor le niega (corregir, abonar, borrar facturas…). Tampoco puede
       // tumbar /me: sin él, la pantalla se queda como estaba.
       alcanceDeLider(req.user).catch(() => null),
+      leerMenuFijado(user.id),
     ]);
 
     res.json({
@@ -268,7 +270,8 @@ export async function me(req, res, next) {
         permissions,
         // null = sin recorte por equipo; si lleva uno, [ella, ...sus gestoras].
         alcance_comercial: equipo,
-        view: {},
+        // Lo que esta persona ha fijado arriba del menú.
+        view: { menu_fijado },
         projects: sanitizeProjects(projects, user.role),
       },
     });

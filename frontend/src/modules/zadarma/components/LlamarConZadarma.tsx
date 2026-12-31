@@ -100,7 +100,7 @@ export default function LlamarConZadarma({
       className={`inline-flex items-center gap-1 h-6 px-2 rounded-md border text-xs
                   focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60
                   ${sinExtension
-                    ? 'border-border text-muted-foreground/70 hover:bg-muted'
+                    ? 'border-border text-tenue hover:bg-muted'
                     : 'border-primary/40 text-primary hover:bg-primary/10'}`}>
       <PhoneOutgoing size={12} weight="bold" aria-hidden="true" />
       Zadarma
