@@ -3,6 +3,7 @@
 // `useState<...>(...)` arriba, pero el archivo consume varios componentes UI
 // que aún están en .jsx con tipos inferidos demasiado estrictos. La
 // migración completa de los componentes UI compartidos es follow-up.
+import { sinGestor } from '@/shared/lib/altaAutomatica';
 import NombreGestora from '@/shared/components/ui/NombreGestora';
 
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
@@ -441,7 +442,7 @@ export default function ClientDetailPage() {
                 <InfoRow label="Responsable">
                   {lead.responsable_nombre
                     ? <span className="flex items-center gap-1.5"><User size={16} className="text-muted-foreground" />{lead.responsable_id ? <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /> : lead.responsable_nombre}</span>
-                    : <span className="text-muted-foreground">Sin asignar</span>}
+                    : <span className="text-muted-foreground">{sinGestor(lead)}</span>}
                 </InfoRow>
               </div>
             </div>

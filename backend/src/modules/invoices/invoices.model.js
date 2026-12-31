@@ -1,4 +1,5 @@
 import { idDeFicha } from '../../shared/utils/idDeFicha.js';
+import { FACTURA_FUERA, VENTA_SIN_FACTURA, exigirFacturaEnElCrm } from '../../shared/utils/facturaFuera.js';
 import { query, getClient } from '../../shared/config/db.js';
 import { lineasDeLaFactura, lineasDeLaVentaEntera } from '../conversions/adicionales.js';
 import { AppError } from '../../shared/utils/AppError.js';
@@ -252,6 +253,13 @@ export async function create(data, userId) {
     // Una proforma emitida por una gestora queda pendiente de aprobacion:
     // se guarda como borrador y NO gasta correlativo hasta que la aprueban.
     const isBorrador = data.borrador === true || (isProforma && data.requiereAprobacion === true);
+
+    // Antes que nada: si aquí no se factura, da igual cómo esté el CIF.
+    // Un campus que factura en otro programa no gasta número aquí. El abono de una
+    // factura que ya existe no pasa por aquí y se sigue pudiendo hacer.
+    if (!isBorrador && data.tipo !== 'rectificativa') {
+      await exigirFacturaEnElCrm(data.projectId, (sql, params) => client.query(sql, params));
+    }
 
     // GATING FISCAL (España): se PERMITE emitir aunque falte el NIF. Solo se
     // bloquea si el CIF/NIF puesto es INVÁLIDO (typo/formato) — así no se emite
@@ -2201,6 +2209,9 @@ export async function emitirBorrador(id, patch = {}) {
       }, { confirmada: vieneConfirmada(patch), exec: (sql, params) => client.query(sql, params) });
     }
 
+    // El campus que factura en otro programa, antes que el CIF.
+    if (inv.tipo !== 'rectificativa') await exigirFacturaEnElCrm(inv.project_id);
+
     // Gating fiscal del emisor (igual que en create): NIF inválido bloquea.
     if (inv.issuer_id) {
       const r = await client.query(`SELECT * FROM invoice_issuers WHERE id = $1`, [inv.issuer_id]);
@@ -2728,7 +2739,7 @@ export async function listVentasSinFactura({ projectId = null, projectIds = null
       WHERE ($1::int[] IS NULL OR c.project_id = ANY($1::int[]))
         AND COALESCE(c.importe_total, 0) > 0
         AND i.id IS NULL
-        AND c.factura_no_requerida IS NOT TRUE
+        AND NOT ${VENTA_SIN_FACTURA('c')}
         -- El periodo de arriba (#233): con septiembre puesto salían ventas de junio.
         AND ($2::date IS NULL OR c.fecha_conversion::date >= $2::date)
         AND ($3::date IS NULL OR c.fecha_conversion::date <= $3::date)
@@ -2748,7 +2759,7 @@ export async function getProjectInvoicerData(projectId) {
   // porque esa columna no existe en todas las instancias.
   const { rows } = await query(
     `SELECT id, nombre, slug, logo_url,
-            factura_pie_default, factura_serie_default, factura_metodo_default
+            factura_pie_default, factura_serie_default, factura_metodo_default, factura_fuera_crm
      FROM projects WHERE id = $1`,
     [projectId]
   );
@@ -2798,13 +2809,14 @@ export async function listSequences(projectId) {
   return rows;
 }
 
-export async function updateProjectFacturacionConfig(projectId, { piePagoDefault, serieDefault, metodoDefault }) {
+export async function updateProjectFacturacionConfig(projectId, { piePagoDefault, serieDefault, metodoDefault, facturaFueraCrm }) {
   const sets = [];
   const params = [];
   let i = 1;
   if (piePagoDefault !== undefined) { sets.push(`factura_pie_default = $${i++}`); params.push(piePagoDefault); }
   if (serieDefault !== undefined) { sets.push(`factura_serie_default = $${i++}`); params.push(serieDefault); }
   if (metodoDefault !== undefined) { sets.push(`factura_metodo_default = $${i++}`); params.push(metodoDefault); }
+  if (facturaFueraCrm !== undefined) { sets.push(`factura_fuera_crm = $${i++}`); params.push(facturaFueraCrm); }
   if (!sets.length) return;
   params.push(projectId);
   await query(`UPDATE projects SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${i}`, params);
@@ -3076,6 +3088,7 @@ export async function listPagosSinFactura(projectId, hasta = null) {
        LEFT JOIN users u ON u.id = l.responsable_id
        LEFT JOIN users uv ON uv.id = c.vendedora_id
       WHERE c.project_id = $1
+        AND NOT ${FACTURA_FUERA('c')}
         ${filtroFecha}
         ${desdeEjercicio}
         ${yaHecho}

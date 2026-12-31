@@ -213,12 +213,21 @@ export async function crearVentaDeCompraDirecta({ projectId, payment, lead, form
     metodo_pago: 'tarjeta',
     fecha_pago: fecha,
     sin_gestora: true,
-    notas: `Compra directa en la web (pedido n.º ${orderId}, Stripe ${payment.stripe_id}). Venta creada por el CRM al llegar el cobro.`,
+    notas: `Cliente automático por WordPress, sin gestor. Compra directa en la web (pedido n.º ${orderId}, Stripe ${payment.stripe_id}). Venta creada por el CRM al llegar el cobro.`,
   }, null, {
     // Sin nadie delante para decidir: no se para por «venta repetida» (CRM#898).
     // Si repite otra, sale en Ventas · «Posibles repetidas».
     comprobarRepetida: false,
   });
+  // La marca que enseñan Ventas, la venta y la ficha: «Cliente automático por
+  // WordPress · Sin gestor». La ficha solo si nació con esta compra: la de alguien
+  // que ya estaba en el CRM no la creó WordPress.
+  await query(`UPDATE conversions SET alta_automatica = 'wordpress' WHERE id = $1`, [venta.conversion_id]);
+  if (!enSuFicha) {
+    await query(
+      `UPDATE leads SET alta_automatica = 'wordpress' WHERE id = $1 AND id IS DISTINCT FROM $2::int`,
+      [venta.lead_id, lead?.id || null]);
+  }
   logger.info({ projectId, conversionId: venta.conversion_id, leadId: venta.lead_id, productoId: formacion.id, stripeId: payment.stripe_id },
     'compra directa: venta creada sin gestora');
   return { id: venta.conversion_id, lead_id: venta.lead_id };
