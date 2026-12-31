@@ -254,6 +254,13 @@ export async function create(data, userId) {
     // se guarda como borrador y NO gasta correlativo hasta que la aprueban.
     const isBorrador = data.borrador === true || (isProforma && data.requiereAprobacion === true);
 
+    // Antes que nada: si aquí no se factura, da igual cómo esté el CIF.
+    // Un campus que factura en otro programa no gasta número aquí. El abono de una
+    // factura que ya existe no pasa por aquí y se sigue pudiendo hacer.
+    if (!isBorrador && data.tipo !== 'rectificativa') {
+      await exigirFacturaEnElCrm(data.projectId, (sql, params) => client.query(sql, params));
+    }
+
     // GATING FISCAL (España): se PERMITE emitir aunque falte el NIF. Solo se
     // bloquea si el CIF/NIF puesto es INVÁLIDO (typo/formato) — así no se emite
     // con un identificador fiscal erróneo. No rompe el flujo del CRM.
@@ -310,11 +317,6 @@ export async function create(data, userId) {
 
     // Con la facturacion pausada por la auditoria (#765) no se gasta ningun
     // numero nuevo. Un borrador si se guarda: no es documento fiscal.
-    // Un campus que factura en otro programa no gasta número aquí. El abono de una
-    // factura que ya existe no pasa por aquí y se sigue pudiendo hacer.
-    if (!isBorrador && data.tipo !== 'rectificativa') {
-      await exigirFacturaEnElCrm(data.projectId, (sql, params) => client.query(sql, params));
-    }
     if (!isBorrador) await exigirFacturacionActiva({ paymentId: data.paymentId || null });
     // Borrador: NO consume correlativo. numero/codigo quedan NULL hasta emitir.
     const numero = isBorrador ? null : await nextNumero(client, data.projectId, iss?.id || null, ano, serie);
@@ -2207,6 +2209,9 @@ export async function emitirBorrador(id, patch = {}) {
       }, { confirmada: vieneConfirmada(patch), exec: (sql, params) => client.query(sql, params) });
     }
 
+    // El campus que factura en otro programa, antes que el CIF.
+    if (inv.tipo !== 'rectificativa') await exigirFacturaEnElCrm(inv.project_id);
+
     // Gating fiscal del emisor (igual que en create): NIF inválido bloquea.
     if (inv.issuer_id) {
       const r = await client.query(`SELECT * FROM invoice_issuers WHERE id = $1`, [inv.issuer_id]);
@@ -2219,7 +2224,6 @@ export async function emitirBorrador(id, patch = {}) {
     }
 
     // Con la facturacion pausada por la auditoria no se emite (#765).
-    if (inv.tipo !== 'rectificativa') await exigirFacturaEnElCrm(inv.project_id);
     await exigirFacturacionActiva({ paymentId: inv.payment_id || null });
 
     // Numeración fiscal AHORA (el borrador nunca consumió número).
