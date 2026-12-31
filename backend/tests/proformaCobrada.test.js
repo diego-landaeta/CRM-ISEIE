@@ -62,7 +62,7 @@ describe('cuando se puede', () => {
   it('apunta el cobro en la venta y devuelve la misma proforma, ya factura', async () => {
     const inv = await cobrarProforma(364, COBRO, YOLANDA);
     expect(pagos).toEqual([{ conversionId: 614, importe: 550, fecha: '2026-09-29', metodo: 'transferencia', notas: undefined }]);
-    expect(model.emitirFacturaDePago).toHaveBeenCalledWith(614, { paymentId: 900, importe: 550 }, 11);
+    expect(model.emitirFacturaDePago).toHaveBeenCalledWith(614, { paymentId: 900, importe: 550, fechaDelCobro: false }, 11);
     expect(inv.id).toBe(364);
     expect(inv.estado).toBe('pagada');
   });

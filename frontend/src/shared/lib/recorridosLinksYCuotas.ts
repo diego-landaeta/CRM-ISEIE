@@ -392,7 +392,7 @@ export const RECORRIDOS_LINKS: Record<IdRecorridoLinks, RecorridoLinks> = {
       {
         donde: anclaje('cola-facturacion'),
         titulo: 'La cola de facturación',
-        texto: 'Todo cobro sin factura, por orden de fecha: la cuota que entra por un link de pago o por el cobro automático de Stripe, y la que apunta una gestora a mano. Arriba, cuántos son y cuánto suman.',
+        texto: 'Todo cobro sin factura, por orden de fecha: la cuota que entra por un link de pago o por el cobro automático de Stripe, y la que apunta una gestora a mano. Arriba, cuántos son y cuánto suman. Si un cobro es de otro día o de otro mes, lo dice debajo de su fecha (CRM-ISEIE#950).',
       },
       {
         donde: anclaje('cola-origen'),
@@ -413,7 +413,7 @@ export const RECORRIDOS_LINKS: Record<IdRecorridoLinks, RecorridoLinks> = {
         donde: anclaje('cola-generar'),
         permiso: 'facturas.cola',
         titulo: 'Generar factura, en orden',
-        texto: 'La fila en verde es la siguiente: se emiten en orden de fecha para que la numeración no se descoloque. La factura de la cuota del 30 espera a las del 29.',
+        texto: 'La fila en verde es la siguiente: se emiten en orden de fecha para que la numeración no se descoloque. La factura de la cuota del 30 espera a las del 29. Si el cobro no es de hoy, puedes marcar «Emitir con esta fecha»: sale con esa fecha si cabe en la serie; si no, sale con la de hoy.',
       },
       {
         titulo: 'Y en la venta',
