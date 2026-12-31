@@ -425,6 +425,13 @@ select:not([multiple]):not([size]):has(+ svg) { background-image: none; }
 /* En oscuro, también lo que pinta el navegador: calendario, lista del desplegable. */
 .dark { color-scheme: dark; }
 
+/* Gráficas (Recharts): ejes, rejilla y leyenda con los colores del tema elegido.
+   Cada pantalla los traía escritos a mano y en claro casi no se leían. */
+.recharts-cartesian-axis-tick-value, .recharts-cartesian-axis-tick-value tspan { fill: hsl(var(--muted-foreground)); }
+.recharts-cartesian-grid line { stroke: hsl(var(--border)); }
+.recharts-rectangle.recharts-tooltip-cursor { fill: hsl(var(--muted)); }
+.recharts-legend-item-text { color: hsl(var(--foreground)) !important; }
+
 /* ─── RFC PrintTemplate ─────────────────────────────────────────── */
 .rfc-print-doc { display: none; }
 

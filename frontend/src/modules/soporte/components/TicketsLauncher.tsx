@@ -248,7 +248,7 @@ function TicketCard({ ticket }) {
           )}
         </div>
       )}
-      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground/70">
+      <div className="flex items-center gap-2 mt-2 text-xs text-tenue">
         <span>{new Date(ticket.createdAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
         {ticket.projectName && <><span>·</span><span>{ticket.projectName}</span></>}
         {ticket.url && <><span>·</span><span className="truncate max-w-[120px]" title={ticket.url}>{ticket.url}</span></>}
