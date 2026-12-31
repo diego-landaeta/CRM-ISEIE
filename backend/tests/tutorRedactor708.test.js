@@ -33,7 +33,7 @@ import facturasColaborador from '../src/modules/facturas-colaborador/index.js';
 
 const LO_SUYO = [
   'tasks.view_own', 'tasks.create', 'tasks.edit',
-  'facturas_colaborador.subir',
+  'facturas_colaborador.subir', 'horas.fichar',
   'tutores.mis_cursos', 'consultas.atender',
   // CRM#820 (17/11): pedir acceso o permiso a soporte, como todos los roles.
   'accesos.pedir',
