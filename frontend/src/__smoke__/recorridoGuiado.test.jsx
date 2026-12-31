@@ -60,3 +60,45 @@ describe('los pasos del tablero', () => {
     }
   });
 });
+
+// QA a fondo de los recorridos (31/12): pulsado con la pantalla cargando, se saltaba los pasos de lo
+// que aún no se había pintado (Feedback, a 375 px: «Pregunta a pregunta» y «Mes a mes»).
+describe('con la pantalla todavía cargando', () => {
+  const cargando = (clave) => { const s = document.createElement('span'); s.setAttribute('data-recorrido-cargando', clave); document.body.appendChild(s); return s; };
+  const siguiente = () => fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
+  const pasa = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+
+  it('espera a que se pinte lo que señala, sin saltárselo', () => {
+    const marca = cargando('c1');
+    render(<RecorridoGuiado pasos={PASOS} clave="c1" alCerrar={() => {}} />);
+    siguiente(); siguiente();
+    pasa(4000);
+    expect(screen.getByText('Lo que no hay')).toBeInTheDocument();
+    marca.remove();
+    document.body.insertAdjacentHTML('beforeend', '<div data-recorrido="no-esta">ya está</div>');
+    pasa(4000);
+    expect(screen.getByText('Lo que no hay')).toBeInTheDocument();
+  });
+  it('si al acabar de cargar no está, se salta como siempre', () => {
+    const marca = cargando('c2');
+    render(<RecorridoGuiado pasos={PASOS} clave="c2" alCerrar={() => {}} />);
+    siguiente(); siguiente();
+    pasa(3000);
+    marca.remove();
+    pasa(1000);
+    expect(screen.getByText('Final')).toBeInTheDocument();
+  });
+  it('una carga que no acaba no lo deja parado', () => {
+    cargando('c3');
+    render(<RecorridoGuiado pasos={PASOS} clave="c3" alCerrar={() => {}} />);
+    siguiente(); siguiente();
+    pasa(12000);
+    expect(screen.getByText('Final')).toBeInTheDocument();
+  });
+  it('lo que carga en otra tarjeta de la pantalla no lo hace esperar', () => {
+    cargando('de-otro');
+    render(<RecorridoGuiado pasos={PASOS} clave="c4" alCerrar={() => {}} />);
+    siguiente(); siguiente();
+    expect(screen.getByText('Final')).toBeInTheDocument();
+  });
+});
