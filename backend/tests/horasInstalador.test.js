@@ -15,6 +15,7 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'solo-para-pruebas';
 const { instaladores } = await import('../src/modules/horas/horas.instalador.js');
 const { firmaDelInstalador } = await import('../src/modules/whatsapp-app/instalador.firma.js');
 const { default: modulo } = await import('../src/modules/horas/index.js');
+const { RUTAS_DEL_COLABORADOR, RUTAS_DEL_TUTOR_REDACTOR } = await import('../src/shared/utils/roles.js');
 const { errorHandler } = await import('../src/shared/middleware/errorHandler.js');
 
 const app = express();
@@ -54,5 +55,12 @@ describe('el programa del contador', () => {
 
   it('la lista pide sesión', async () => {
     expect((await pedir('/instaladores')).status).toBe(401);
+  });
+
+  it('el colaborador y el tutor redactor llegan a la lista, y siguen sin llegar a la del equipo', () => {
+    for (const rutas of [RUTAS_DEL_COLABORADOR, RUTAS_DEL_TUTOR_REDACTOR]) {
+      expect(rutas.some((r) => r.test('/api/horas/instaladores'))).toBe(true);
+      expect(rutas.some((r) => r.test('/api/horas/equipo'))).toBe(false);
+    }
   });
 });
