@@ -1,4 +1,4 @@
-import client from '@/shared/api/client';
+import client, { API_BASE_URL } from '@/shared/api/client';
 import type { ApiResponse } from '@/shared/api/client';
 
 // Control de horas propio (#1329). Aquí no hay nada para añadir ni cambiar horas:
@@ -30,9 +30,15 @@ export interface Ensayo {
   activo: boolean; capturas: number; meses: { user_id: number; persona: string; mes: string; capturas: number }[];
 }
 
+export type Sistema = 'windows' | 'linux';
+export interface Instalador { sistema: Sistema; mb: number; firma: string }
+
 type R<T> = Promise<ApiResponse<T>>;
 
 export const horasApi = {
+  instaladores: () => client.get('/horas/instaladores') as R<Instalador[]>,
+  /** La abre el navegador: la descarga es suya, con su barra de progreso. */
+  urlInstalador: (i: Instalador) => `${API_BASE_URL}/horas/instalador/${i.sistema}?${i.firma}`,
   tramos: (desde: string, hasta: string) => client.get(`/horas/tramos?${new URLSearchParams({ desde, hasta })}`) as R<MisTramos>,
   tareas: () => client.get('/horas/tareas') as R<Tarea[]>,
   proyectos: () => client.get('/horas/tareas/proyectos') as R<Proyecto[]>,
