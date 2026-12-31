@@ -376,7 +376,7 @@ function VistaCotejo({ mesInicial }: { mesInicial: string }) {
         {datos && (
           <p className="pb-1.5 text-xs text-muted-foreground">
             En rojo, si la diferencia pasa del <strong>{datos.margen_pct.toLocaleString('es-ES')} %</strong> (se cambia en Integraciones).
-            La diferencia se cuenta sobre las horas de Monitask.
+            La diferencia se cuenta sobre las horas registradas.
           </p>
         )}
       </div>
