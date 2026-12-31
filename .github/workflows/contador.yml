@@ -1,0 +1,43 @@
+# El contador de escritorio: sus pruebas y que se pueda empaquetar en Windows y Linux.
+# En las PR no se guarda ni se publica nada. El instalador solo sale lanzándolo a mano,
+# como artefacto de esa ejecución.
+name: Contador de escritorio
+
+on:
+  pull_request:
+    paths: ['contador-escritorio/**', '.github/workflows/contador.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contador:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: contador-escritorio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - name: Empaquetar sin instalador
+        if: github.event_name == 'pull_request'
+        run: npx electron-builder --dir --publish never
+      - name: Instalador (solo a mano)
+        if: github.event_name == 'workflow_dispatch'
+        run: npx electron-builder --publish never
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: contador-${{ runner.os }}
+          path: |
+            contador-escritorio/dist/*.exe
+            contador-escritorio/dist/*.AppImage
