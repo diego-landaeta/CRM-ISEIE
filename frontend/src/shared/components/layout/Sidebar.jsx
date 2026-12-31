@@ -181,6 +181,9 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
       // (`oPermiso`), sin perder lo que ve como gestora. `conFicha`: solo quien tiene ficha viva;
       // un super admin (que lo puede todo) no la ve si no factura.
       { to: '/mi-factura', label: 'Mi factura', icon: Receipt, roles: ['colaborador', 'tutor_redactor'], permiso: 'facturas_colaborador.subir', oPermiso: 'facturas_colaborador.subir', conFicha: true },
+      // Horas (#1329): el control de horas propio, una sola entrada. Con HORAS_ACTIVO en el
+      // servidor y alguno de sus permisos; las gestoras no lo traen.
+      { to: '/horas', label: 'Horas', icon: Clock, roles: ['admin', 'superadmin', 'colaborador', 'tutor_redactor'], permiso: ['horas.fichar', 'horas.view', 'horas.configurar'], oPermiso: ['horas.fichar', 'horas.view', 'horas.configurar'], colaboradorConPermiso: 'horas.fichar', funcion: 'horas' },
       // Monitask (#236): qué hace cada colaborador y el cotejo con sus facturas. Solo en
       // /staging y local hasta que Diego lo apruebe; además, con MONITASK_ACTIVO en el servidor.
       // Sale cuando el SERVIDOR lo tiene encendido (MONITASK_ACTIVO → `/auth/me` →
