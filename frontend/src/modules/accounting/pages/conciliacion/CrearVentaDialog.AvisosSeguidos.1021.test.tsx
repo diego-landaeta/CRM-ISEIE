@@ -40,7 +40,7 @@ async function rellenar() {
   render(<MemoryRouter><CrearVentaDialog cargo={CARGO} onClose={vi.fn()} onHecho={vi.fn()} /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Programa' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Máster en Psicología' }));
-  fireEvent.change(screen.getByLabelText('Vendedora'), { target: { value: '6' } });
+  fireEvent.change(screen.getByLabelText(/Vendedora/), { target: { value: '6' } });
 }
 
 describe('#1021/#1430 · los dos avisos seguidos en Conciliación (molinangel, 28/12)', () => {
