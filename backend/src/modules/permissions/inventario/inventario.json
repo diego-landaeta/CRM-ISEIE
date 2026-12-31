@@ -8187,6 +8187,18 @@
   "puertas": []
  },
  {
+  "id": "GET /api/horas/instalador/:sistema",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/instalador/:sistema",
+  "relativa": "GET /instalador/:sistema",
+  "controlador": "bajarInstalador",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
   "id": "GET /api/horas/tramos",
   "tipo": "ruta",
   "modulo": "horas",
@@ -8203,6 +8215,28 @@
     "tipo": "puede",
     "claves": [
      "horas.view",
+     "horas.fichar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/horas/instaladores",
+  "tipo": "ruta",
+  "modulo": "horas",
+  "metodo": "GET",
+  "ruta": "/api/horas/instaladores",
+  "relativa": "GET /instaladores",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
      "horas.fichar"
     ]
    }

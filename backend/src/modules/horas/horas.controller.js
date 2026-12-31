@@ -2,6 +2,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
 import * as servicio from './horas.service.js';
 import * as v from './horas.validation.js';
+import { instaladores as losInstaladores } from './horas.instalador.js';
 
 function validar(schema, datos, status = 400) {
   const r = schema.safeParse(datos);
@@ -31,6 +32,8 @@ export const captura = responder(async (req) => {
   await servicio.guardarCaptura(req.horas, datos, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
   return null;
 });
+
+export const instaladores = responder(async () => losInstaladores());
 
 // ── Tareas propias ─────────────────────────────────────────────────────────
 // Las mismas para el contador (`req.horas`) y para la sesión del CRM (`req.user`).

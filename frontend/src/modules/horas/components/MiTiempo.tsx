@@ -10,6 +10,7 @@ import { horasApi } from '../api/horas.api';
 import { useCarga } from '../hooks/useCarga';
 import { diaEscrito, duracion, hora, lunesDe, sumarDias } from '../formato';
 import Capturas from './Capturas';
+import Descarga from './Descarga';
 import MisTareas from './MisTareas';
 
 /** Lo de cada persona: sus tramos por día, sus totales, sus tareas y sus capturas. */
@@ -26,6 +27,7 @@ export default function MiTiempo() {
 
   return (
     <>
+      <Descarga />
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 text-sm lg:px-6">
         <Button type="button" size="sm" variant="outline" onClick={() => setLunes(sumarDias(lunes, -7))}>Semana anterior</Button>
         <Button type="button" size="sm" variant="outline" disabled={estaSemana} onClick={() => setLunes(sumarDias(lunes, 7))}>Semana siguiente</Button>
