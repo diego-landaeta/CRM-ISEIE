@@ -69,6 +69,7 @@ const LISTA = [
     "version": "4.0.0",
     "fecha": "2026-12-30",
     "titulo": "Versión 4.0.0",
+    "lema": "la del rediseño",
     "intro": "El CRM estrena diseño, en claro y en oscuro: menú más corto, «Hoy» con lo que te toca y pantallas que se leen mejor también en el móvil.",
     "grupos": [
       {
