@@ -159,9 +159,14 @@ async function mandarCorreo(v, persona, adjunto, clave) {
 /** Los roles de una persona (el principal y los añadidos). */
 const rolesDeFila = (u) => [...new Set([u?.role, ...(Array.isArray(u?.roles_extra) ? u.roles_extra : [])].filter(Boolean))];
 
-/** «Administradores y gestoras» o todo el equipo. */
+/** Administradores y gestoras (y los tutores redactores, si la versión trae algo para ellos) o todo el equipo. */
 const GESTION = ['superadmin', 'admin', 'gestor', 'lider_equipo'];
-const leToca = (p, aQuien) => aQuien !== 'gestion' || rolesDeFila(p).some((r) => GESTION.includes(r));
+const leToca = (p, aQuien, v) => {
+  if (aQuien !== 'gestion') return true;
+  const roles = rolesDeFila(p);
+  return roles.some((r) => GESTION.includes(r))
+    || (roles.includes('tutor_redactor') && versionPara(v, ['tutor_redactor']).grupos.length > 0);
+};
 
 /** El adjunto del PDF para unos roles, hecho una sola vez por combinación. */
 function adjuntos(version) {
@@ -206,7 +211,7 @@ export async function enviar(version, { alcance, userId = null, correo = null, p
       WHERE active AND email IS NOT NULL AND email <> '' AND role <> 'tutor'
       ORDER BY id`);
   // A quien no le toca nada de esta versión no se le escribe: sería un correo vacío.
-  const equipo = todos.filter((p) => leToca(p, aQuien) && traeAlgo(versionPara(v, rolesDeFila(p))));
+  const equipo = todos.filter((p) => leToca(p, aQuien, v) && traeAlgo(versionPara(v, rolesDeFila(p))));
   // Primero se reserva la fila: si dos arranques llegan a la vez, el índice
   // único deja pasar a uno y el otro recibe el error (y no manda nada).
   let fila;
@@ -268,7 +273,7 @@ export async function destinatarios(version, aQuien) {
     `SELECT id, nombre, role::text AS role, roles_extra::text[] AS roles_extra FROM users
       WHERE active AND email IS NOT NULL AND email <> '' AND role <> 'tutor'
       ORDER BY nombre`);
-  return rows.filter((p) => leToca(p, aQuien) && traeAlgo(versionPara(v, rolesDeFila(p)))).map(({ id, nombre }) => ({ id, nombre }));
+  return rows.filter((p) => leToca(p, aQuien, v) && traeAlgo(versionPara(v, rolesDeFila(p)))).map(({ id, nombre }) => ({ id, nombre }));
 }
 
 /** La nota programada de una versión, o null. */
