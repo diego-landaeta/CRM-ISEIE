@@ -668,7 +668,7 @@ export default function LeadsPage() {
        arriba no le tapa el principio. */
     <div className={'-mx-4 -mb-4 lg:-mx-6 lg:-mb-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64'
       + (huecoPestanas ? ' -mt-4 lg:-mt-5' : '')}>
-      <LeadFormDialog open={formOpen} onClose={() => setFormOpen(false)} onSubmit={handleCreateLead} lead={null} />
+      <LeadFormDialog open={formOpen && can('leads.create')} onClose={() => setFormOpen(false)} onSubmit={handleCreateLead} lead={null} />
 
       {/* Header compacto: titulo + acciones en la misma fila, todo h-9 */}
       <PageHeader

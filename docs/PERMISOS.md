@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1119 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
+1120 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1082,6 +1082,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | create | `POST /api/projects/` | sesión · roleGuard(superadmin) +superadmin +soporte por el atajo | superadmin, soporte | `projects.create` |
 | update | `PATCH /api/projects/:id` | sesión · roleGuard(superadmin) +superadmin +soporte por el atajo | superadmin, soporte | `projects.edit` |
 | regenerateKey | `POST /api/projects/:id/regenerate-webhook-key` | sesión · roleGuard(superadmin) +superadmin +soporte por el atajo | superadmin, soporte | `projects.edit` |
+| saveShortcuts | `PUT /api/projects/:id/shortcuts` | (no existía) | (ruta nueva) | `projects.personalizar` |
 | getUltimoLead | `GET /api/projects/:id/ultimo-lead` | (no existía) | (ruta nueva) | `projects.view` |
 | getQueueState | `GET /api/projects/:id/queue-state` | sesión | superadmin, admin, gestor, soporte, project_manager | `projects.view` |
 
@@ -2200,6 +2201,7 @@ lo que pide para tener sentido (editar pide ver).
 | Ver proyectos | `projects.view` | Los campus, sus empresas y sus atajos. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 | Crear proyectos | `projects.create` | Un campus o una empresa nueva. | Soporte | `projects.view` |
 | Configurar proyectos | `projects.edit` | Datos de un campus y su clave de webhook. | Soporte | `projects.view` |
+| Atajos de un campus | `projects.personalizar` | Qué atajos salen en el rayo del menú en sus campus, y a qué roles. | Admin, Soporte | `projects.view` |
 
 ### Canales
 

@@ -56,7 +56,7 @@ const idsDe = (res) => (res.body.data || []).map((x) => Number(x.id));
 const DE_ADMINISTRACION = [
   'users.view', 'users.create', 'users.edit', 'users.delete', 'users.excepciones', 'users.contrasena', 'users.empresas',
   'equipos.gestionar', 'roles.view', 'roles.edit',
-  'projects.create', 'projects.edit', 'installation.edit', 'channels.edit', 'field_defs.edit',
+  'projects.create', 'projects.edit', 'projects.personalizar', 'installation.edit', 'channels.edit', 'field_defs.edit',
   'integrations.view', 'integrations.edit', 'integrations.salud', 'credentials.view', 'credentials.edit',
   'mcp.usar', 'mcp.administrar', 'connectors.view', 'webhooks.view', 'webhooks_salientes.view', 'make.view', 'moodle.view',
   'accounting.view', 'expenses.view', 'accounts_payable.view', 'commissions.view', 'payroll.view', 'cobros_externos.view',

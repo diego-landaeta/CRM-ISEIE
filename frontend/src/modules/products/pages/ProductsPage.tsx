@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Plus, MagnifyingGlass, Package, SquaresFour, List as ListIcon,
   Tag, CurrencyEur,
@@ -66,6 +66,16 @@ export default function ProductsPage() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [projectId, reloadKey]);
+
+  // El atajo «Nuevo producto» llega con ?new=1: abre el alta, como en Prospectos y Formularios.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get('new') !== '1') return;
+    setFormOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('new');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   async function handleCreateProduct(data: any) {
     if (!projectId) return;

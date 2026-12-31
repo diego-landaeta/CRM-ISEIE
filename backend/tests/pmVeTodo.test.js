@@ -106,7 +106,7 @@ describe('el project manager ve todo, de serie (Diego, 04/11)', () => {
   });
 
   it('y ninguna de crear, editar, borrar, enviar, revelar, pagar ni lo que no es de nadie', () => {
-    const PROHIBIDAS = /^(create|edit|delete|delete_cualquiera|restaurar|assign|registrar|metas|upload|sync|pedidos|gestionar|liquidar|ajustes|contrasena|cambiar_correo|cambiar_estado|emit|aprobar|avisar|revocar|imprenta|reglas|pagar|anular|revelar|sistema|conectar|todas|supervisar|enviar|sincronizar|excepciones|empresas|aviso_correo|configurar|configurar_pasos|replanificar|numeracion|personalizar|importar|generar|export|cola|emitir|emitir_borrador|editar_fechas|editar_baremo|reparto|devoluciones|sin_gestora|subir|manage|manage_teams|close|forma_avisos|plantillas_compartidas)$/;
+    const PROHIBIDAS = /^(create|edit|delete|delete_cualquiera|restaurar|assign|registrar|metas|upload|sync|pedidos|gestionar|liquidar|ajustes|contrasena|cambiar_correo|cambiar_estado|emit|aprobar|avisar|revocar|imprenta|reglas|pagar|anular|revelar|sistema|conectar|todas|supervisar|enviar|sincronizar|excepciones|empresas|aviso_correo|configurar|configurar_pasos|replanificar|numeracion|personalizar|personalizar|importar|generar|export|cola|emitir|emitir_borrador|editar_fechas|editar_baremo|reparto|devoluciones|sin_gestora|subir|manage|manage_teams|close|forma_avisos|plantillas_compartidas)$/;
     const ganadasNoDeVer = GANADAS.filter((k) => PROHIBIDAS.test(POR_CLAVE[k].accion));
     expect(ganadasNoDeVer).toEqual([]);
     // Lo que solo tiene el superadmin (NADIE), tampoco.

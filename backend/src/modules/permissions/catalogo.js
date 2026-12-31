@@ -826,6 +826,7 @@ export const SECCIONES = [
           a('view', 'Ver proyectos', 'Los campus, sus empresas y sus atajos.', TODOS),
           a('create', 'Crear proyectos', 'Un campus o una empresa nueva.', SOPORTE),
           a('edit', 'Configurar proyectos', 'Datos de un campus y su clave de webhook.', SOPORTE),
+          a('personalizar', 'Atajos de un campus', 'Qué atajos salen en el rayo del menú en sus campus, y a qué roles.', ADMIN_SOPORTE),
         ],
       },
       {

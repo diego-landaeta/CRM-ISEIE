@@ -15,8 +15,11 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 //     pantalla; plegado el menú, sigue ahí;
 //   · en el móvil, «Atajos» es una fila del «Más», que acaba encima de la barra.
 
+// Los atajos del campus activo (CRM-ISEIE#1293): vacío, los cuatro de serie.
+const campus = vi.hoisted(() => ({ shortcuts: [] }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
+    activeProject: { id: 1, nombre: 'Campus', shortcuts: campus.shortcuts },
     user: { id: 3, nombre: 'Gestora Prueba', email: 'gestora@ejemplo.test', role: 'gestor' },
     permissions: { '*': true },
     logout: vi.fn(),
@@ -48,7 +51,7 @@ function pantalla(esPC) {
 
 function Donde() { return <p data-testid="ruta">{useLocation().pathname}</p>; }
 
-beforeEach(() => { localStorage.clear(); });
+beforeEach(() => { localStorage.clear(); campus.shortcuts = []; });
 afterEach(() => { cleanup(); window.matchMedia = matchMediaOriginal; });
 
 describe('en el PC, el rayo va en el pie del menú lateral', () => {
@@ -145,5 +148,44 @@ describe('en el móvil, «Atajos» va en el «Más», encima de la barra de abaj
     expect(cerrar).toHaveBeenCalled();
     // Y no hay otro rayo por la pantalla (el del pie del PC no se pinta en el móvil).
     expect(screen.queryByRole('button', { name: 'Abrir atajos rápidos' })).toBeNull();
+  });
+});
+
+// CRM-ISEIE#1293: lo que se elige en Configuración › Atajos rápidos es lo que sale.
+describe('los atajos que eligió el campus', () => {
+  const abrir = () => {
+    pantalla(true);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Sidebar onToggleCollapsed={() => {}} />
+        <Routes><Route path="*" element={<Donde />} /></Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Atajos' }));
+    return within(screen.getByRole('menu', { name: 'Atajos' })).getAllByRole('menuitem');
+  };
+
+  it('salen esos, sin los que son para otro rol, y llevan a su pantalla', () => {
+    campus.shortcuts = [
+      { id: 'new_form', label: 'Nuevo formulario', icon: 'FileText', route: '/forms?new=1', roles: ['admin'] },
+      { id: 'reports', label: 'Ver reportes', icon: 'ChartBar', route: '/informes', roles: ['gestor'] },
+    ];
+    const opciones = abrir();
+    expect(opciones.map((b) => b.textContent)).toEqual(['Ver reportes']);
+    fireEvent.click(opciones[0]);
+    expect(screen.getByTestId('ruta')).toHaveTextContent('/informes');
+  });
+
+  it('si a su rol no le toca ninguno, los cuatro de serie', () => {
+    campus.shortcuts = [{ id: 'new_form', label: 'Nuevo formulario', icon: 'FileText', route: '/forms?new=1', roles: ['admin'] }];
+    expect(abrir().map((b) => b.textContent)).toEqual(NOMBRES);
+  });
+
+  it('uno guardado sin nada que hacer no se enseña', () => {
+    campus.shortcuts = [
+      { id: 'note', label: 'Nueva nota', icon: 'NotePencil', action: 'open_note_dialog' },
+      { id: 'reports', label: 'Ver reportes', icon: 'ChartBar', route: '/informes' },
+    ];
+    expect(abrir().map((b) => b.textContent)).toEqual(['Ver reportes']);
   });
 });

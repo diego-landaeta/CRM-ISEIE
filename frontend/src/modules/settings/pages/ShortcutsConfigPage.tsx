@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Lightning, Check, FloppyDisk, ShieldWarning,
-  UserPlus, Buildings, Package, FileText, PlugsConnected,
-  EnvelopeSimple, Bell, NotePencil, ArrowsClockwise, ChartBar,
-  type Icon,
+  ArrowsClockwise, type Icon,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Button } from '@/shared/components/ui/button';
@@ -11,6 +9,8 @@ import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import client from '@/shared/api/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/shared/hooks/useToast';
+import usePermission from '@/shared/hooks/usePermission';
+import { iconoDelAtajo } from '@/shared/components/layout/BotonAtajos';
 import type { ApiResponse } from '@/shared/types';
 
 interface ShortcutCatalogItem {
@@ -37,31 +37,14 @@ const ROLES = [
   { id: 'soporte',    label: 'Sop', full: 'Soporte'    },
 ] as const;
 
-// Mapa de string-de-backend → componente Icon de phosphor.
-// El backend devuelve nombres de icono como strings (e.g. 'Webhook'); los
-// mapeamos al componente correspondiente de phosphor. Los nombres deben
-// coincidir con los del catálogo en backend/src/modules/projects/shortcuts.controller.js
-const ICON_MAP: Record<string, Icon> = {
-  UserPlus,
-  Building: Buildings,
-  Package,
-  FileText,
-  Webhook: PlugsConnected,
-  Envelope: EnvelopeSimple,
-  Bell,
-  NotePencil,
-  ArrowsClockwise,
-  ChartBar,
-};
-
-function iconFor(name: string): Icon {
-  return ICON_MAP[name] || Lightning;
-}
+// El mismo icono que sale luego en el rayo del menú.
+const iconFor = (name: string): Icon => iconoDelAtajo(name) as Icon;
 
 export default function ShortcutsConfigPage() {
-  const { user, projects } = useAuth();
-  const role = (user as { role?: string } | null)?.role;
-  const isAdmin = role === 'superadmin' || role === 'admin';
+  const { projects, refreshUser } = useAuth();
+  // Lo que dice el servidor (#423): «Atajos de un campus».
+  const { can } = usePermission();
+  const puede = can('projects.personalizar');
 
   const [catalog, setCatalog] = useState<ShortcutCatalogItem[] | null>(null);
   // CRM-147: ahora la estructura es projectId -> (shortcutId -> roles[]).
@@ -76,7 +59,7 @@ export default function ShortcutsConfigPage() {
   const projectList = (projects || []) as ProjectWithShortcuts[];
 
   useEffect(() => {
-    if (!isAdmin) { setLoading(false); return; }
+    if (!puede) { setLoading(false); return; }
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -105,7 +88,7 @@ export default function ShortcutsConfigPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [isAdmin]);
+  }, [puede]);
 
   function toggle(projectId: number, shortcutId: string): void {
     setProjectShortcuts(prev => {
@@ -163,6 +146,8 @@ export default function ShortcutsConfigPage() {
           return next;
         });
         const proj = projectList.find(p => p.id === projectId);
+        // Para que el rayo del menú enseñe ya los nuevos, sin recargar la página.
+        refreshUser?.();
         toast({ title: 'Atajos guardados', description: proj?.nombre || `Proyecto #${projectId}` });
       }
     } catch (e: unknown) {
@@ -176,7 +161,7 @@ export default function ShortcutsConfigPage() {
     [projectList]
   );
 
-  if (!isAdmin) {
+  if (!puede) {
     return (
       <Pantalla>
         <PageHeader title="Atajos rápidos" backTo="/configuracion" backLabel="Configuración" subtitle="Acciones rápidas configurables por proyecto" />
@@ -185,7 +170,7 @@ export default function ShortcutsConfigPage() {
           <div>
             <h2 className="text-sm font-semibold">Acceso restringido</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Solo Administradores y Superadmin pueden gestionar los atajos por proyecto.
+              Los atajos los cambia quien tiene el permiso «Atajos de un campus».
             </p>
           </div>
         </div>
@@ -254,7 +239,7 @@ export default function ShortcutsConfigPage() {
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-sm font-medium">{item.label}</div>
                             <div className="truncate text-xs text-tenue">
-                              {item.route || item.action || ''}
+                              {item.route || 'Abre el buscador'}
                             </div>
                           </div>
                         </div>
@@ -319,9 +304,9 @@ export default function ShortcutsConfigPage() {
         <div className="max-w-4xl space-y-1.5 text-sm text-muted-foreground">
           <p className="font-medium text-foreground">Cómo aparecen</p>
           <p>
-            Aquí se eligen los atajos de cada proyecto. El rayo del pie del menú lateral (en el móvil,
-            «Más» › «Atajos») todavía enseña cuatro fijos: buscar, nuevo prospecto, nueva venta y nueva
-            matrícula; lo que se active aquí no lo cambia aún.
+            Los atajos activos salen en el rayo del pie del menú lateral (en el móvil, en «Más» ›
+            «Atajos») de cada proyecto, según el rol de cada persona. Si un proyecto no tiene ninguno,
+            salen los cuatro de siempre: buscar, nuevo prospecto, nueva venta y nueva matrícula.
           </p>
           <p>
             <span className="font-medium text-foreground">Visibilidad por rol:</span>{' '}
