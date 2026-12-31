@@ -22,7 +22,7 @@ export interface PersonaEquipo {
 export interface Trabajando { user_id: number; nombre: string; inicio: string; tarea: string | null; proyecto: string | null }
 export type ModoCapturas = 'completas' | 'borrosas' | 'sin';
 export interface AjustesContador { capturas: ModoCapturas | null; cada_min: number | null; pausa_min: number | null }
-export interface AjustesGenerales extends AjustesContador { guardar_dias: number | null; dias_tras_pago: number | null }
+export interface AjustesGenerales extends AjustesContador { dias_tras_pago: number | null }
 export interface AjustesPersona extends AjustesContador { conservar: boolean }
 export interface PersonaAjustes extends AjustesPersona { user_id: number; nombre: string }
 

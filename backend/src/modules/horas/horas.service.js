@@ -20,7 +20,7 @@ const MARGEN_RELOJ_MS = 2 * 60 * 1000;
 const MAX_ATRASO_MS = 14 * 86400 * 1000; // lo guardado sin conexión
 const MAX_TRAMO_MS = 24 * 3600 * 1000;
 const SIN_SENAL_MS = 5 * 60 * 1000; // el contador avisa cada minuto
-const DE_SERIE = { capturas: 'completas', cada_min: 1, pausa_min: 5, guardar_dias: 90, dias_tras_pago: 10 };
+const DE_SERIE = { capturas: 'completas', cada_min: 1, pausa_min: 5, dias_tras_pago: 10 };
 
 export const huella = (clave) => crypto.createHash('sha256').update(clave).digest('hex');
 export const pareceClave = (clave) => typeof clave === 'string' && /^hor_[A-Za-z0-9_-]{43}$/.test(clave);
@@ -137,7 +137,6 @@ export async function estado(sesion, ahora = new Date()) {
     capturas: a.capturas,
     cada_min: a.cada_min,
     pausa_min: a.pausa_min,
-    guardar_dias: a.guardar_dias,
     dias_tras_pago: a.dias_tras_pago,
   };
 }

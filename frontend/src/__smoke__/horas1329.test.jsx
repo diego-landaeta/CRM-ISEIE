@@ -53,7 +53,7 @@ beforeEach(() => {
     '/horas/tareas': [{ id: 7, nombre: 'Redactar', project_id: null }],
     '/horas/tareas/proyectos': [{ id: 3, nombre: 'Web' }],
     '/horas/equipo': [{ user_id: 2, nombre: 'Persona Dos', segundos: 3600, tareas: [{ tarea_id: 1, tarea: 'Revisar', proyecto: null, segundos: 3600 }] }],
-    '/horas/ajustes': { general: { capturas: 'completas', cada_min: 1, pausa_min: 5, guardar_dias: 90, dias_tras_pago: 10 }, puede_generales: false },
+    '/horas/ajustes': { general: { capturas: 'completas', cada_min: 1, pausa_min: 5, dias_tras_pago: 10 }, puede_generales: false },
     '/horas/ajustes/personas': [{ user_id: 2, nombre: 'Persona Dos', capturas: null, cada_min: null, pausa_min: null }],
   };
   api.get.mockImplementation((url) => {

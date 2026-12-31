@@ -104,7 +104,7 @@ describe.skipIf(!hayBase)('#1329 · consultas de las pantallas', () => {
     expect(Array.isArray(await servicio.verPersonas(libre))).toBe(true);
     const a = await servicio.verAjustes(libre);
     expect(a.puede_generales).toBe(true);
-    expect(a.general).toMatchObject({ cada_min: 1, guardar_dias: 90 });
+    expect(a.general).toMatchObject({ cada_min: 1, dias_tras_pago: 10 });
     expect(await servicio.misProyectos(libre)).toBeInstanceOf(Array);
   });
 });
