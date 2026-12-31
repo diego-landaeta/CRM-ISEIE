@@ -75,7 +75,7 @@ export const RECORRIDOS_GESTORA_I: Record<IdRecorridoGestoraI, RecorridoGestoraI
       {
         donde: anclaje('feedback-ambito'),
         titulo: 'De quién y desde cuándo',
-        texto: 'Con un campus elegido arriba ves toda su empresa; «Solo …» lo deja en ese campus. Las fechas empiezan en «desde siempre», porque las respuestas llegan poco a poco. Si arriba te sale «Exportar CSV», baja justo eso en una hoja, sin datos de contacto.',
+        texto: 'Con un campus elegido arriba ves toda su empresa; «Solo …» lo deja en ese campus. Las fechas empiezan en «Desde siempre», porque las respuestas llegan poco a poco. Si arriba te sale «Exportar CSV», baja justo eso en una hoja, sin datos de contacto.',
       },
       {
         donde: anclaje('feedback-cifras'),
