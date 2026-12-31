@@ -37,6 +37,8 @@ const USUARIOS = {
   10: { id: 10, email: 'ana@c.test', username: 'ana.prof', fullname: 'Ana Profe', suspended: 0 },
   20: { id: 20, email: 'alumna@c.test', username: 'alumna', fullname: 'Alumna', suspended: 0 },
 };
+// Lo que cambia entre pruebas: si el plugin es el 1.21.0 y la lista «Administradoras que dan clase».
+const plugin = { nuevo: true, permitidas: new Set(), rechazo: null };
 const moodleFalso = vi.fn(async (_url, { body }) => {
   const p = new URLSearchParams(body);
   const json = (datos) => ({ ok: true, status: 200, json: async () => datos });
@@ -58,7 +60,23 @@ const moodleFalso = vi.fn(async (_url, { body }) => {
       ]);
     case 'local_crm_cuenta': {
       const id = Number(p.get('userid'));
-      return json({ existe: Boolean(USUARIOS[id]), siteadmin: id === 5, permitida: false });
+      return json({ existe: Boolean(USUARIOS[id]), siteadmin: id === 5, permitida: plugin.permitidas.has(id) });
+    }
+    case 'local_crm_buscar_cuentas': {
+      if (!plugin.nuevo) return json({ exception: 'x', errorcode: 'accessexception', message: 'Access control exception' });
+      const t = p.get('texto').toLowerCase();
+      return json({
+        hay_mas: false,
+        cuentas: [5, 10].map((id) => USUARIOS[id]).filter((u) => `${u.fullname} ${u.username} ${u.email}`.toLowerCase().includes(t))
+          .map((u) => ({ id: u.id, nombre: u.fullname, usuario: u.username, correo: u.email, suspendida: false, siteadmin: u.id === 5, permitida: plugin.permitidas.has(u.id) })),
+      });
+    }
+    case 'local_crm_admin_tutora_permitir': {
+      if (!plugin.nuevo) return json({ exception: 'x', errorcode: 'accessexception', message: 'Access control exception' });
+      if (plugin.rechazo) return json({ exception: 'moodle_exception', errorcode: plugin.rechazo, message: 'No' });
+      const id = Number(p.get('userid'));
+      if (p.get('permitir') === '1') plugin.permitidas.add(id); else plugin.permitidas.delete(id);
+      return json({ permitida: plugin.permitidas.has(id), cambiado: true });
     }
     default:
       return json({ exception: 'moodle_exception', errorcode: 'accessexception', message: 'Access control exception' });
@@ -299,6 +317,72 @@ describe('#882 · cuenta de Moodle por campus, en la ficha de Usuarios', () => {
     } finally {
       await query('DELETE FROM tutor_campus WHERE tutor_id = $1 AND project_id = $2', [e.barbara, e.otro]);
     }
+  });
+
+  it('buscar por nombre o usuario: las que dan clase, con quién es administradora; con un plugin anterior o menos de 3 letras, se dice', async () => {
+    if (!hayBase) return;
+    const a = comoActor();
+    const u = `${base(e.barbara, e.campus)}/buscar-cuentas?q=`;
+    const ana = await a.get(`${u}${encodeURIComponent('  ana   profe ')}`);
+    expect(ana.status, JSON.stringify(ana.body)).toBe(200);
+    expect(ana.body.data).toEqual({ hay_mas: false, cuentas: [{ id: 10, nombre: 'Ana Profe', usuario: 'ana.prof', email: 'ana@c.test', suspendido: false, admin_del_sitio: false }] });
+    expect((await a.get(`${u}barbara.admin`)).body.data.cuentas[0]).toMatchObject({ id: 5, admin_del_sitio: true });
+    expect((await a.get(`${u}an`)).status).toBe(400);
+    expect((await pide({ userId: e.sinPermiso, role: 'tutor' }).get(`${u}ana`)).status).toBe(403);
+    expect((await pide({ userId: e.otroAdmin, role: 'admin' }).get(`${u}ana`)).status).toBe(403);
+    plugin.nuevo = false;
+    try {
+      const viejo = await a.get(`${u}ana`);
+      expect(viejo.status).toBe(409);
+      expect(viejo.body.code).toBe('PLUGIN_ANTIGUO');
+    } finally { plugin.nuevo = true; }
+  });
+
+  it('«Que pueda responder y corregir desde el CRM»: solo con la excepción; pone y quita, y queda en el Registro', async () => {
+    if (!hayBase) return;
+    const a = comoActor();
+    const u = `${base(e.barbara, e.campus)}/responder`;
+    // Enlazada con una cuenta normal: no hace falta, y no se llama al campus.
+    const normal = await a.post(u, { permitir: true });
+    expect(normal.status).toBe(409);
+    expect(normal.body.code).toBe('SIN_EXCEPCION');
+    expect(plugin.permitidas.size).toBe(0);
+
+    await a.post(`${base(e.barbara, e.campus)}/vincular`, { moodleUserId: 5, excepcionAdminDelSitio: true });
+    expect(await campus.soloDesdeMoodle(e.barbara, e.campus)).toBe(true);
+    // Ni un `"true"` vale, ni quien no tiene permiso, ni quien es de otra empresa.
+    expect((await a.post(u, { permitir: 'true' })).status).toBe(400);
+    expect((await pide({ userId: e.sinPermiso, role: 'tutor' }).post(u, { permitir: true })).status).toBe(403);
+    expect((await pide({ userId: e.otroAdmin, role: 'admin' }).post(u, { permitir: true })).status).toBe(403);
+    expect(plugin.permitidas.size).toBe(0);
+
+    const si = await a.post(u, { permitir: true });
+    expect(si.status, JSON.stringify(si.body)).toBe(200);
+    expect(si.body.data.campus[0]).toMatchObject({ admin_sitio_excepcion: true, admin_sitio_permitida: true });
+    expect([...plugin.permitidas]).toEqual([5]);
+    expect(await campus.soloDesdeMoodle(e.barbara, e.campus)).toBe(false);
+    const no = await a.post(u, { permitir: false });
+    expect(no.body.data.campus[0].admin_sitio_permitida).toBe(false);
+    expect(await campus.soloDesdeMoodle(e.barbara, e.campus)).toBe(true);
+    expect((await registro('moodle.permitir_responder', e.actor))[0].details).toMatchObject({ usuario_id: e.barbara, project_id: e.campus, moodle_user_id: 5 });
+    expect(await registro('moodle.quitar_responder', e.actor)).toHaveLength(1);
+  });
+
+  it('si el campus no lo admite, se explica y no cambia nada', async () => {
+    if (!hayBase) return;
+    const u = `${base(e.barbara, e.campus)}/responder`;
+    try {
+      plugin.rechazo = 'admintutorasincursos';
+      const r = await comoActor().post(u, { permitir: true });
+      expect(r.status).toBe(409);
+      expect(r.body.error).toMatch(/no da clase en ningún curso/);
+      plugin.rechazo = null; plugin.nuevo = false;
+      const viejo = await comoActor().post(u, { permitir: true });
+      expect(viejo.status).toBe(409);
+      expect(viejo.body.code).toBe('PLUGIN_ANTIGUO');
+    } finally { plugin.rechazo = null; plugin.nuevo = true; }
+    expect(await campus.soloDesdeMoodle(e.barbara, e.campus)).toBe(true);
+    expect(await registro('moodle.permitir_responder', e.actor)).toHaveLength(1);
   });
 
   it('una persona que no es de la empresa de quien pide: 404 (no se ve su ficha)', async () => {

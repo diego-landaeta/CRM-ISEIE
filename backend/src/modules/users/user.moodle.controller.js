@@ -23,9 +23,9 @@ import { exigirPersonaDeSusCampus } from './user.controller.js';
     · que valga para quien usa «Mi campus» aunque no sea tutor;
     · el Registro (`user_activity_log`): quién enlazó o desenlazó qué cuenta, y cuándo.
 
-  Solo busca por correo: es lo que el servicio de Moodle deja hoy. Buscar por nombre o por
-  usuario, y el interruptor «responder y corregir desde el CRM», necesitan funciones nuevas
-  del plugin (segunda parte).
+  Con el correo completo vale cualquier plugin. Buscar por nombre o por usuario, y el
+  interruptor «Que pueda responder y corregir desde el CRM», piden el plugin 1.21.0: con uno
+  anterior se dice (PLUGIN_ANTIGUO) y lo demás sigue igual.
 */
 
 /** El id de la ruta, o un 404. */
@@ -91,7 +91,7 @@ async function apuntar(req, accion, detalle) {
  */
 async function panel(req, persona) {
   const { rows: filas } = await query(
-    `SELECT tc.project_id, tc.moodle_user_id, tc.admin_sitio_excepcion_at, u.nombre AS excepcion_por
+    `SELECT tc.project_id, tc.moodle_user_id, tc.admin_sitio_excepcion_at, tc.admin_sitio_permitida, u.nombre AS excepcion_por
        FROM tutor_campus tc
        LEFT JOIN users u ON u.id = tc.admin_sitio_excepcion_por
       WHERE tc.tutor_id = $1`, [persona.id]);
@@ -129,6 +129,8 @@ async function panel(req, persona) {
       admin_sitio_excepcion: Boolean(f?.admin_sitio_excepcion_at),
       admin_sitio_excepcion_at: f?.admin_sitio_excepcion_at || null,
       admin_sitio_excepcion_por: f?.excepcion_por || null,
+      // Si el campus la deja responder y corregir desde el CRM («Administradoras que dan clase»).
+      admin_sitio_permitida: Boolean(f?.admin_sitio_excepcion_at && f.admin_sitio_permitida),
       // #1394: en cuántos cursos da clase y si la cuenta está, pero sin ninguno. Solo de los
       // campus que puede gestionar quien mira, como la cuenta y el error: de los demás, «solo
       // se ve el estado» (QA ronda 1: la gestora de Norte veía los cursos de Sur).
@@ -165,6 +167,36 @@ export async function buscarCuenta(req, res, next) {
     const { persona, projectId } = await prepararCampus(req);
     const cuenta = await campusTutor.buscarCuentaMoodle(persona.id, projectId, req.query.q);
     res.json({ success: true, data: cuenta ? { id: cuenta.id, nombre: cuenta.nombre, email: cuenta.email, suspendido: cuenta.suspendido } : null });
+  } catch (err) { next(err); }
+}
+
+// GET /api/users/:id/moodle-campus/:projectId/buscar-cuentas?q= — por nombre, usuario o parte del correo
+export async function buscarCuentas(req, res, next) {
+  try {
+    const { persona, projectId } = await prepararCampus(req);
+    const { cuentas, hayMas } = await campusTutor.buscarCuentasMoodle(persona.id, projectId, req.query.q);
+    res.json({
+      success: true,
+      data: {
+        hay_mas: hayMas,
+        cuentas: cuentas.map((c) => ({
+          id: c.id, nombre: c.nombre, usuario: c.usuario, email: c.email, suspendido: c.suspendido, admin_del_sitio: c.adminDelSitio,
+        })),
+      },
+    });
+  } catch (err) { next(err); }
+}
+
+// POST /api/users/:id/moodle-campus/:projectId/responder  { permitir } — «Que pueda responder y corregir desde el CRM»
+export async function responder(req, res, next) {
+  try {
+    const { persona, projectId } = await prepararCampus(req);
+    if (typeof req.body?.permitir !== 'boolean') throw new AppError('Falta decir si puede o no', 400, 'VALIDATION_ERROR');
+    const r = await campusTutor.permitirResponder(persona.id, projectId, req.body.permitir);
+    await apuntar(req, r.permitida ? 'moodle.permitir_responder' : 'moodle.quitar_responder', {
+      usuario_id: persona.id, nombre: persona.nombre, project_id: projectId, moodle_user_id: r.moodleUserId,
+    });
+    res.json({ success: true, data: await panel(req, persona) });
   } catch (err) { next(err); }
 }
 

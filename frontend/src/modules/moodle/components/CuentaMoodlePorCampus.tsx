@@ -9,7 +9,7 @@ import Casilla from '@/shared/components/ui/Casilla';
 import { AVISO_EXCEPCION_ADMIN } from '@/modules/tutores/lib/adminDelSitio';
 import { AVISO_SIN_CURSOS, textoDeCursos } from '@/modules/tutores/lib/cursosDelCampus';
 import {
-  buscarCuentaMoodle, desenlazarCuentaMoodle, enlazarCuentaMoodle, getCuentasMoodle,
+  buscarCuentaMoodle, buscarCuentasMoodle, desenlazarCuentaMoodle, enlazarCuentaMoodle, getCuentasMoodle, permitirResponderMoodle,
   type CampusCuentaMoodle, type CuentaMoodleEncontrada, type CuentasMoodleDeLaFicha, type EstadoCuentaMoodle,
 } from '../api/cuentaMoodle.api';
 
@@ -19,14 +19,14 @@ import {
  * Para quien use «Mi campus» (tutoras, redactoras, «Mi campus de administración»): en cada campus
  * con Moodle conectado, si su cuenta está enlazada, pendiente o sin cuenta, y cuál es. Cuando su
  * correo del CRM no es el de Moodle (por ejemplo, una cuenta de administración del sitio) se
- * busca por correo y se enlaza aquí, sin consola. Enlazar y desenlazar piden confirmación y
- * quedan en el Registro.
+ * busca (por correo, nombre o usuario) y se enlaza aquí, sin consola. Enlazar, desenlazar y dejar
+ * que responda desde el CRM piden confirmación y quedan en el Registro.
  *
  * Solo con `users.edit`: quien monta la ficha lo decide y el servidor lo vuelve a mirar. Si la
  * persona no usa «Mi campus», o no hay campus con Moodle, la sección no sale.
  *
- * Buscar por nombre o por usuario de Moodle, y «que pueda responder y corregir desde el CRM»,
- * necesitan funciones nuevas del plugin: segunda parte.
+ * Buscar por nombre o por usuario, y «Que pueda responder y corregir desde el CRM», piden el
+ * plugin 1.21.0 en el campus; con uno anterior, el servidor lo dice y se busca por correo.
  */
 
 const ESTADO: Record<EstadoCuentaMoodle, { texto: string; clase: string }> = {
@@ -46,7 +46,18 @@ const FICHA = '[data-recorrido="ficha-usuario"]';
 /** Lo que se está a punto de hacer, a la espera del «sí» del diálogo. */
 type Pendiente =
   | { tipo: 'enlazar'; campus: CampusCuentaMoodle; cuenta: CuentaMoodleEncontrada; excepcion: boolean }
-  | { tipo: 'desenlazar'; campus: CampusCuentaMoodle };
+  | { tipo: 'desenlazar'; campus: CampusCuentaMoodle }
+  | { tipo: 'responder'; campus: CampusCuentaMoodle; permitir: boolean };
+
+const TITULO: Record<Pendiente['tipo'], string> = {
+  enlazar: 'Enlazar la cuenta de Moodle',
+  desenlazar: 'Desenlazar la cuenta de Moodle',
+  responder: 'Responder y corregir desde el CRM',
+};
+const SI: Record<Pendiente['tipo'], string> = { enlazar: 'Sí, enlazar', desenlazar: 'Sí, desenlazar', responder: 'Sí, cambiar' };
+
+/** Un correo entero: se busca como siempre, y vale con cualquier versión del plugin. */
+const esCorreo = (t: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
 
 export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: number; nombre?: string }) {
   const [datos, setDatos] = useState<CuentasMoodleDeLaFicha | null>(null);
@@ -77,6 +88,12 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
           description: `${pendiente.campus.campus}: ${pendiente.cuenta.nombre || 'cuenta'}${pendiente.excepcion ? ' (excepción: cuenta de administración del sitio)' : ''}`,
         });
         setBuscandoEn(null);
+      } else if (pendiente.tipo === 'responder') {
+        setDatos(await permitirResponderMoodle(userId, pendiente.campus.project_id, pendiente.permitir));
+        toast({
+          title: pendiente.permitir ? 'Ya puede responder desde el CRM' : 'Responderá desde Moodle',
+          description: `${pendiente.campus.campus}: ${quien}.`,
+        });
       } else {
         setDatos(await desenlazarCuentaMoodle(userId, pendiente.campus.project_id));
         toast({ title: 'Cuenta desenlazada', description: `${pendiente.campus.campus}: se volverá a buscar por su correo.` });
@@ -100,7 +117,7 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
         <VerRecorrido id="cuenta-moodle" compacto dentroDe={FICHA} />
       </div>
       <p className="mt-1 text-secundario text-muted-foreground">
-        Si su correo del CRM no es el de su cuenta de Moodle, búscala por su correo de Moodle y enlázala aquí.
+        Si su correo del CRM no es el de su cuenta de Moodle, búscala por su nombre, su usuario o su correo de Moodle y enlázala aquí.
       </p>
 
       <ul className="mt-2 divide-y divide-border" data-recorrido="cuenta-moodle-estado">
@@ -141,6 +158,18 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
                 {c.admin_sitio_excepcion_at ? ` el ${formatDateTime(c.admin_sitio_excepcion_at)}` : ''}.
               </p>
             )}
+            {c.admin_sitio_excepcion && c.gestionable && (
+              <label className="mt-1.5 flex cursor-pointer items-start gap-2 text-secundario" data-testid={`responder-${c.project_id}`}>
+                <input type="checkbox" role="switch" className="mt-0.5 shrink-0" checked={Boolean(c.admin_sitio_permitida)} disabled={haciendo}
+                  onChange={(e) => setPendiente({ tipo: 'responder', campus: c, permitir: e.target.checked })} />
+                <span className="min-w-0">
+                  <span className="font-medium">Que pueda responder y corregir desde el CRM</span>
+                  <span className="block text-muted-foreground">
+                    {c.admin_sitio_permitida ? 'Solo en los cursos donde da clase.' : 'Ahora responde y corrige desde Moodle.'}
+                  </span>
+                </span>
+              </label>
+            )}
             {c.error && <p className="mt-1 text-secundario text-destructive">{c.error}</p>}
 
             {c.gestionable ? (
@@ -173,8 +202,8 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
 
       <ConfirmDialog
         open={pendiente !== null}
-        tone={pendiente?.tipo === 'desenlazar' || (pendiente?.tipo === 'enlazar' && pendiente.excepcion) ? 'warning' : 'default'}
-        title={pendiente?.tipo === 'desenlazar' ? 'Desenlazar la cuenta de Moodle' : 'Enlazar la cuenta de Moodle'}
+        tone={pendiente?.tipo === 'desenlazar' || (pendiente?.tipo === 'enlazar' && pendiente.excepcion) || (pendiente?.tipo === 'responder' && pendiente.permitir) ? 'warning' : 'default'}
+        title={pendiente ? TITULO[pendiente.tipo] : ''}
         message={pendiente?.tipo === 'desenlazar' ? (
           <>
             Se olvidará la cuenta de Moodle de <strong>{quien}</strong> en {pendiente.campus.campus} y se volverá a buscar por su
@@ -187,8 +216,20 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
             {pendiente.excepcion && ' Es la cuenta de administración del sitio: se enlaza como excepción confirmada.'}
             {' '}Quedará en el Registro quién lo hizo y cuándo.
           </>
+        ) : pendiente?.tipo === 'responder' ? (
+          pendiente.permitir ? (
+            <>
+              Lo que <strong>{quien}</strong> responda y corrija en el CRM saldrá en {pendiente.campus.campus} con el nombre de la cuenta de
+              administración del sitio, solo en los cursos donde da clase. Quedará en el Registro.
+            </>
+          ) : (
+            <>
+              <strong>{quien}</strong> dejará de responder y corregir desde el CRM en {pendiente.campus.campus}: lo hará desde Moodle.
+              Quedará en el Registro.
+            </>
+          )
         ) : null}
-        confirmLabel={pendiente?.tipo === 'desenlazar' ? 'Sí, desenlazar' : 'Sí, enlazar'}
+        confirmLabel={pendiente ? SI[pendiente.tipo] : 'Sí'}
         loading={haciendo}
         onConfirm={confirmar}
         onCancel={() => setPendiente(null)}
@@ -197,22 +238,31 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
   );
 }
 
-/** Buscar su cuenta por el correo de Moodle; si es la de administración del sitio, el aviso y la casilla de la excepción. */
+/** Buscar su cuenta por nombre, usuario o correo de Moodle; si es la de administración del sitio, el aviso y la casilla de la excepción. */
 function BuscarCuenta({ userId, campus, ocupado, alCerrar, alEnlazar }: {
   userId: number; campus: CampusCuentaMoodle; ocupado: boolean; alCerrar: () => void;
   alEnlazar: (cuenta: CuentaMoodleEncontrada, excepcion: boolean) => void;
 }) {
   const [q, setQ] = useState('');
   const [buscando, setBuscando] = useState(false);
-  const [cuenta, setCuenta] = useState<CuentaMoodleEncontrada | null | undefined>(undefined);
+  /** undefined = aún no se ha buscado; [] = no hay ninguna. */
+  const [cuentas, setCuentas] = useState<CuentaMoodleEncontrada[] | undefined>(undefined);
+  const [hayMas, setHayMas] = useState(false);
   const [cuentaAdmin, setCuentaAdmin] = useState<CuentaMoodleEncontrada | null>(null);
   const [confirmada, setConfirmada] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function buscar() {
-    setBuscando(true); setError(null); setCuenta(undefined); setCuentaAdmin(null); setConfirmada(false);
+    setBuscando(true); setError(null); setCuentas(undefined); setHayMas(false); setCuentaAdmin(null); setConfirmada(false);
+    const texto = q.trim();
     try {
-      setCuenta(await buscarCuentaMoodle(userId, campus.project_id, q.trim()));
+      if (esCorreo(texto)) {
+        const una = await buscarCuentaMoodle(userId, campus.project_id, texto);
+        setCuentas(una ? [una] : []);
+      } else {
+        const r = await buscarCuentasMoodle(userId, campus.project_id, texto);
+        setCuentas(r.cuentas); setHayMas(r.hay_mas);
+      }
     } catch (err) {
       const x = err as { data?: { code?: string; data?: { cuenta?: CuentaMoodleEncontrada } } };
       if (x?.data?.code === 'ADMIN_DEL_SITIO' && x.data.data?.cuenta) setCuentaAdmin(x.data.data.cuenta);
@@ -220,35 +270,42 @@ function BuscarCuenta({ userId, campus, ocupado, alCerrar, alEnlazar }: {
     } finally { setBuscando(false); }
   }
 
+  const sePuede = q.trim().length >= 3;
   const id = `buscar-moodle-${userId}-${campus.project_id}`;
   return (
     // Un <div>, no un <form>: va dentro del formulario de la ficha y un form anidado enviaría ese.
     <div className="mt-2 space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
-      <label htmlFor={id} className="block text-xs font-medium text-foreground">Su correo en el Moodle de {campus.campus}</label>
+      <label htmlFor={id} className="block text-xs font-medium text-foreground">Su nombre, usuario o correo en el Moodle de {campus.campus}</label>
       <p className="text-xs text-muted-foreground">Solo vale la cuenta con la que da clase: profesora de algún curso de este campus.</p>
       <div className="flex gap-2">
-        <input id={id} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" type="email"
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!buscando && q.includes('@')) void buscar(); } }}
-          placeholder="nombre@correo.com" className={`${inputClass} h-8 min-w-0 flex-1 text-xs`} />
-        <button type="button" onClick={() => void buscar()} disabled={buscando || !q.includes('@')}
+        <input id={id} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" type="text"
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!buscando && sePuede) void buscar(); } }}
+          placeholder="Nombre, usuario o correo" className={`${inputClass} h-8 min-w-0 flex-1 text-xs`} />
+        <button type="button" onClick={() => void buscar()} disabled={buscando || !sePuede}
           className="h-8 rounded-md border border-border px-3 text-xs font-medium hover:bg-muted disabled:opacity-60">
           {buscando ? 'Buscando…' : 'Buscar'}
         </button>
       </div>
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-      {cuenta === null && <p className="text-xs text-muted-foreground">No hay ninguna cuenta con ese correo en este campus.</p>}
-      {cuenta && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-border bg-card px-2.5 py-2">
+      {cuentas?.length === 0 && (
+        <p className="text-xs text-muted-foreground">
+          {esCorreo(q.trim()) ? 'No hay ninguna cuenta con ese correo en este campus.' : 'Nadie que dé clase en este campus se llama así. Prueba con su correo de Moodle.'}
+        </p>
+      )}
+      {!cuentaAdmin && cuentas?.map((cuenta) => (
+        <div key={cuenta.id} data-testid={`cuenta-encontrada-${cuenta.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded border border-border bg-card px-2.5 py-2">
           <span className="min-w-0 break-words text-xs">
             <span className="font-medium text-foreground">{cuenta.nombre || 'Sin nombre'}</span>
-            <span className="text-muted-foreground"> · {cuenta.email || 'sin correo visible'}{cuenta.suspendido ? ' · suspendida' : ''}</span>
+            <span className="text-muted-foreground"> · {cuenta.email || 'sin correo visible'}{cuenta.usuario ? ` · usuario ${cuenta.usuario}` : ''}{cuenta.suspendido ? ' · suspendida' : ''}
+              {cuenta.admin_del_sitio ? ' · administración del sitio' : ''}</span>
           </span>
-          <button type="button" disabled={ocupado} onClick={() => alEnlazar(cuenta, false)}
+          <button type="button" disabled={ocupado} onClick={() => (cuenta.admin_del_sitio ? setCuentaAdmin(cuenta) : alEnlazar(cuenta, false))}
             className="h-7 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
             Enlazar
           </button>
         </div>
-      )}
+      ))}
+      {hayMas && !cuentaAdmin && <p className="text-xs text-muted-foreground">Hay más de diez: escribe también el apellido.</p>}
       {cuentaAdmin && (
         <div role="alert" data-testid="excepcion-admin" className="space-y-2 rounded border border-warning/40 bg-warning-soft px-2.5 py-2 text-xs text-warning-soft-foreground">
           <p className="flex items-start gap-1.5 font-semibold">
@@ -257,7 +314,7 @@ function BuscarCuenta({ userId, campus, ocupado, alCerrar, alEnlazar }: {
           <p>
             <span className="font-medium">{cuentaAdmin.nombre || 'Sin nombre'}</span> · {cuentaAdmin.email || 'sin correo visible'}.
             {' '}Las acciones saldrán con el nombre de esa cuenta: desde el CRM verá sus cursos, tareas y dudas, pero
-            responderá y corregirá desde Moodle.
+            responderá y corregirá desde Moodle, salvo que después lo permitas aquí.
           </p>
           <Casilla marcada={confirmada} onCambiar={setConfirmada}
             etiqueta="Lo confirmo: da clase con esta cuenta y se enlaza como excepción." />

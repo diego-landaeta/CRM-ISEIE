@@ -118,7 +118,7 @@ describe('CRM-ISEIE#882 · la sección «Cuenta de Moodle por campus» de la fic
     render(ficha());
     const fila = within(await screen.findByTestId('campus-moodle-2'));
     fireEvent.click(fila.getByRole('button', { name: 'Buscar cuenta' }));
-    fireEvent.change(fila.getByLabelText(/Su correo en el Moodle de ISECD/), { target: { value: 'ana@m.test' } });
+    fireEvent.change(fila.getByLabelText(/Su nombre, usuario o correo en el Moodle de ISECD/), { target: { value: 'ana@m.test' } });
     fireEvent.click(fila.getByRole('button', { name: 'Buscar' }));
     expect(await fila.findByText('Ana Profe')).toBeInTheDocument();
 
@@ -144,7 +144,7 @@ describe('CRM-ISEIE#882 · la sección «Cuenta de Moodle por campus» de la fic
     render(ficha());
     const fila = within(await screen.findByTestId('campus-moodle-2'));
     fireEvent.click(fila.getByRole('button', { name: 'Buscar cuenta' }));
-    fireEvent.change(fila.getByLabelText(/Su correo en el Moodle de ISECD/), { target: { value: 'admin@m.test' } });
+    fireEvent.change(fila.getByLabelText(/Su nombre, usuario o correo en el Moodle de ISECD/), { target: { value: 'admin@m.test' } });
     fireEvent.click(fila.getByRole('button', { name: 'Buscar' }));
 
     const aviso = within(await screen.findByTestId('excepcion-admin'));
@@ -176,6 +176,54 @@ describe('CRM-ISEIE#882 · la sección «Cuenta de Moodle por campus» de la fic
     fireEvent.click(fila.getByRole('button', { name: 'Desenlazar' }));
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Desenlazar la cuenta de Moodle' })).getByRole('button', { name: 'Sí, desenlazar' }));
     await waitFor(() => expect(red.post).toHaveBeenCalledWith('/users/4/moodle-campus/1/desvincular', {}));
+  });
+
+  it('«Buscar cuenta» por nombre: la lista, y la de administración del sitio pide confirmar la excepción', async () => {
+    red.get.mockImplementation(async (url) => {
+      if (url === '/users/4/moodle-campus') return { success: true, data: respuesta };
+      if (url === '/users/4/moodle-campus/2/buscar-cuentas?q=ana%20p') {
+        return { success: true, data: { hay_mas: true, cuentas: [
+          { id: 10, nombre: 'Ana Profe', usuario: 'ana.prof', email: 'ana@m.test', suspendido: false, admin_del_sitio: false },
+          { ...CUENTA, usuario: 'admin', admin_del_sitio: true },
+        ] } };
+      }
+      if (url === '/users/4/moodle-campus/2/buscar-cuentas?q=nadie') return { success: true, data: { hay_mas: false, cuentas: [] } };
+      throw new Error('No');
+    });
+    render(ficha());
+    const fila = within(await screen.findByTestId('campus-moodle-2'));
+    fireEvent.click(fila.getByRole('button', { name: 'Buscar cuenta' }));
+    const caja = fila.getByLabelText(/Su nombre, usuario o correo en el Moodle de ISECD/);
+    fireEvent.change(caja, { target: { value: 'an' } });
+    expect(fila.getByRole('button', { name: 'Buscar' })).toBeDisabled();
+    fireEvent.change(caja, { target: { value: 'nadie' } });
+    fireEvent.click(fila.getByRole('button', { name: 'Buscar' }));
+    expect(await fila.findByText(/Nadie que dé clase en este campus se llama así/)).toBeInTheDocument();
+    fireEvent.change(caja, { target: { value: 'ana p' } });
+    fireEvent.click(fila.getByRole('button', { name: 'Buscar' }));
+    expect(await fila.findByTestId('cuenta-encontrada-10')).toHaveTextContent('usuario ana.prof');
+    expect(fila.getByText(/Hay más de diez/)).toBeInTheDocument();
+    fireEvent.click(within(fila.getByTestId('cuenta-encontrada-5')).getByRole('button', { name: 'Enlazar' }));
+    expect(within(await screen.findByTestId('excepcion-admin')).getByRole('button', { name: 'Enlazar como excepción' })).toBeDisabled();
+    expect(red.post).not.toHaveBeenCalled();
+  });
+
+  it('«Que pueda responder y corregir desde el CRM» solo sale con la excepción, y pregunta antes', async () => {
+    respuesta = { aplica: true, campus: [
+      campus({ project_id: 1, estado: 'enlazada', moodle_user_id: 5, admin_sitio_excepcion: true, admin_sitio_permitida: false }),
+      campus({ project_id: 2, campus: 'ISECD', estado: 'enlazada', moodle_user_id: 9 }),
+    ] };
+    render(ficha());
+    const sw = await screen.findByRole('switch', { name: /Que pueda responder y corregir desde el CRM/ });
+    expect(screen.getAllByRole('switch', { name: /responder y corregir/ })).toHaveLength(1);
+    expect(sw).not.toBeChecked();
+    fireEvent.click(sw);
+    const dialogo = within(await screen.findByRole('dialog', { name: 'Responder y corregir desde el CRM' }));
+    expect(red.post).not.toHaveBeenCalled();
+    red.post.mockResolvedValue({ success: true, data: { ...respuesta, campus: [{ ...respuesta.campus[0], admin_sitio_permitida: true }, respuesta.campus[1]] } });
+    fireEvent.click(dialogo.getByRole('button', { name: 'Sí, cambiar' }));
+    await waitFor(() => expect(red.post).toHaveBeenCalledWith('/users/4/moodle-campus/1/responder', { permitir: true }));
+    await waitFor(() => expect(screen.getByRole('switch', { name: /responder y corregir/ })).toBeChecked());
   });
 
   it('la excepción ya enlazada se ve en la ficha, con quién y cuándo', async () => {
