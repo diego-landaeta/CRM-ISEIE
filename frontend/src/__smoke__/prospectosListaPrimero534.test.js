@@ -20,7 +20,7 @@ import path from 'node:path';
 const leer = (f) => fs.readFileSync(path.resolve(__dirname, '..', f), 'utf8');
 const prospectos = leer('modules/leads/pages/LeadsPage.tsx').replace(/\r\n/g, '\n');
 // Lo que pinta la pantalla: empieza con el diálogo de alta.
-const devuelve = prospectos.slice(prospectos.indexOf('<LeadFormDialog open={formOpen}'));
+const devuelve = prospectos.slice(prospectos.indexOf('<LeadFormDialog open={formOpen'));
 
 describe('Prospectos: la lista primero, los paneles en «Equipo»', () => {
   it('entra en «Lista» salvo que la URL pida ?vista=equipo', () => {
