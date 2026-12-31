@@ -207,12 +207,12 @@ export const RECORRIDOS_GESTORA_E: Record<IdRecorridoGestoraE, RecorridoGestoraE
       {
         donde: anclaje('admision-lista'),
         titulo: 'La lista',
-        texto: 'Cada solicitud con su curso, campus, gestora, hora de llegada (de Madrid) y estado. Los iconos son sus documentos: con marca, llegó; con hueco, falta. «Ver venta» abre su venta, si la tiene.',
+        texto: 'Cada solicitud con su curso, campus, gestora, hora de llegada (de Madrid) y estado. En «Documentos», si están completos o cuál falta, y si trae el contrato. «Ver venta» abre su venta, si la tiene.',
       },
       {
         donde: anclaje('admision-ver'),
         titulo: 'Abrir una solicitud',
-        texto: 'El ojo abre la solicitud entera: sus datos, sus documentos, su prospecto, su venta y su historial. Si puedes cambiar el estado, ahí validas los datos, validas la matrícula o la rechazas con su motivo.',
+        texto: 'Pulsa en una solicitud para abrirla entera: sus datos, sus documentos, su prospecto, su venta y su historial. Si puedes cambiar el estado, ahí validas los datos, validas la matrícula o la rechazas con su motivo.',
       },
       {
         titulo: 'Y listo',

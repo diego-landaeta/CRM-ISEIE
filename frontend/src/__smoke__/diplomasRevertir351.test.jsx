@@ -392,8 +392,8 @@ describe('la pestaña «Revertidos»', () => {
   it('las fechas de esta pestaña son las de la reversión, y así se rotulan', async () => {
     render(<MemoryRouter initialEntries={['/?pestana=revertidos']}><CertifexDiplomasPage /></MemoryRouter>);
     await screen.findByText('Hugo Revertido');
-    expect(screen.getByText(/Revertido desde/i)).toBeTruthy();
-    expect(screen.queryByText(/Emitido desde/i)).toBeNull();
+    expect(screen.getByRole('group', { name: 'Fecha: revertido' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Fecha: emitido' })).toBeNull();
   });
 
   it('el Excel trae «Vale hoy»: el número que vale (si se revirtió dos veces, «Reemitido como» también está anulado)', async () => {

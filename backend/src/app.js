@@ -40,6 +40,9 @@ import facturasColaboradorModule from './modules/facturas-colaborador/index.js';
 // Registro automático de cobros: PayPal y extractos del banco (#766). Cada parte, con su interruptor.
 import cobrosExternosModule from './modules/cobros-externos/index.js';
 import monitaskModule from './modules/monitask/index.js';
+import horasModule from './modules/horas/index.js';
+import { startHorasBorradoScheduler } from './jobs/horasBorradoScheduler.js';
+import { cuerpoDeCaptura } from './modules/horas/horas.routes.js';
 import { startFacturasColaboradorScheduler } from './jobs/facturasColaboradorJob.js';
 import { startFacturasColaboradorAvisosScheduler } from './jobs/facturasColaboradorAvisosJob.js';
 import widgetModule from './modules/widget/index.js';
@@ -161,6 +164,7 @@ import { startLinksPagoSeguimientoScheduler } from './jobs/linksPagoSeguimientoS
 import { startCursosPendientesScheduler } from './jobs/cursosPendientesScheduler.js';
 import { startEntregasSinCorregirScheduler } from './jobs/entregasSinCorregirScheduler.js';
 import { startResumenDiarioScheduler } from './jobs/resumenDiarioScheduler.js';
+import { startPrioridadesCorreoScheduler } from './jobs/prioridadesCorreoScheduler.js';
 import { startReporteSemanalScheduler } from './jobs/reporteSemanalScheduler.js';
 import { startMcpRotacionScheduler } from './jobs/mcpRotacionScheduler.js';
 import { startMoodleAvisosScheduler } from './jobs/moodleAvisosScheduler.js';
@@ -249,6 +253,9 @@ app.use('/api/paypal-webhook', express.raw({ type: 'application/json', limit: '1
 // y sea del tipo que sea (un .json de un alumno no puede pasar por express.json).
 // 19 MB: por debajo de los 20 MB de Nginx, para que lo que no quepa lo diga la app.
 app.use('/api/whatsapp-app/app/adjunto', express.raw({ type: () => true, limit: '19mb' }));
+
+// Las capturas del contador de horas (#1329), en bruto.
+app.use('/api/horas/contador/captura', ...cuerpoDeCaptura);
 
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
@@ -414,6 +421,8 @@ const MODULES = [
   cobrosExternosModule,
   // Monitask (#236): cada ruta contesta 404 con MONITASK_ACTIVO apagado.
   monitaskModule,
+  // Control de horas propio (#1329): cada ruta contesta 404 con HORAS_ACTIVO apagado.
+  horasModule,
   widgetModule,
   expensesModule,
   accountsPayableModule,
@@ -673,6 +682,7 @@ if (process.env.NODE_ENV !== 'test') {
         startMatriculaMoodleScheduler();
         startNovedadesScheduler();
         startResumenDiarioScheduler();
+        startPrioridadesCorreoScheduler();
         startReporteSemanalScheduler();
       } catch (err) {
         logger.error({ err }, 'Stripe sync scheduler fallo al arrancar');
@@ -688,6 +698,8 @@ if (process.env.NODE_ENV !== 'test') {
     // Monitask (#236): cada noche, solo con MONITASK_ACTIVO=1.
     try {
       startMonitaskSyncScheduler();
+    // Control de horas (#1329): las capturas de meses pagados. Apagado de serie: HORAS_BORRADO_ACTIVO.
+    startHorasBorradoScheduler();
     // Zadarma: un correo al día a quien diga la tarjeta cuando queda poco saldo.
     startZadarmaSaldoScheduler();
     startZadarmaAsignarScheduler();

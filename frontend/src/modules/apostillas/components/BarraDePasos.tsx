@@ -21,7 +21,7 @@ export default function BarraDePasos({ estado, diasEnEstado = 0, atascada = fals
   const actual = numeroDePaso(estado);
   if (estado === 'cancelada') {
     return (
-      <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-destructive" role="status">
+      <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-destructive" role="status">
         <XCircle size={14} weight="bold" /> {CANCELADA.texto}
       </p>
     );
@@ -54,7 +54,7 @@ export default function BarraDePasos({ estado, diasEnEstado = 0, atascada = fals
               {hecho ? <Check size={11} weight="bold" /> : <span className="tabular-nums">{n}.</span>}
               {p.corto}
             </span>
-            {esActual && <span className="block font-normal opacity-90">{diasEnEstado < 1 ? 'desde hoy' : `${diasEnEstado} d`}</span>}
+            {esActual && <span className="block font-normal opacity-90">{diasEnEstado < 1 ? 'Desde hoy' : `${diasEnEstado} d`}</span>}
           </li>
         );
       })}
