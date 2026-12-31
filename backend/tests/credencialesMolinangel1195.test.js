@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { describe, it, expect, afterAll } from 'vitest';
 import pool from '../src/shared/config/db.js';
 import * as model from '../src/modules/credentials/credentials.model.js';
@@ -185,5 +188,50 @@ describe('punto #3 — las lecturas filtran por la columna entorno real, no por 
     await model.upsert({ project_id: p, service: 'google_ads', entorno: 'produccion', value: 'ads-produccion' });
     activas = await googleAdsScheduler.loadActiveGoogleCreds();
     expect(activas.find((r) => r.project_id === p)).toBeTruthy();
+  });
+});
+
+describe('punto #5 — la limpieza de duplicados de la migración no borra la fila activa (revisión de molinangel, 31/12)', () => {
+  it('si el duplicado nuevo (id mayor) quedó desactivado y el viejo (id menor) sigue activo, la limpieza borra el desactivado, no el activo', async () => {
+    const { rows: [p] } = await pool.query(
+      `INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $2, $2) RETURNING id`,
+      [`${MARCA} p5`, `${MARCA.toLowerCase()}-p5`]
+    );
+
+    const vieja = await model.upsert({ project_id: p.id, service: SERVICIO, entorno: 'produccion', value: 'activa-de-verdad' });
+    credsCreadas.push(vieja.id);
+
+    // Para simular la base de antes de la 420 (sin el índice único, donde el
+    // bug sí podía crear esta segunda fila): se quita el índice un momento.
+    await pool.query('DROP INDEX IF EXISTS uq_ac_entorno_coalesce');
+
+    // El duplicado que creaba el bug (antes de la 384/420, un segundo INSERT
+    // en vez de un UPDATE): misma fila, pero con su propio id, mayor.
+    const { rows: [dup] } = await pool.query(
+      `INSERT INTO api_credentials (project_id, service, entorno, encrypted_value, iv, auth_tag)
+       SELECT project_id, service, entorno, encrypted_value, iv, auth_tag FROM api_credentials WHERE id = $1
+       RETURNING id`,
+      [vieja.id]
+    );
+    credsCreadas.push(dup.id);
+
+    // El usuario, sin saber que eran duplicados del bug, le da "Quitar" al
+    // más nuevo pensando que es la basura — la vieja (de menor id) sigue
+    // siendo la que de verdad usa el sistema.
+    await model.remove(dup.id);
+
+    const sqlMigracion420 = fs.readFileSync(
+      path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations', '420_claves_entorno_coalesce_unico.sql'),
+      'utf8'
+    );
+    await pool.query(sqlMigracion420);
+
+    const { rows } = await pool.query(
+      `SELECT id, active FROM api_credentials WHERE id = ANY($1::int[])`,
+      [[vieja.id, dup.id]]
+    );
+    expect(rows).toHaveLength(1); // antes del fix, esto borraba la vieja (activa) y dejaba la desactivada.
+    expect(rows[0].id).toBe(vieja.id);
+    expect(rows[0].active).toBe(true);
   });
 });
