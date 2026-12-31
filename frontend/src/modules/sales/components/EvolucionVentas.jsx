@@ -7,6 +7,8 @@ import { TrendUp, TrendDown, Minus } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
 import { formatCurrencyShort, formatDate } from '@/shared/lib/format';
+import { useTemaOscuro } from '@/shared/hooks/useTemaOscuro';
+
 // Cómo va el periodo, contra el periodo justo anterior del mismo tamaño, y el
 // año mes a mes debajo.
 //
@@ -20,14 +22,6 @@ import { formatCurrencyShort, formatDate } from '@/shared/lib/format';
 
 const AHORA = { claro: '#2a78d6', oscuro: '#3987e5' };
 const ANTES = { claro: '#8a8a8a', oscuro: '#9a9a9a' };
-
-function usaTemaOscuro() {
-  if (typeof document === 'undefined') return false;
-  const t = document.documentElement.getAttribute('data-theme');
-  if (t === 'dark') return true;
-  if (t === 'light') return false;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-}
 
 const eur = (n) => formatCurrencyShort(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
@@ -83,7 +77,7 @@ function Aviso({ activo, payload, etiqueta, medida }) {
         </div>
       ))}
       {fila.etiquetaAnterior && (
-        <div className="text-xs text-muted-foreground/70 mt-1">Antes: {fila.etiquetaAnterior}</div>
+        <div className="text-xs text-tenue mt-1">Antes: {fila.etiquetaAnterior}</div>
       )}
     </div>
   );
@@ -94,13 +88,7 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [medidaClave, setMedidaClave] = useState('vendido');
-  const [oscuro, setOscuro] = useState(usaTemaOscuro);
-
-  useEffect(() => {
-    const observador = new MutationObserver(() => setOscuro(usaTemaOscuro()));
-    observador.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => observador.disconnect();
-  }, []);
+  const oscuro = useTemaOscuro();
 
   useEffect(() => {
     let vivo = true;
@@ -197,7 +185,7 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
                     {v.tasa > 0 ? '+' : ''}{new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(v.tasa || 0)} pts
                   </span>
                 : <Variacion v={v[m.clave]} />}
-              <span className="text-xs text-muted-foreground/70 tabular-nums">Antes {m.fmt(ta[m.clave])}</span>
+              <span className="text-xs text-tenue tabular-nums">Antes {m.fmt(ta[m.clave])}</span>
             </div>
           </button>
         ))}

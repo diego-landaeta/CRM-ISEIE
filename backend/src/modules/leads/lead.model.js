@@ -692,7 +692,31 @@ export async function findUserByEmail(email) {
       WHERE LOWER(email) = LOWER($1) AND NOT ya_no_trabaja_aqui LIMIT 1`,
     [email]
   );
-  return rows[0] || null;
+  if (rows[0]) return rows[0];
+  return usuariaPorCorreoAnterior(email);
+}
+
+// El correo ANTERIOR de una gestora (30/12/2026). Make asigna por correo y a
+// veces sigue mandando el viejo después de cambiarlo aquí: el prospecto se iba
+// a otra sin avisar. Se busca en el Registro, donde queda cada cambio.
+//   · Si alguien tiene hoy ese correo, es de esa persona: aquí no se mira.
+//   · Si lo tuvieron varias, vale el cambio más reciente.
+// Solo sirve para asignar prospectos: con el correo viejo no se entra.
+async function usuariaPorCorreoAnterior(email) {
+  const { rows } = await query(
+    `SELECT u.id, u.email, u.nombre, u.role, u.active
+       FROM user_activity_log r
+       JOIN users u ON u.id::text = r.details->>'usuario_id'
+      WHERE r.action = 'usuario.cambiar_correo'
+        AND LOWER(r.details->>'de') = LOWER($1)
+        AND NOT EXISTS (SELECT 1 FROM users x WHERE LOWER(x.email) = LOWER($1))
+        AND u.active AND NOT u.ya_no_trabaja_aqui
+      ORDER BY r.id DESC LIMIT 1`,
+    [email]
+  );
+  if (!rows[0]) return null;
+  logger.warn({ userId: rows[0].id }, 'Prospecto asignado por el correo anterior de la gestora: falta cambiarlo en Make');
+  return rows[0];
 }
 
 // Buscar user por NOMBRE dentro de un proyecto. Útil para que Make pase
