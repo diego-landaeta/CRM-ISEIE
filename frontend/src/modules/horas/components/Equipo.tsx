@@ -8,9 +8,11 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Button } from '@/shared/components/ui/button';
 import usePermission from '@/shared/hooks/usePermission';
-import { horasApi, type PersonaEquipo } from '../api/horas.api';
+import { toast } from '@/shared/hooks/useToast';
+import { horasApi, errorDe, type PersonaEquipo } from '../api/horas.api';
 import { useCarga } from '../hooks/useCarga';
 import { CAMPO, duracion } from '../formato';
+import Ahora from './Ahora';
 import Capturas from './Capturas';
 
 /** Las horas por persona y tarea en un periodo y, con permiso, sus capturas. */
@@ -23,13 +25,32 @@ export default function Equipo() {
   );
   const [abierta, setAbierta] = useState<number | null>(null);
   const [capturas, setCapturas] = useState<{ persona: PersonaEquipo; dia: string } | null>(null);
+  const [bajando, setBajando] = useState(false);
+
+  async function bajarExcel() {
+    setBajando(true);
+    try {
+      const url = URL.createObjectURL(await horasApi.equipoExcel(rango.from, rango.to));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `horas_${rango.from}_${rango.to}.xlsx`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (e) {
+      toast({ title: 'No se pudo descargar el Excel', description: errorDe(e), variant: 'destructive' });
+    } finally {
+      setBajando(false);
+    }
+  }
   const total = (datos || []).reduce((s, p) => s + p.segundos, 0);
 
   return (
     <>
+      <Ahora />
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 text-sm lg:px-6">
         <SelectorPeriodo id="horas" valor={rango} alElegir={(r) => { setRango(r); setCapturas(null); }} obligatorio />
         {datos && <span className="ml-auto text-muted-foreground">Total: {duracion(total)}</span>}
+        {!!datos?.length && <Button type="button" size="sm" variant="outline" disabled={bajando} onClick={bajarExcel}>{bajando ? 'Preparando…' : 'Descargar Excel'}</Button>}
       </div>
       {error && <NoSeHaPodidoLeer que="las horas del equipo (como mucho, 93 días de una vez)" onReintentar={recargar} />}
       {!error && !datos && <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando las horas del equipo…</p>}

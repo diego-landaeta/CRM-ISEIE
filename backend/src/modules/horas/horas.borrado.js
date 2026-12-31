@@ -15,7 +15,8 @@ import { borradoActivo } from './interruptor.js';
  *     ha dicho que no le factura, y al menos una está pagada;
  *   - han pasado `dias_tras_pago` desde el último de esos pagos.
  * Sin ficha de colaborador, sin factura, con el pago deshecho o con la factura
- * anulada sin otra pagada en su lugar, las capturas se quedan.
+ * anulada sin otra pagada en su lugar, las capturas se quedan. También mientras
+ * un administrador lo tenga parado para esa persona (`conservar`).
  */
 export const LOTE = 100;
 const MAX_LOTES = 50;
@@ -48,6 +49,7 @@ const ELEGIBLES = `
   ), pagados AS (
     SELECT s.user_id, s.periodo
       FROM situacion s
+     WHERE NOT EXISTS (SELECT 1 FROM horas_ajustes a WHERE a.user_id = s.user_id AND a.conservar)
      GROUP BY s.user_id, s.periodo
     HAVING BOOL_AND(s.pagada IS NOT NULL OR s.sin_factura)
        AND (s.periodo + INTERVAL '1 month')::date <= $1::date

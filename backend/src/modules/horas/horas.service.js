@@ -10,6 +10,7 @@ import * as model from './horas.model.js';
 import { ensayo } from './horas.borrado.js';
 import { borradoActivo } from './interruptor.js';
 import { repartirPorDias, segundosDelDia } from './horas.reparto.js';
+import { excelDelEquipo } from './horas.excel.js';
 
 export const VERSION_AVISO = 1;
 export const PREFIJO_CLAVE = 'hor_';
@@ -18,6 +19,7 @@ const DIAS_DE_CLAVE = 180;
 const MARGEN_RELOJ_MS = 2 * 60 * 1000;
 const MAX_ATRASO_MS = 14 * 86400 * 1000; // lo guardado sin conexión
 const MAX_TRAMO_MS = 24 * 3600 * 1000;
+const SIN_SENAL_MS = 5 * 60 * 1000; // el contador avisa cada minuto
 const DE_SERIE = { capturas: 'completas', cada_min: 1, pausa_min: 5, guardar_dias: 90, dias_tras_pago: 10 };
 
 export const huella = (clave) => crypto.createHash('sha256').update(clave).digest('hex');
@@ -257,25 +259,39 @@ const intervalo = (desde, hasta) => [
 ];
 const partesDelPeriodo = (t, desde, hasta) => repartirPorDias(t.inicio, t.fin).filter((p) => p.dia >= desde && p.dia <= hasta);
 
-/** Horas por persona y tarea en el periodo, solo de quien se puede ver. */
+/** Quién tiene el contador en marcha. Sin señal reciente (apagado de golpe, sin red) no cuenta. */
+export async function verAhora(user, ahora = new Date()) {
+  return soloDelAmbito(user, await model.tramosAbiertosHasta(new Date(ahora.getTime() - SIN_SENAL_MS)));
+}
+
+/** Horas por persona, tarea y día en el periodo, solo de quien se puede ver. */
 export async function verEquipo(user, { desde, hasta }) {
   const personas = new Map();
   for (const t of await model.tramosDeTodos(...intervalo(desde, hasta))) {
-    const segundos = partesDelPeriodo(t, desde, hasta).reduce((s, p) => s + p.segundos, 0);
+    const partes = partesDelPeriodo(t, desde, hasta);
+    const segundos = partes.reduce((s, p) => s + p.segundos, 0);
     if (!segundos) continue;
-    const persona = personas.get(t.user_id) || { user_id: t.user_id, nombre: t.persona, segundos: 0, tareas: new Map() };
+    const persona = personas.get(t.user_id) || { user_id: t.user_id, nombre: t.persona, segundos: 0, tareas: new Map(), dias: new Map() };
     const clave = t.tarea_id ?? `sin:${t.proyecto ?? ''}`;
     const tarea = persona.tareas.get(clave) || { tarea_id: t.tarea_id ?? null, tarea: t.tarea ?? null, proyecto: t.proyecto ?? null, segundos: 0 };
     tarea.segundos += segundos;
     persona.segundos += segundos;
     persona.tareas.set(clave, tarea);
+    for (const p of partes) persona.dias.set(p.dia, (persona.dias.get(p.dia) || 0) + p.segundos);
     personas.set(t.user_id, persona);
   }
   const visibles = await soloDelAmbito(user, [...personas.values()]);
   return visibles
-    .map((p) => ({ ...p, tareas: [...p.tareas.values()].sort((a, b) => b.segundos - a.segundos) }))
+    .map((p) => ({
+      ...p,
+      tareas: [...p.tareas.values()].sort((a, b) => b.segundos - a.segundos),
+      dias: [...p.dias].sort().map(([dia, segundos]) => ({ dia, segundos })),
+    }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
+
+/** Lo mismo que «Equipo», en un libro de Excel. */
+export const excelEquipo = async (user, periodo) => excelDelEquipo(await verEquipo(user, periodo), periodo);
 
 export const misProyectos = async (quien) => model.proyectosDe(quien.userId, await sinRecorte(quien));
 

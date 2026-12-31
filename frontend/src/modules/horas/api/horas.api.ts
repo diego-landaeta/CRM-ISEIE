@@ -19,10 +19,12 @@ export interface PersonaEquipo {
   user_id: number; nombre: string; segundos: number;
   tareas: { tarea_id: number | null; tarea: string | null; proyecto: string | null; segundos: number }[];
 }
+export interface Trabajando { user_id: number; nombre: string; inicio: string; tarea: string | null; proyecto: string | null }
 export type ModoCapturas = 'completas' | 'borrosas' | 'sin';
 export interface AjustesContador { capturas: ModoCapturas | null; cada_min: number | null; pausa_min: number | null }
 export interface AjustesGenerales extends AjustesContador { guardar_dias: number | null; dias_tras_pago: number | null }
-export interface PersonaAjustes extends AjustesContador { user_id: number; nombre: string }
+export interface AjustesPersona extends AjustesContador { conservar: boolean }
+export interface PersonaAjustes extends AjustesPersona { user_id: number; nombre: string }
 
 export interface Ensayo {
   activo: boolean; capturas: number; meses: { user_id: number; persona: string; mes: string; capturas: number }[];
@@ -42,11 +44,15 @@ export const horasApi = {
   // Con sesión: se pide el archivo y se pinta desde memoria, nunca hay enlace público.
   imagen: (id: string) => client.get(`/horas/capturas/${id}/imagen`, { responseType: 'blob' }) as unknown as Promise<Blob>,
   equipo: (desde: string, hasta: string) => client.get(`/horas/equipo?${new URLSearchParams({ desde, hasta })}`) as R<PersonaEquipo[]>,
+  // Con sesión, como las capturas: se baja a memoria y se guarda desde ahí.
+  equipoExcel: (desde: string, hasta: string) =>
+    client.get(`/horas/equipo/excel?${new URLSearchParams({ desde, hasta })}`, { responseType: 'blob' }) as unknown as Promise<Blob>,
+  ahora: () => client.get('/horas/ahora') as R<Trabajando[]>,
   ajustes: () => client.get('/horas/ajustes') as R<{ general: AjustesGenerales | null; puede_generales: boolean }>,
   guardarAjustes: (body: Partial<AjustesGenerales>) => client.put('/horas/ajustes', body) as R<AjustesGenerales>,
   ensayoDeBorrado: () => client.get('/horas/borrado/ensayo') as R<Ensayo>,
   personas: () => client.get('/horas/ajustes/personas') as R<PersonaAjustes[]>,
-  guardarPersona: (userId: number, body: AjustesContador) => client.put(`/horas/ajustes/personas/${userId}`, body) as R<AjustesContador>,
+  guardarPersona: (userId: number, body: AjustesPersona) => client.put(`/horas/ajustes/personas/${userId}`, body) as R<AjustesPersona>,
 };
 
 export function errorDe(e: unknown): string {

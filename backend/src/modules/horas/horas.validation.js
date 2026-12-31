@@ -64,4 +64,4 @@ export const ajustesGeneralesSchema = z.object({
   guardar_dias: z.number().int().min(1).max(365).optional(),
   dias_tras_pago: z.number().int().min(0).max(90).optional(),
 });
-export const ajustesPersonaSchema = z.object(ajustes);
+export const ajustesPersonaSchema = z.object({ ...ajustes, conservar: z.boolean().optional() });
