@@ -1,3 +1,4 @@
+import { sinGestor } from '@/shared/lib/altaAutomatica';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -77,7 +78,7 @@ export default function FichaCabecera({
   // El campus y la web por la que entró, no el país: ese ya lo dice el teléfono (Diego, 15/12/2026, #1179).
   const campus = lead.proyecto_nombre || null;
   const entrada = hostDeEntrada(lead.landing_url, lead.utms?.landing_url);
-  const responsable = lead.responsable_nombre ? `Asignado a ${lead.responsable_nombre}` : 'Sin asignar';
+  const responsable = lead.responsable_nombre ? `Asignado a ${lead.responsable_nombre}` : sinGestor(lead);
   // En gris y con «Ya no trabaja aquí» si la gestora ya no está (CRM-ISEIE#1022).
   const verResponsable = lead.responsable_nombre
     ? <>Asignado a <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /></>

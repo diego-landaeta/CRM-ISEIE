@@ -13,6 +13,34 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "4.0.2",
+    "fecha": "2026-12-31",
+    "titulo": "Versión 4.0.2",
+    "intro": "Las compras de la web se reconocen a simple vista y cada campus dice si factura desde el CRM.",
+    "grupos": [
+      {
+        "titulo": "Ventas y facturas",
+        "items": [
+          {
+            "titulo": "Cliente automático por WordPress",
+            "texto": "Cuando alguien compra en la web con tarjeta y nadie ha registrado la venta, el CRM la crea con su curso. Sale como «Cliente automático por WordPress · Sin gestor» en Ingresos, en la venta, en Clientes y en su ficha.",
+            "roles": ["superadmin", "admin", "soporte"],
+            "ruta": "/accounting/income",
+            "boton": "Ir a Ingresos"
+          },
+          {
+            "titulo": "Campus que factura en otro programa",
+            "texto": "En la configuración de facturación, una casilla por campus: sus ventas y cobros se registran igual, pero aquí no se emite ninguna factura ni salen como pendientes.",
+            "roles": ["superadmin", "admin", "soporte"],
+            "ruta": "/accounting/facturas/configuracion",
+            "boton": "Ir a la configuración"
+          }
+        ]
+      }
+    ],
+    "arreglos": []
+  },
+  {
     "version": "4.0.1",
     "fecha": "2026-12-31",
     "titulo": "Versión 4.0.1",

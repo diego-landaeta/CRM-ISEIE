@@ -1,3 +1,4 @@
+import { esAltaAutomatica, sinGestor } from '@/shared/lib/altaAutomatica';
 import Persona from '@/shared/components/ui/Persona';
 import { useEffect, useState, lazy, Suspense, useRef } from 'react';
 import { rangoDe } from '@/shared/components/ui/RangoRapido';
@@ -298,6 +299,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
         clave: `${f.tipo}-${f.clave_id}`, tipo: f.tipo, fecha: f.fecha, fecha_de_la_venta: f.fecha_de_la_venta,
         lead_id: f.lead_id, venta_id: f.venta_id, cliente: f.cliente, producto: f.producto,
         total: f.total, pagado: f.pagado, factura: f.factura, factura_no_requerida: f.factura_no_requerida,
+        alta_automatica: f.alta_automatica,
         compartida: Boolean(f.compartida),
         estado: f.tipo === 'venta' ? estadoDe(f.total, f.pagado) : (Number(f.pagado) > 0 ? 'pagado' : 'pendiente'),
       }))
@@ -308,6 +310,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
         // Estaba a false a mano: sin fechas puestas, una venta repartida entre
         // dos gestoras salia como cualquier otra y parecia que el reparto no se
         // habia guardado. Con fechas si se veia, porque /filas si lo trae.
+        alta_automatica: r.alta_automatica,
         compartida: Boolean(r.compartida),
         estado: estadoDe(r.importe_total, r.importe_pagado),
       }));
@@ -716,6 +719,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                     <Td className="text-muted-foreground">{formatDate(r.fecha)}</Td>
                     <Td>
                       <Tipo tipo={r.tipo} compartida={r.compartida} />
+                      {esAltaAutomatica(r) && <div className="text-xs text-tenue">{sinGestor(r)}</div>}
                       {r.tipo !== 'venta' && r.fecha_de_la_venta && (
                         <div className="text-xs text-tenue whitespace-nowrap">Venta del {formatDate(r.fecha_de_la_venta)}</div>
                       )}
@@ -759,6 +763,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                     {formatDate(r.fecha)}{r.factura ? ` · ${r.factura}` : ''}
                     {/* Una venta es lo normal y no se dice; la cuota, la misma venta y la compartida, sí. */}
                     {(r.tipo !== 'venta' || r.compartida) && <Tipo tipo={r.tipo} compartida={r.compartida} />}
+                    {esAltaAutomatica(r) && <span>{sinGestor(r)}</span>}
                   </span>
               </button>
             ))}

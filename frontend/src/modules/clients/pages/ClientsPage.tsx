@@ -1,3 +1,4 @@
+import { sinGestor } from '@/shared/lib/altaAutomatica';
 import Persona from '@/shared/components/ui/Persona';
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -65,7 +66,7 @@ function exportCSV(clients: Client[], filename: string): void {
       item.nombre || '',
       item.email || '',
       item.telefono || '',
-      item.responsable_nombre || '',
+      item.responsable_nombre || sinGestor(item, ''),
       (item.programas || []).join(' · '),
       Number(item.total_cuotas) || 0,
       Number(item.cuotas_pagadas) || 0,
@@ -510,7 +511,7 @@ export default function ClientsPage() {
                         {item.suspendido_moodle && <div className="pl-[42px]"><SuspendidoEnMoodle /></div>}
                       </Td>
                       <Td><ProgramsCell programs={item.programas} /></Td>
-                      <Td className="text-muted-foreground">{item.responsable_nombre || 'Sin gestora'}</Td>
+                      <Td className="text-muted-foreground">{item.responsable_nombre || sinGestor(item, 'Sin gestora')}</Td>
                       <Td><InstallmentsCell client={item} /></Td>
                       <Td><ProximoVencimiento fecha={item.proximo_vencimiento} /></Td>
                       <Td className="min-w-32 pr-6 text-right">
@@ -545,7 +546,7 @@ export default function ClientsPage() {
                     {item.proximo_vencimiento && <ProximoVencimiento fecha={item.proximo_vencimiento} />}
                   </div>
                   <div className="flex items-center justify-between gap-3 text-xs text-tenue">
-                    <span className="truncate">{item.responsable_nombre || 'Sin gestora'}</span>
+                    <span className="truncate">{item.responsable_nombre || sinGestor(item, 'Sin gestora')}</span>
                     <span className="shrink-0">
                       {item.last_interaction_at ? `Contacto: ${formatDate(item.last_interaction_at)}` : 'Sin contacto'}
                     </span>

@@ -73,6 +73,8 @@ export interface ProjectInvoicingConfig {
   factura_pie_default: string | null;
   factura_serie_default: string;
   factura_metodo_default: string | null;
+  /** Factura en otro programa: aquí no se emite ninguna factura suya. */
+  factura_fuera_crm?: boolean;
   datos_fiscales?: Record<string, unknown>;
 }
 
@@ -425,7 +427,7 @@ export const invoicesApi = {
   updateTemplate: (id: number, body: Record<string, unknown>) => client.patch<InvoiceTemplate>(`/invoices/templates/${id}`, body),
   deleteTemplate: (id: number) => client.delete(`/invoices/templates/${id}`),
   getConfig: (projectId: number) => client.get<ProjectInvoicingConfig>(`/invoices/config?projectId=${projectId}`),
-  updateConfig: (body: { projectId: number; piePagoDefault?: string; serieDefault?: string; metodoDefault?: string }) => client.patch('/invoices/config', body),
+  updateConfig: (body: { projectId: number; piePagoDefault?: string; serieDefault?: string; metodoDefault?: string; facturaFueraCrm?: boolean }) => client.patch('/invoices/config', body),
   listSequences: (projectId: number) => client.get<InvoiceSequence[]>(`/invoices/sequences?projectId=${projectId}`),
   setSequence: (body: { projectId: number; ano: number; serie: string; ultimoNumero: number }) => client.post('/invoices/sequences', body),
 };

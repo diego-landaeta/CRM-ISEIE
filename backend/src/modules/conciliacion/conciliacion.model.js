@@ -1,4 +1,5 @@
 import { query } from '../../shared/config/db.js';
+import { FACTURA_FUERA } from '../../shared/utils/facturaFuera.js';
 import { NOMBRE_NORMALIZADO, NIF_NORMALIZADO } from '../invoices/posible-duplicada.js';
 import { VENTA_YA_FACTURADA_LO_CUBRE } from '../invoices/invoices.model.js';
 
@@ -121,6 +122,7 @@ export async function cobrosSinFactura({ campus, rango, limite = 500 }) {
        JOIN projects p ON p.id = c.project_id
        LEFT JOIN leads l ON l.id = c.lead_id
       WHERE ${COBRO_SIN_FACTURA}
+        AND NOT ${FACTURA_FUERA('c')}
         ${VENTA_YA_FACTURADA_LO_CUBRE}
         AND ($1::int[] IS NULL OR c.project_id = ANY($1::int[]))
         AND ($2::date IS NULL OR cp.fecha >= $2::date)

@@ -1,4 +1,5 @@
 import { query } from '../../shared/config/db.js';
+import { VENTA_SIN_FACTURA } from '../../shared/utils/facturaFuera.js';
 import { logger } from '../../shared/utils/logger.js';
 
 /*
@@ -26,8 +27,8 @@ import { logger } from '../../shared/utils/logger.js';
 export async function facturarCobroDeStripe(conversionId, paymentId) {
   if (!conversionId || !paymentId) return null;
   try {
-    const { rows: [v] } = await query('SELECT factura_no_requerida FROM conversions WHERE id = $1', [conversionId]);
-    if (!v || v.factura_no_requerida) return null;
+    const { rows: [v] } = await query(`SELECT ${VENTA_SIN_FACTURA('c')} AS sin_factura FROM conversions c WHERE c.id = $1`, [conversionId]);
+    if (!v || v.sin_factura) return null;
     // Con la facturación pausada (#765) espera en la cola de la pausa y sale,
     // con la fecha de su cobro, al reanudar.
     const auditoria = await import('../facturacion-auditoria/facturacion-auditoria.service.js');
