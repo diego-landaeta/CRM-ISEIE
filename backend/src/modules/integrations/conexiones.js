@@ -58,7 +58,7 @@ export async function conexionesDeGoogle(projectIds) {
          FROM api_credentials ac
         WHERE ac.project_id = ANY($1::int[]) AND ac.active = true
           AND ac.service::text IN ('google_analytics', 'gsc', 'google_ads')
-          AND COALESCE(ac.metadata->>'entorno', 'produccion') = 'produccion'
+         AND ac.entorno = 'produccion'
         ORDER BY ac.project_id, ac.service, ac.updated_at DESC NULLS LAST`,
       [projectIds],
     );

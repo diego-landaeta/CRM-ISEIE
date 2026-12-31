@@ -73,7 +73,7 @@ export async function credenciales(ids) {
        FROM api_credentials
       WHERE active AND service::text IN ('brevo', 'moodle')
         AND (project_id = ANY($1::int[]) OR (project_id IS NULL AND service::text = 'brevo'))
-        AND COALESCE(metadata->>'entorno', 'produccion') = 'produccion'`,
+        AND entorno = 'produccion'`,
     [ids]
   );
   return rows;

@@ -64,11 +64,12 @@ describe('la credencial moodle de un campus, en la base', () => {
     const otro = campus[1];
     const previa = await pool.query(`SELECT 1 FROM api_credentials WHERE service = 'moodle' AND project_id = $1`, [otro]);
     if (previa.rowCount) return;
-    // ISEIE no separa las claves por entorno (la #80 de MultiCRM): la de pruebas es la
-    // que lleva `entorno: 'pruebas'` en su metadata, que es lo que mira el MCP.
+    // CRM-ISEIE#894: ya existe la columna real `entorno` — la de pruebas se marca
+    // con el parámetro `entorno`, no con `metadata.entorno` (esa convención jsonb
+    // ya no la lee nadie, molinangel la quitó en la revisión del 30/12).
     const cred = await credenciales.upsert({
       project_id: otro, service: 'moodle', value: JSON.stringify({ url: 'https://pruebas.test', token: TOKEN }),
-      metadata: { entorno: 'pruebas' },
+      entorno: 'pruebas',
     }).catch((e) => e);
     if (cred instanceof Error) return; // sin la migracion de entornos en esta base: nada que probar
     creadas.push(cred.id);

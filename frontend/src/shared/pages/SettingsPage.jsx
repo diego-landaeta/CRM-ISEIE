@@ -1230,9 +1230,10 @@ export function IntegrationsSection() {
 
   async function borrar(c) {
     const nombre = INTEGRATIONS.find((i) => i.id === c.service)?.name || c.service;
+    const campus = c.project_nombre ? ` del campus ${c.project_nombre}` : '';
     if (!(await confirm({
       title: 'Eliminar credencial',
-      message: `Se va a borrar la clave de ${nombre} (${c.entorno}). Lo que la use dejará de funcionar en cuanto se despliegue.`,
+      message: `Se va a borrar la clave de ${nombre}${campus} (${c.entorno}). Lo que la use dejará de funcionar en cuanto se despliegue.`,
       tone: 'destructive',
       confirmLabel: 'Eliminar',
     }))) return;
@@ -1400,7 +1401,9 @@ export function IntegrationsSection() {
                         </div>
                         <div className="min-w-0">
                           <p className="font-semibold truncate">{integ?.name || c.service}</p>
-                          {integ?.desc && <p className="text-xs text-muted-foreground truncate">{integ.desc}</p>}
+                          {c.project_nombre
+                            ? <p className="text-xs text-muted-foreground truncate">{c.project_nombre}</p>
+                            : integ?.desc && <p className="text-xs text-muted-foreground truncate">{integ.desc}</p>}
                         </div>
                       </div>
                     </td>
@@ -1529,7 +1532,7 @@ function DialogoClaveGlobal({ cred, onCerrar, onGuardada }) {
     }
     setGuardando(true);
     try {
-      await client.post('/credentials', { service, entorno, value: valor.trim(), project_id: null });
+       await client.post('/credentials', { service, entorno, value: valor.trim(), project_id: cred?.project_id ?? null });
       toast({ title: cambio ? 'Clave cambiada' : 'Clave guardada', description: `${elegido?.name || service} (${entorno})` });
       onGuardada();
       onCerrar();
@@ -1543,7 +1546,12 @@ function DialogoClaveGlobal({ cred, onCerrar, onGuardada }) {
       <form onSubmit={guardar} onClick={(e) => e.stopPropagation()}
         className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
         <header className="flex items-center justify-between p-5 border-b border-border">
-          <h3 className="font-extrabold">{cambio ? 'Cambiar la clave' : 'Añadir una clave'}</h3>
+          <div>
+            <h3 className="font-extrabold">{cambio ? 'Cambiar la clave' : 'Añadir una clave'}</h3>
+            {cambio && cred?.project_nombre && (
+              <p className="text-xs text-muted-foreground mt-0.5">Del campus {cred.project_nombre}</p>
+            )}
+          </div>
           <button type="button" onClick={onCerrar} aria-label="Cerrar"
             className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
             <X size={16} weight="bold" />

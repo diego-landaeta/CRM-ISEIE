@@ -54,9 +54,10 @@ export async function list({ projectId, service, entorno }) {
  * cuando solo se mira si la hay (página de estado, «qué clave usa la IA»).
  *
  * `soloProduccion: true` se queda solo con la fila de 'produccion' (y no
- * encuentra nada si solo hay una de 'pruebas'). Sin ese flag, si hay las dos,
- * gana 'produccion'; si solo hay 'pruebas', esa (CRM-ISEIE#894: antes esto no
- * hacía nada, porque no existía la columna `entorno`).
+ * encuentra nada si solo hay una de 'pruebas'). Sin ese flag (fuera de
+ * producción), si hay las dos, gana 'pruebas'; si solo hay 'produccion', esa
+ * (molinangel, revisión del 30/12: antes 'produccion' ganaba siempre que
+ * existiera, aunque no se exigiera — la clave de pruebas nunca se usaba).
  */
 export async function getDecryptedValue(service, projectId = null, { marcar = false, soloProduccion = false } = {}) {
   // Diego, revisión del 16/12: en producción (NODE_ENV=production) nunca se cae a
@@ -68,7 +69,7 @@ export async function getDecryptedValue(service, projectId = null, { marcar = fa
      WHERE service = $1 AND (project_id = $2 OR ($2::int IS NULL AND project_id IS NULL))
        AND active = true
        AND ($3::boolean IS NOT TRUE OR entorno = 'produccion')
-     ORDER BY (entorno = 'produccion') DESC
+     ORDER BY (entorno = 'pruebas') DESC
      LIMIT 1`,
     [service, projectId, exigirProduccion]
   );
@@ -131,7 +132,7 @@ export async function upsert({ project_id, service, entorno = 'produccion', valu
   const { rows } = await query(
     `INSERT INTO api_credentials (project_id, service, entorno, encrypted_value, iv, auth_tag, metadata)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
-     ON CONFLICT (project_id, service, entorno) DO UPDATE
+     ON CONFLICT (COALESCE(project_id, -1), service, entorno) DO UPDATE
        SET encrypted_value = EXCLUDED.encrypted_value,
            iv = EXCLUDED.iv,
            auth_tag = EXCLUDED.auth_tag,

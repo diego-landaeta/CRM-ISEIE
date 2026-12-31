@@ -44,7 +44,7 @@ async function campusConectados() {
       `SELECT DISTINCT c.project_id AS id, p.nombre
          FROM api_credentials c JOIN projects p ON p.id = c.project_id
         WHERE c.service = 'moodle' AND c.active = true
-          AND COALESCE(c.metadata->>'entorno', 'produccion') = 'produccion'
+        AND c.entorno = 'produccion'
           AND p.active = true AND NOT COALESCE(p.es_prueba, false)
         ORDER BY p.nombre`
     );

@@ -94,25 +94,31 @@ describe('revelar: quién puede y qué queda anotado', () => {
 });
 
 describe('registro: recortado por campus, como la lista', () => {
-  it('un admin de un campus no ve los apuntes de otro campus, ni los generales', async () => {
+  // molinangel, revisión del 30/12: el recorte por campus se movió dentro de
+  // `historial()` (SQL, antes del LIMIT) — antes se post-filtraba aquí, en JS,
+  // después de que la base ya hubiera aplicado el LIMIT, y eso podía dejar el
+  // registro vacío aunque hubiera apuntes reales más allá del recorte. Ahora
+  // el controller no filtra nada: solo le pasa a `historial()` los campus
+  // correctos y confía en que la consulta ya viene recortada.
+  it('un admin de un campus solo pide sus propios campus a `historial`', async () => {
     ambito.veTodoElCrm.mockReturnValueOnce(false);
     ambito.campusDeLaPersona.mockResolvedValueOnce([1]);
     registroMod.historial.mockResolvedValueOnce([
       { id: 1, action: 'credencial.ver', usuario: 'Ana', created_at: new Date(), details: { servicio: 'brevo', project_id: 1 } },
-      { id: 2, action: 'credencial.ver', usuario: 'Ana', created_at: new Date(), details: { servicio: 'stripe', project_id: 2 } },
-      { id: 3, action: 'credencial.ver', usuario: 'Ana', created_at: new Date(), details: { servicio: 'claude', project_id: null } },
     ]);
     const resultado = await llamar(ctrl.registro, { query: {}, user: { userId: 1 } });
+    expect(registroMod.historial).toHaveBeenCalledWith(expect.objectContaining({ soloProyectos: [1] }));
     expect(resultado.data.map((f) => f.id)).toEqual([1]);
     expect(resultado.data[0]).not.toHaveProperty('project_id');
   });
 
-  it('quien ve todo el CRM ve también los generales, sin recortar nada', async () => {
+  it('quien ve todo el CRM pide sin restricción (soloProyectos: null)', async () => {
     registroMod.historial.mockResolvedValueOnce([
       { id: 1, action: 'credencial.ver', usuario: 'Ana', created_at: new Date(), details: { servicio: 'brevo', project_id: 1 } },
       { id: 3, action: 'credencial.ver', usuario: 'Ana', created_at: new Date(), details: { servicio: 'claude', project_id: null } },
     ]);
     const resultado = await llamar(ctrl.registro, { query: {}, user: { userId: 1 } });
+    expect(registroMod.historial).toHaveBeenCalledWith(expect.objectContaining({ soloProyectos: null }));
     expect(resultado.data.map((f) => f.id)).toEqual([1, 3]);
   });
 });

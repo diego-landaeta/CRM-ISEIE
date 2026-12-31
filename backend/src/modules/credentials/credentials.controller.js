@@ -79,21 +79,22 @@ export async function paridad(req, res, next) {
 // CRM-ISEIE#894: quién ha tocado qué credencial, para la pantalla de Registro.
 // Diego, revisión del 16/12: igual que `list`, recortado por campus — un admin
 // de un campus no tiene por qué ver quién tocó la clave de otro.
+// molinangel, revisión del 30/12: el recorte ahora entra en la propia consulta
+// de `historial`, antes del LIMIT (ver credentials.registro.js) — ya no se
+// post-filtra aquí, porque eso podía dejar el registro vacío sin estarlo.
 export async function registro(req, res, next) {
   try {
     const { servicio, userId, limite } = req.query;
+    const soloProyectos = veTodoElCrm(req.user) ? null : await campusDeLaPersona(req.user?.userId);
     const filas = await historial({
       servicio: servicio || null,
       userId: userId ? Number(userId) : null,
       limite: limite ? Number(limite) : undefined,
+      soloProyectos,
     });
-    // Cada apunte lleva el campus en `details.project_id` (lo pone `anotar`).
-    const conCampus = filas.map((f) => ({ ...f, project_id: f.details?.project_id ?? null }));
-    const quedan = await recortar(req, conCampus, { generales: false });
-    res.json({ success: true, data: quedan.map(({ project_id: _p, ...f }) => f) });
+    res.json({ success: true, data: filas });
   } catch (err) { next(err); }
 }
-
 export async function upsert(req, res, next) {
   try {
     const parsed = upsertCredentialSchema.safeParse(req.body);

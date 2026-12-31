@@ -224,7 +224,7 @@ export async function conectar(req, res, next) {
 
     const previas = await credenciales.list({ projectId: id, service: 'moodle' });
     const cred = await credenciales.upsert({
-      project_id: id, service: 'moodle', entorno: 'produccion', userId: req.user.userId,
+      project_id: id, service: 'moodle', entorno: 'produccion', updatedBy: req.user.userId,
       value: JSON.stringify({ url, token: b.token }),
     });
     await anotar(req, previas.length ? ACCIONES.CAMBIAR : ACCIONES.CREAR, { id: cred.id, servicio: 'moodle', projectId: id, entorno: 'produccion' });

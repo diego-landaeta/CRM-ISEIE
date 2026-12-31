@@ -25,7 +25,7 @@ describe('el modelo: entorno, paridad y revelar', () => {
     db.query.mockResolvedValueOnce({ rows: [{ id: 9, project_id: null, service: 'brevo', entorno: 'produccion', metadata: null, active: true, created_at: new Date(), updated_at: new Date(), creado: true }] });
     const r = await model.upsert({ project_id: null, service: 'brevo', value: 'xkey-abc123' });
     const [sql, params] = db.query.mock.calls[0];
-    expect(sql).toMatch(/ON CONFLICT \(project_id, service, entorno\)/);
+    expect(sql).toMatch(/ON CONFLICT \(COALESCE\(project_id, -1\), service, entorno\)/);
     expect(sql).toMatch(/\(xmax = 0\) AS creado/);
     expect(params[0]).toBeNull();
     expect(params[1]).toBe('brevo');
