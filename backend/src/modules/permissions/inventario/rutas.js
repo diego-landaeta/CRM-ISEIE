@@ -24,6 +24,8 @@ export const TECNICOS = new Set([
   // La clave de la app de escritorio de WhatsApp (CRM#1572), como la del MCP: la ruta queda
   // «sin sesión» y su permiso lo dice PUBLICAS_CON_CLAVE (whatsapp.usar, mirado dentro).
   'conClaveDeApp',
+  // Y la del contador de horas (#1329): su permiso, en PUBLICAS_CON_CLAVE.
+  'conClaveDeHoras',
   // El interruptor de un módulo (soloConModulo, CRM#1276): apagado, 404 para todos; no decide quién entra.
   'comprobarModulo',
   'recibirArchivoSubido', 'guardarCuerpoCrudo',
