@@ -39,7 +39,7 @@ export const RECORRIDOS_NOVEDADES_3137: Record<IdRecorridoNovedades3137, Recorri
     pasos: [
       { titulo: 'Un Claude por empresa', texto: 'Lo conecta una sola persona por empresa y se hace una vez. Son {pasos} pasos. Los del 2 al 5 de la pantalla salen al elegir la empresa.' },
       { donde: anclaje('lectura-paso-1'), titulo: 'Elige la empresa', texto: 'Una sola. Ese Claude no podrá leer los chats de ninguna otra.' },
-      { donde: anclaje('lectura-paso-2'), titulo: 'Conecta Claude', texto: 'Pulsa «Crear la URL» y cópiala: solo se ve una vez y no se comparte. Pégala en Claude › Ajustes › Conectores y vuelve para autorizarla en Conexión › MCP.' },
+      { donde: anclaje('lectura-paso-2'), titulo: 'Conecta Claude', texto: 'Pulsa «Crear la URL» y cópiala: solo se ve una vez y no se comparte. Pégala en Claude › Ajustes › Conectores y vuelve para autorizarla en Ajustes › Conexiones › MCP.' },
       { donde: anclaje('lectura-paso-3'), titulo: 'Descarga las instrucciones', texto: 'Le dicen a Claude qué leer, qué guardar y qué no puede hacer. Ahí están los criterios de prioridad, y puedes cambiarlos.' },
       { donde: anclaje('lectura-paso-4'), titulo: 'Programa la tarea', texto: 'En Claude Code › Tareas programadas, crea una, pega las instrucciones y copia el horario de aquí. Funciona con el ordenador apagado.' },
       { donde: anclaje('lectura-paso-5'), titulo: 'Comprueba que funciona', texto: 'Al día siguiente, aquí sale cuántos chats ha leído. Los pendientes y las prioridades están en la Cola del día.' },
