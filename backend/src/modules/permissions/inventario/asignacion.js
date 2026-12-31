@@ -62,6 +62,8 @@ export const PUBLICAS_CON_CLAVE = {
     'POST /contador/tramo': 'horas.fichar', 'PUT /contador/captura/:id': 'horas.fichar',
     'GET /contador/tareas': 'horas.fichar', 'POST /contador/tareas': 'horas.fichar',
     'PATCH /contador/tareas/:id': 'horas.fichar', 'DELETE /contador/tareas/:id': 'horas.fichar',
+    // El programa: con la firma de 15 minutos que da «instaladores» (horas.fichar).
+    'GET /instalador/:sistema': 'horas.fichar',
   },
   mcp: { 'POST /': 'mcp.usar', 'POST /u/:secreto': 'mcp.usar' },
   // La app de escritorio de WhatsApp (CRM#1572): entra con la clave de la persona y,

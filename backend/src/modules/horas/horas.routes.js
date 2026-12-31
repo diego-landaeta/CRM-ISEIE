@@ -7,6 +7,7 @@ import { horasActivas } from './interruptor.js';
 import { conClaveDeHoras } from './horas.auth.js';
 import { MAX_IMAGEN } from './horas.service.js';
 import * as ctrl from './horas.controller.js';
+import { bajarInstalador } from './horas.instalador.js';
 
 /**
  * Control de horas propio (#1329). Todo detrás de HORAS_ACTIVO: apagado, 404.
@@ -54,8 +55,12 @@ router.post('/contador/tareas', ...contador, ctrl.crearTarea);
 router.patch('/contador/tareas/:id', ...contador, ctrl.cambiarTarea);
 router.delete('/contador/tareas/:id', ...contador, ctrl.quitarTarea);
 
+// El programa lo baja el navegador: sin sesión, con la firma que da /instaladores.
+router.get('/instalador/:sistema', comprobarInterruptor, bajarInstalador);
+
 // ── Con sesión del CRM ─────────────────────────────────────────────────────
 router.get('/tramos', verifyToken, puede('horas.view', 'horas.fichar'), comprobarInterruptor, ctrl.tramos);
+router.get('/instaladores', verifyToken, puede('horas.fichar'), comprobarInterruptor, ctrl.instaladores);
 router.get('/tareas', verifyToken, puede('horas.view', 'horas.fichar'), comprobarInterruptor, ctrl.tareas);
 router.get('/tareas/proyectos', verifyToken, puede('horas.fichar'), comprobarInterruptor, ctrl.proyectos);
 router.post('/tareas', verifyToken, puede('horas.fichar'), comprobarInterruptor, ctrl.crearTarea);
