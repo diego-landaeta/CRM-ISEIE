@@ -1,4 +1,5 @@
 import { AppError } from '../../shared/utils/AppError.js';
+import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import * as model from './mcp.model.js';
 import {
@@ -7,7 +8,8 @@ import {
 } from './mcp.acceso.js';
 import { HERRAMIENTAS, GRUPO_DE_CONSULTA } from './mcp.tools.js';
 import * as desbloqueo from './mcp.desbloqueo.js';
-import { accesoSchema, actividadSchema, crearTokenSchema, decisionSchema, idSchema, interruptorSchema } from './mcp.validation.js';
+import { accesoSchema, actividadSchema, crearTokenSchema, decisionSchema, idSchema, interruptorSchema, seguridadSchema } from './mcp.validation.js';
+import * as ajustes from './mcp.ajustes.js';
 import * as conexiones from './mcp.conexiones.js';
 import * as interruptorModel from './mcp.interruptor.js';
 import * as actividadModel from './mcp.actividad.js';
@@ -59,6 +61,8 @@ export async function estado(req, res, next) {
         // Interruptor de emergencia (#196): si el MCP está apagado y por qué.
         interruptor: await interruptorModel.estado(),
         puedeApagar: await tienePermiso(req, 'mcp.supervisar'),
+        // Conexión → MCP → Seguridad (#891): de serie, solo super admin.
+        puedeSeguridad: await tienePermiso(req, 'mcp.seguridad'),
         // Código de desbloqueo (#192): si hace falta y cuánto dura. Sin horas
         // desde la #326: el desbloqueo ya no caduca.
         // `urls` (#260): TODAS sus URLs vivas, estén en el ámbito que se mira o
@@ -277,3 +281,45 @@ export async function interruptor(req, res, next) {
     res.json({ success: true, data: estado });
   } catch (err) { next(err); }
 }
+
+/**
+ * GET /api/mcp/panel/seguridad — la seguridad del MCP, cada ajuste con su
+ * valor y de dónde sale: la pantalla, el servidor (.env) o el de siempre
+ * (#891, gemela de CRM#1277). Solo con `mcp.seguridad` (de serie, el super admin).
+ */
+export async function verSeguridad(req, res, next) {
+  try {
+    res.json({ success: true, data: await ajustes.leer() });
+  } catch (err) { next(err); }
+}
+
+/**
+ * PUT /api/mcp/panel/seguridad — guarda los cambios ({ cambios: { CLAVE: valor | null } });
+ * null quita el de la pantalla y vuelve a mandar el servidor. Queda en el
+ * Registro qué ajustes se tocaron y quién, sin los valores.
+ */
+export async function guardarSeguridad(req, res, next) {
+  try {
+    const { cambios } = validar(seguridadSchema, req.body);
+    const cambiadas = await ajustes.guardar(cambios, req.user.userId);
+    if (cambiadas.length) {
+      await anotarSeguridad(req, cambiadas);
+      logger.info({ userId: req.user.userId, claves: cambiadas }, 'MCP: seguridad cambiada desde la pantalla');
+    }
+    res.json({ success: true, data: { ...(await ajustes.leer()), cambiadas } });
+  } catch (err) { next(err); }
+}
+
+/** El Registro (user_activity_log): qué ajustes y quién. Nunca lanza. */
+async function anotarSeguridad(req, claves) {
+  try {
+    await query(
+      `INSERT INTO user_activity_log (user_id, action, details, ip_address) VALUES ($1, 'mcp.seguridad', $2, $3)`,
+      [req.user?.userId || null, JSON.stringify({ claves }), req.ip || req.headers['x-forwarded-for'] || null]
+    );
+  } catch (err) {
+    logger.error({ err: err.message, claves }, 'MCP: no se pudo anotar el cambio de seguridad en el Registro');
+  }
+}
+
+

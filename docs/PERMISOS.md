@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1148 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
+1150 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -855,6 +855,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | cambiarAcceso | `PATCH /api/mcp/panel/personas/:id` | sesión · soloRoles(superadmin, admin) | superadmin, admin | `mcp.administrar` |
 | actividad | `GET /api/mcp/panel/actividad` | sesión · soloRoles(superadmin, admin) | superadmin, admin | `mcp.administrar` |
 | interruptor | `POST /api/mcp/panel/interruptor` | sesión · soloRoles(superadmin) | superadmin | `mcp.supervisar` |
+| verSeguridad | `GET /api/mcp/panel/seguridad` | (no existía) | (ruta nueva) | `mcp.seguridad` |
+| guardarSeguridad | `PUT /api/mcp/panel/seguridad` | (no existía) | (ruta nueva) | `mcp.seguridad` |
 | (anónima) | `GET /api/mcp/oauth/recurso/mcp/u/:secreto` | nada (pública) | cualquiera, sin sesión | — |
 | (anónima) | `GET /api/mcp/oauth/metadatos` | nada (pública) | cualquiera, sin sesión | — |
 | (anónima) | `GET /api/mcp/oauth/.well-known/oauth-authorization-server` | nada (pública) | cualquiera, sin sesión | — |
@@ -2064,6 +2066,7 @@ lo que pide para tener sentido (editar pide ver).
 | Usar el MCP | `mcp.usar` | Conectar su Claude al CRM con su URL personal. · nunca: Tutor, Tutor redactor, Colaborador · nunca si su rol principal es: Tutor, Tutor redactor, Colaborador | Admin |  |
 | Administrar el MCP | `mcp.administrar` | Dar o quitar el MCP a personas de sus campus y ver qué se ha consultado. | Admin |  |
 | Apagar el MCP | `mcp.supervisar` | El interruptor de emergencia y rechazar conexiones ajenas. | solo superadmin |  |
+| Ajustar la seguridad del MCP | `mcp.seguridad` | El código al conectar, la caducidad de las URLs, las alertas y a quién llegan, el máximo de filas y los límites de Moodle, para todo el CRM. | solo superadmin |  |
 | Cambiar prospectos desde Claude | `mcp.escribir_prospectos` | Desde Claude conectado por MCP: poner la formación de interés, mover el paso o el próximo contacto, reasignar y unir duplicados de los prospectos de sus campus, con nota en la ficha. No crea ni borra prospectos. · nunca: Tutor, Colaborador, Tutor redactor | solo superadmin | `mcp.usar`, `leads.edit` |
 | Asociar cobros desde Claude | `mcp.asociar_cobros` | Desde Claude conectado por MCP: asociar un cobro de Stripe a su alumno y marcar la cuota como pagada, y deshacerlo. No emite facturas, no reembolsa y no crea ventas. · nunca: Tutor, Colaborador, Tutor redactor | solo superadmin | `mcp.usar`, `stripe.edit` |
 

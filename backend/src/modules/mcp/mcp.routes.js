@@ -32,6 +32,9 @@ panel.patch('/personas/:id', puede('mcp.administrar'), ctrl.cambiarAcceso);
 panel.get('/actividad', puede('mcp.administrar'), ctrl.actividad);
 // Interruptor de emergencia (#196): solo super admin.
 panel.post('/interruptor', puede('mcp.supervisar'), ctrl.interruptor);
+// La seguridad del MCP desde la pantalla (#891, gemela de CRM#1277): de serie, solo super admin.
+panel.get('/seguridad', puede('mcp.seguridad'), ctrl.verSeguridad);
+panel.put('/seguridad', puede('mcp.seguridad'), ctrl.guardarSeguridad);
 router.use('/panel', panel);
 
 // ─── Interruptor de emergencia (#196) ─────────────────────────────────────

@@ -85,6 +85,8 @@ export interface McpEstado {
   /** Interruptor de emergencia (#196). */
   interruptor?: McpInterruptor;
   puedeApagar?: boolean;
+  /** Conexión → MCP → Seguridad (#891, gemela de CRM#1277): de serie, solo super admin. */
+  puedeSeguridad?: boolean;
   /** Código de desbloqueo (#192): si hace falta y cuánto dura cada cosa. */
   codigo?: {
     obligatorio: boolean; minutosCodigo: number;
@@ -167,6 +169,26 @@ export interface McpFiltrosActividad {
   herramienta?: string; resultado?: string; pagina?: number;
 }
 
+/** Un ajuste de seguridad del MCP (#891, gemela de CRM#1277) y de dónde sale. */
+export interface McpAjuste {
+  clave: string;
+  tipo: 'entero' | 'siNo' | 'franja' | 'correos';
+  etiqueta: string;
+  valor: number | boolean | string;
+  defecto: number | boolean | string;
+  /** 'pantalla' = puesto aquí; 'servidor' = del .env; 'defecto' = el de siempre. */
+  origen: 'pantalla' | 'servidor' | 'defecto';
+  /** Lo que hay en el .env, para saber a qué se vuelve al quitarlo de aquí. */
+  servidor: number | boolean | string | null;
+  min: number | null;
+  max: number | null;
+  cero: boolean;
+  cambiadoPor?: string | null;
+  cambiadoAt?: string | null;
+}
+export interface McpGrupoAjustes { clave: string; titulo: string; ayuda: string; ajustes: McpAjuste[] }
+export interface McpSeguridad { grupos: McpGrupoAjustes[]; cambiadas?: string[] }
+
 export const urlDelMcp = () => apiPublicUrl('/mcp');
 
 export const mcpApi = {
@@ -189,4 +211,10 @@ export const mcpApi = {
     return client.get(`/mcp/panel/actividad?${q.toString()}`);
   },
   cambiarAcceso: (id: number, usa_mcp: boolean) => client.patch(`/mcp/panel/personas/${id}`, { usa_mcp }),
+  /** La seguridad del MCP (#891, gemela de CRM#1277): solo con `mcp.seguridad`. */
+  seguridad: () => client.get('/mcp/panel/seguridad'),
+  /** { CLAVE: valor | null }; null = quitarlo de aquí y que mande el servidor. */
+  guardarSeguridad: (cambios: Record<string, number | boolean | string | null>) => client.put('/mcp/panel/seguridad', { cambios }),
 };
+
+

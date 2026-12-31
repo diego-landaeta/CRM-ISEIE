@@ -2,6 +2,7 @@ import { query, getClient } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { ponerAjustesDePantalla, enLaPantalla } from './avisos.config.js';
+import { enLaPantalla as mcpEnLaPantalla } from '../mcp/mcp.config.js';
 
 /**
  * A QUIÉN LLEGAN LOS AVISOS DEL SISTEMA, DESDE LA PANTALLA (gemela de CRM#1275).
@@ -30,7 +31,6 @@ export const GRUPOS = [
     ajustes: [
       { clave: 'SOPORTE_EMAIL', tipo: 'correos', defecto: '', etiqueta: 'Soporte', descripcion: 'Cada ticket nuevo de Soporte, además del aviso en la campana. Vacío: no sale ningún correo de soporte.' },
       { clave: 'SUSCRIPCION_AVISO_PARA', tipo: 'correos', defecto: '', etiqueta: 'Suscripciones', descripcion: 'El aviso de admisión del campus cuando el webhook de Stripe no trae a quién avisar. Vacío: no sale ningún correo de suscripciones.' },
-      { clave: 'MCP_AVISO_EMAIL', tipo: 'correos', defecto: '', etiqueta: 'Alertas del MCP', descripcion: 'A quién avisar de lo raro en el MCP de Claude (ráfagas, orígenes nuevos, fallos de desbloqueo). Vacío: avisa a los super admin activos.' },
     ],
   },
   {
@@ -123,6 +123,16 @@ export async function iniciarAjustes({ cadaMs = 60_000 } = {}) {
   return refrescar();
 }
 
+/** MCP_AVISO_EMAIL, SOLO para enseñarlo: de dónde sale, sin tocar su tabla. */
+function mcpAvisoSoloLectura(env) {
+  const base = { clave: 'MCP_AVISO_EMAIL', etiqueta: 'MCP (alertas de Claude)', tipo: 'correos', soloLectura: true, enlace: '/conexion/mcp' };
+  const enPantalla = mcpEnLaPantalla('MCP_AVISO_EMAIL');
+  if (enPantalla !== undefined && enPantalla !== '') return { ...base, valor: enPantalla, origen: 'pantalla' };
+  const enServidor = env.MCP_AVISO_EMAIL;
+  if (enServidor) return { ...base, valor: enServidor, origen: 'servidor' };
+  return { ...base, valor: '', origen: 'defecto', nota: 'Sin configurar: avisa a los super admin.' };
+}
+
 /**
  * Cada aviso con su valor y de dónde sale: 'pantalla' | 'servidor' | 'defecto'.
  * `env` solo lo cambian las pruebas.
@@ -149,7 +159,7 @@ export async function leer({ env = process.env } = {}) {
       return { ...base, valor: a.defecto, origen: 'defecto', servidor: null };
     }),
   }));
-  return { grupos };
+  return { grupos, mcpAvisoEmail: mcpAvisoSoloLectura(env) };
 }
 
 /**

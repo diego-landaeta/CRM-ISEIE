@@ -13,6 +13,7 @@ import EstadoCodigoUrl, { FilaConexion } from '../components/EstadoCodigoUrl';
 import ActividadMcp from '../components/ActividadMcp';
 import InterruptorMcp from '../components/InterruptorMcp';
 import ConsultasDisponibles from '../components/ConsultasDisponibles';
+import SeguridadMcp from '../components/SeguridadMcp';
 import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 import { Button } from '@/shared/components/ui/button';
 import { inputClass } from '@/shared/lib/ui';
@@ -193,6 +194,9 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
       {estado?.interruptor && (
         <InterruptorMcp estado={estado.interruptor} puedeApagar={!!estado.puedeApagar} onCambio={cargar} />
       )}
+
+      {/* La seguridad del MCP, lo que antes solo se ponía en el .env (#891): super admin. */}
+      {estado?.puedeSeguridad && <SeguridadMcp onCambio={cargar} />}
 
       {/* Las conexiones por campus, empresa o todo el sistema: quien administra. */}
       {estado?.tieneAcceso && estado.puedeAdministrar && (
