@@ -1222,7 +1222,7 @@ export async function findAll({ projectId, projectIds, status, pasoProceso, resp
   const { rows } = await query(
     `SELECT l.id, l.nombre, l.email, l.telefono, l.whatsapp_usuario, l.status, l.fecha_solicitud, l.dossier_enviado, l.lead_duplicado_de,
             l.reincidente, l.es_propuesto, l.propuesto_de, l.updated_at, l.created_at,
-            l.landing_url,
+            l.landing_url, l.alta_automatica,
             l.pais_origen,
             l.project_id,
             l.responsable_id,

@@ -71,6 +71,8 @@ export interface User {
 
 export interface Lead {
   id: number;
+  /** 'wordpress' si la ficha nació con una compra de la web, sin gestor. */
+  alta_automatica?: string | null;
   /** CRM#1220: si quien pide la lista puede eliminarlo. CRM#1341: y si no, por qué. */
   puede_eliminar?: boolean;
   motivo_no_eliminar?: string;

@@ -144,6 +144,8 @@ export const updateConfigSchema = z.object({
   projectId: z.number().int().positive(),
   piePagoDefault: z.string().optional(),
   serieDefault: z.string().max(10).optional(),
+  // Sus facturas se hacen en otro programa: aquí no se emite ninguna.
+  facturaFueraCrm: z.boolean().optional(),
   metodoDefault: z.enum(['transferencia', 'deposito', 'tarjeta', 'tarjeta_stripe', 'efectivo', 'bizum', 'paypal', 'fraccionado', 'otro']).optional(),
 });
 
