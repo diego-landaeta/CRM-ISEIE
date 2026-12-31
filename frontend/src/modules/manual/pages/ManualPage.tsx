@@ -2,6 +2,8 @@ import * as React from 'react';
 import { useState, useEffect, useRef } from 'react';
 import { Warning, CheckCircle, Info } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda M).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -73,9 +75,9 @@ function FeatureCard({ title, children }: {
   );
 }
 
-/** Filas «esto → esto otro»: en el móvil, una debajo de otra. */
-function Filas({ children }: { children: React.ReactNode }) {
-  return <dl className="my-3 divide-y divide-border border-y border-border">{children}</dl>;
+/** Filas «esto → esto otro»: en el móvil, una debajo de otra. `recorrido`: el ancla del recorrido guiado. */
+function Filas({ children, recorrido }: { children: React.ReactNode; recorrido?: string }) {
+  return <dl data-recorrido={recorrido} className="my-3 divide-y divide-border border-y border-border">{children}</dl>;
 }
 function FilaTexto({ titulo, children }: { titulo: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -191,16 +193,17 @@ export default function ManualPage() {
   }, []);
 
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Manual del CRM"
         subtitle={`Guía completa de ${MARCA}: módulos, flujos y atajos`}
         detalle={ETIQUETA_VERSION || null}
+        actions={<VerRecorrido id="manual" />}
       />
 
       <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
         {/* ── Índice: columna en el PC, desplegable en el móvil ── */}
-        <div className="sticky top-14 z-10 border-b border-border bg-background px-4 py-2 lg:hidden">
+        <div className="sticky top-14 z-10 border-b border-border bg-background px-4 py-2 lg:hidden" data-recorrido="manual-indice">
           <label htmlFor="manual-indice" className="sr-only">Ir a un apartado del manual</label>
           <select
             id="manual-indice"
@@ -215,7 +218,7 @@ export default function ManualPage() {
             ))}
           </select>
         </div>
-        <aside className="hidden border-r border-border lg:block">
+        <aside className="hidden border-r border-border lg:block" data-recorrido="manual-indice">
           <nav aria-label="Índice del manual" className="sticky top-14 max-h-[calc(100vh-3.5rem)] space-y-4 overflow-y-auto px-3 py-4">
             {NAV_GROUPS.map((group) => (
               <div key={group.label}>
@@ -245,7 +248,7 @@ export default function ManualPage() {
 
         {/* ── Lectura ── */}
         <div ref={contentRef} className="min-w-0 max-w-[760px] px-4 py-6 lg:px-10">
-          <div className="mb-8">
+          <div className="mb-8" data-recorrido="manual-accesos">
             <p className="text-sm text-muted-foreground">Lo que más se busca</p>
             <div className="mt-1 flex flex-wrap gap-x-5 text-sm">
               {[
@@ -277,7 +280,7 @@ export default function ManualPage() {
         </P>
 
         <SubHeader id="roles">Roles de acceso</SubHeader>
-        <Filas>
+        <Filas recorrido="manual-roles">
           {[
             { role: 'Superadmin', desc: 'Acceso total al sistema. Crea y desactiva usuarios, ve todos los proyectos y toda la configuración.' },
             { role: 'Admin', desc: 'Acceso operativo completo dentro de sus proyectos. Puede crear usuarios pero no gestionarlos globalmente.' },
@@ -959,7 +962,7 @@ export default function ManualPage() {
         <SectionHeader id="atajos" label="Atajos de teclado"
           description="Navega el CRM sin levantar las manos del teclado" />
         <SubHeader>Generales</SubHeader>
-        <Filas>
+        <Filas recorrido="manual-atajos">
           {[
             { keys: ['Ctrl', 'K'], desc: 'Abre la paleta de búsqueda rápida — navega a cualquier sección o busca un prospecto, cliente o producto' },
             { keys: ['Ctrl', 'B'], desc: 'Contrae o expande la barra lateral — modo compacto solo iconos vs. modo expandido' },
@@ -998,7 +1001,7 @@ export default function ManualPage() {
 
           </div>
 
-          <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+          <footer data-recorrido="manual-fin" className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
             <div className="min-w-0">
               <p className="text-sm font-medium">¿Falta algo o detectaste un error?</p>
               <p className="mt-0.5 text-sm text-muted-foreground">Comunícalo al equipo de desarrollo.</p>

@@ -6,6 +6,8 @@ import {
   CheckCircle, Clock, Users, PhoneX, PhoneCall, BellRinging,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de esta guía (#619, tanda M); el del chat sigue siendo el de su botón.
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Button } from '@/shared/components/ui/button';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 
@@ -80,9 +82,13 @@ function CaminoEnElMovil() {
 
 // Rediseño CRM#1441: cada bloque es una sección de borde a borde; el texto, a lo
 // ancho que se lee bien.
-function Bloque({ icono, titulo, children, className }: { icono: React.ReactNode; titulo: string; children: React.ReactNode; className?: string }) {
+function Bloque({ icono, titulo, children, className, ...resto }: {
+  icono: React.ReactNode; titulo: string; children: React.ReactNode; className?: string;
+  /** Lo que señala el recorrido de la guía (#619, tanda M). */
+  'data-recorrido'?: string;
+}) {
   return (
-    <Seccion className={className} titulo={(
+    <Seccion className={className} {...resto} titulo={(
       <span className="flex items-center gap-2">
         <span className="text-tenue" aria-hidden="true">{icono}</span> {titulo}
       </span>
@@ -95,7 +101,7 @@ function Bloque({ icono, titulo, children, className }: { icono: React.ReactNode
 export default function AyudaPage() {
   const navigate = useNavigate();
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Cómo se usa el WhatsApp del CRM"
         subtitle="Enlazar tu número, escribir a un prospecto, y que no te bloqueen la línea. Se lee en cinco minutos."
@@ -105,14 +111,18 @@ export default function AyudaPage() {
              navigate() y no window.location: lo segundo recarga la aplicacion
              entera y ademas depende de la ruta relativa, asi que se rompe segun
              de donde cuelgue el CRM (/crm, /testeo). */
-          <Button onClick={() => { reiniciarTour(); navigate('/whatsapp/chat', { state: { abrirTour: true } }); }}>
-            Ver el recorrido por el chat
-          </Button>
+          <>
+            {/* El de esta guía, bloque a bloque. */}
+            <VerRecorrido id="whatsapp-ayuda" />
+            <Button onClick={() => { reiniciarTour(); navigate('/whatsapp/chat', { state: { abrirTour: true } }); }}>
+              Ver el recorrido por el chat
+            </Button>
+          </>
         )}
       />
 
       {/* ── Enlazar ─────────────────────────────────────────────────────── */}
-      <Bloque icono={<QrCode size={20} weight="duotone" />} titulo="1 · Enlazar tu número">
+      <Bloque icono={<QrCode size={20} weight="duotone" />} titulo="1 · Enlazar tu número" data-recorrido="whatsapp-ayuda-enlazar">
         <p className="text-sm text-muted-foreground mb-3">
           Se hace <strong className="text-foreground">una vez</strong>. Necesitas el móvil de ese
           número en la mano.
@@ -155,7 +165,7 @@ export default function AyudaPage() {
       </Bloque>
 
       {/* ── Se desconecto ───────────────────────────────────────────────── */}
-      <Bloque icono={<PlugsConnected size={20} weight="duotone" />} titulo="2 · Si se desconecta">
+      <Bloque icono={<PlugsConnected size={20} weight="duotone" />} titulo="2 · Si se desconecta" data-recorrido="whatsapp-ayuda-desconecta">
         <p className="text-sm text-muted-foreground mb-3">
           Pasa, sobre todo si el móvil se queda sin internet o sin batería mucho rato. No es que
           se haya roto nada.
@@ -190,7 +200,7 @@ export default function AyudaPage() {
       </Bloque>
 
       {/* ── El dia a dia ────────────────────────────────────────────────── */}
-      <Bloque icono={<ChatText size={20} weight="duotone" />} titulo="3 · El día a día">
+      <Bloque icono={<ChatText size={20} weight="duotone" />} titulo="3 · El día a día" data-recorrido="whatsapp-ayuda-dia">
         <ul className="text-sm text-muted-foreground space-y-2.5 leading-relaxed">
           <li className="flex gap-2">
             <PaperPlaneTilt size={16} className="shrink-0 mt-0.5" />
@@ -282,7 +292,7 @@ export default function AyudaPage() {
       </Bloque>
 
       {/* ── Llamadas ────────────────────────────────────────────────────── */}
-      <Bloque icono={<PhoneCall size={20} weight="duotone" />} titulo="5 · Llamadas">
+      <Bloque icono={<PhoneCall size={20} weight="duotone" />} titulo="5 · Llamadas" data-recorrido="whatsapp-ayuda-llamadas">
         {/* Lo primero y bien claro: lo que NO se puede. Si alguien busca el
             boton de descolgar durante diez minutos, el manual ha fallado. */}
         <p className="text-sm text-muted-foreground mb-3">
@@ -342,6 +352,7 @@ export default function AyudaPage() {
 
       {/* ── Lo que no hay que hacer ─────────────────────────────────────── */}
       <Seccion
+        data-recorrido="whatsapp-ayuda-bloqueo"
         className="bg-warning-soft text-warning-soft-foreground"
         titulo={(
           <span className="flex items-center gap-2">
@@ -375,7 +386,7 @@ export default function AyudaPage() {
       </Seccion>
 
       {/* ── Privacidad ──────────────────────────────────────────────────── */}
-      <Bloque icono={<WarningCircle size={20} weight="duotone" />} titulo="7 · Quien ve tus conversaciones">
+      <Bloque icono={<WarningCircle size={20} weight="duotone" />} titulo="7 · Quien ve tus conversaciones" data-recorrido="whatsapp-ayuda-privacidad">
         <ul className="text-sm text-muted-foreground space-y-2 leading-relaxed">
           <li>· <strong className="text-foreground">Tus compañeros, no.</strong> Cada persona ve solo su
             propio WhatsApp.</li>

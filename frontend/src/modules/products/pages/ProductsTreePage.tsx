@@ -1,4 +1,6 @@
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda M).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { useEffect, useState, useMemo } from 'react';
 import { useProjectContext as useProject } from '@/contexts/ProjectContext';
@@ -19,11 +21,11 @@ const lineaDe = (elegida: boolean) => `${LINEA} ${elegida ? 'bg-muted font-mediu
 const BOTON_LINEA = 'min-w-0 flex-1 truncate rounded-md py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** El buscador de una columna, igual en el árbol y en la lista. */
-function Buscador({ valor, onCambiar, texto, className = '' }: {
-  valor: string; onCambiar: (v: string) => void; texto: string; className?: string;
+function Buscador({ valor, onCambiar, texto, recorrido, className = '' }: {
+  valor: string; onCambiar: (v: string) => void; texto: string; recorrido?: string; className?: string;
 }) {
   return (
-    <label className={`flex h-9 items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40 lg:h-8 ${className}`}>
+    <label data-recorrido={recorrido} className={`flex h-9 items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40 lg:h-8 ${className}`}>
       <MagnifyingGlass size={16} aria-hidden="true" className="shrink-0 text-tenue" />
       <input
         type="text"
@@ -168,12 +170,12 @@ export default function ProductsTreePage() {
   const elegido = selected ? selected.nombre : 'Todos los productos';
 
   return (
-    <Pantalla>
-      <PageHeader title="Productos por categoría" />
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      <PageHeader title="Productos por categoría" actions={<VerRecorrido id="productos-arbol" />} />
 
       <div className="grid grid-cols-1 border-b border-border bg-card lg:grid-cols-[272px_minmax(0,1fr)]">
         {/* El árbol: columna en el PC, plegado en el móvil. */}
-        <aside aria-label="Categorías" className="border-b border-border lg:sticky lg:top-14 lg:h-fit lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto lg:border-b-0">
+        <aside aria-label="Categorías" data-recorrido="productos-arbol-categorias" className="border-b border-border lg:sticky lg:top-14 lg:h-fit lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto lg:border-b-0">
           <div className="flex min-h-12 items-center gap-2 px-4 lg:min-h-11 lg:pl-6 lg:pr-4">
             <h2 className="text-sm font-semibold max-lg:hidden">Categorías</h2>
             <button
@@ -196,7 +198,7 @@ export default function ProductsTreePage() {
             )}
           </div>
           <div className={`px-3 pb-3 lg:pl-5 ${verArbol ? '' : 'max-lg:hidden'}`}>
-            <Buscador valor={search} onCambiar={setSearch} texto="Buscar categoría…" className="mb-1.5" />
+            <Buscador valor={search} onCambiar={setSearch} texto="Buscar categoría…" recorrido="productos-arbol-buscar-categoria" className="mb-1.5" />
             <div className="max-lg:max-h-[50vh] max-lg:overflow-y-auto">
             <div className={lineaDe(!hayFiltro)}>
               <button type="button" onClick={() => setSelected(null)} aria-pressed={!hayFiltro} className={`${BOTON_LINEA} pl-2.5`}>
@@ -230,7 +232,7 @@ export default function ProductsTreePage() {
                   ` · ${filteredProducts.length} coinciden con "${productSearch}"`}
               </p>
             </div>
-            <Buscador valor={productSearch} onCambiar={setProductSearch} texto="Buscar producto/SKU…" className="w-full sm:w-64" />
+            <Buscador valor={productSearch} onCambiar={setProductSearch} texto="Buscar producto/SKU…" recorrido="productos-arbol-buscar" className="w-full sm:w-64" />
           </div>
 
           {loadingProducts && (
@@ -243,7 +245,7 @@ export default function ProductsTreePage() {
           )}
 
           {!loadingProducts && filteredProducts.length > 0 && (
-            <Tabla className="[&_tr:last-child>td]:border-b-0">
+            <Tabla data-recorrido="productos-arbol-lista" className="[&_tr:last-child>td]:border-b-0">
               <thead>
                 <tr>
                   <Th className="max-lg:pl-4">Nombre</Th>

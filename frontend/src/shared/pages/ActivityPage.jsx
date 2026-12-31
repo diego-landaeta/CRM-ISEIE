@@ -5,6 +5,8 @@ import {
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda M).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import Chip from '@/shared/components/ui/Chip';
@@ -91,21 +93,24 @@ export default function ActivityPage() {
   );
 
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Actividad"
         subtitle="Quién hizo qué y cuándo"
         actions={(
-          <Button type="button" variant="outline" size="icon" onClick={() => setRefreshKey((k) => k + 1)} aria-label="Actualizar" title="Actualizar">
-            <ArrowsClockwise size={16} className={loading ? 'animate-spin' : ''} />
-          </Button>
+          <>
+            <VerRecorrido id="actividad" />
+            <Button type="button" variant="outline" size="icon" data-recorrido="actividad-actualizar" onClick={() => setRefreshKey((k) => k + 1)} aria-label="Actualizar" title="Actualizar">
+              <ArrowsClockwise size={16} className={loading ? 'animate-spin' : ''} />
+            </Button>
+          </>
         )}
       />
 
       <FilaFiltros
         etiqueta="Filtros de la actividad"
         buscador={(
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full sm:w-72" data-recorrido="actividad-buscar">
             <MagnifyingGlass size={16} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
@@ -118,8 +123,8 @@ export default function ActivityPage() {
           </div>
         )}
       >
-        {ACTION_TYPES.map((t) => (
-          <Chip key={t.id} activo={filter === t.id} aria-pressed={filter === t.id} onClick={() => setFilter(t.id)}>{t.label}</Chip>
+        {ACTION_TYPES.map((t, i) => (
+          <Chip key={t.id} data-recorrido={i === 0 ? 'actividad-tipos' : undefined} activo={filter === t.id} aria-pressed={filter === t.id} onClick={() => setFilter(t.id)}>{t.label}</Chip>
         ))}
       </FilaFiltros>
 
@@ -134,7 +139,7 @@ export default function ActivityPage() {
             : 'Cambia el filtro o la búsqueda para ver el resto.'}
         />
       ) : (
-        <Tabla className="max-md:table-fixed">
+        <Tabla data-recorrido="actividad-lista" className="max-md:table-fixed">
           <thead>
             <tr>
               <Th className="max-sm:first:pl-4">Usuario</Th>

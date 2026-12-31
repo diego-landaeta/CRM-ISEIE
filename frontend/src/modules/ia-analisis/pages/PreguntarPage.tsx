@@ -1,6 +1,8 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { CircleNotch, PaperPlaneRight, CheckCircle, WarningCircle, Info, CaretDown } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda M).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { Button } from '@/shared/components/ui/button';
 import Chip from '@/shared/components/ui/Chip';
@@ -128,7 +130,7 @@ function Respuesta({ r }: { r: RespuestaIA }) {
       )}
 
       {r.desglose.length > 0 && (
-        <div className="border-t border-border">
+        <div className="border-t border-border" data-recorrido="preguntar-desglose">
           <h3 className="px-4 pb-1.5 pt-4 text-sm font-semibold lg:px-6">De dónde sale</h3>
           {r.desglose.map((d, i) => <BloqueDelDesglose key={`${d.consulta}-${i}`} d={d} />)}
         </div>
@@ -173,16 +175,18 @@ export default function PreguntarPage() {
   // Rediseño #1441: de borde a borde, sin tarjetas. La pregunta en su franja, los
   // ejemplos con Chip y la respuesta como sección con su desglose en filas.
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Pregunta a tus datos"
         subtitle={`Se contesta con los datos de ${ambito}. Cada respuesta enseña de dónde sale.`}
+        actions={<VerRecorrido id="preguntar" />}
       />
 
       <form onSubmit={enviar} className="space-y-2 border-b border-border bg-card px-4 py-3 lg:px-6">
         <label htmlFor="pregunta-ia" className="sr-only">Tu pregunta</label>
         <textarea
           id="pregunta-ia"
+          data-recorrido="preguntar-caja"
           value={pregunta}
           onChange={(e) => setPregunta(e.target.value)}
           onKeyDown={alTeclear}
@@ -192,7 +196,7 @@ export default function PreguntarPage() {
           className={cn(inputClass, 'h-auto py-2 placeholder:text-tenue')}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5" data-recorrido="preguntar-ejemplos">
             {EJEMPLOS.map((ej) => (
               <Chip key={ej} onClick={() => setPregunta(ej)}>
                 {ej}
@@ -218,7 +222,7 @@ export default function PreguntarPage() {
       )}
 
       {estado.tipo === 'listo' && (
-        <Seccion titulo={<span className="text-muted-foreground">«{estado.pregunta}»</span>} sinRelleno>
+        <Seccion titulo={<span className="text-muted-foreground">«{estado.pregunta}»</span>} sinRelleno data-recorrido="preguntar-respuesta">
           <Respuesta r={estado.r} />
         </Seccion>
       )}
