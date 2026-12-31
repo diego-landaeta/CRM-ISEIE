@@ -105,7 +105,8 @@ export const REUBICACIONES = [
   // Estaba dos veces (Principal y Finanzas): una sola pestaña.
   ['Principal › Ventas', 'Comercial › Ventas › Ventas'],
   ['Finanzas › Ventas', 'Comercial › Ventas › Ventas'],
-  ['Principal › Links de pago', 'Comercial › Ventas › Links de pago'],
+  // A la vista en el menú, no como pestaña de Ventas (Diego, 30/12: «links de pago… que esté a la vista»).
+  ['Principal › Links de pago', 'Comercial › Links de pago'],
   ['Finanzas › Conversiones', 'Comercial › Ventas › Conversiones'],
   ['Clientes › Diplomas', 'Alumnos y campus › Diplomas'],
   ['Clientes', 'Comercial › Clientes'],
@@ -169,7 +170,6 @@ export const REUBICACIONES = [
  * por perfil a su sitio.
  */
 export const NOMBRES_DE_REPARTOS_ANTERIORES = [
-  ['Comercial › Links de pago', 'Comercial › Ventas › Links de pago'],
   ['Comercial › Ventas', 'Comercial › Ventas › Ventas'],
   ['Comercial › Revisión duplicados', 'Comercial › Clientes › Revisión duplicados'],
   ['Comercial › Buscar duplicados', 'Comercial › Clientes › Buscar duplicados'],
@@ -211,7 +211,7 @@ export const ORDEN_DE_LOS_BLOQUES = [
  */
 export const ORDEN_DENTRO_DEL_BLOQUE = {
   Hoy: ['Hoy', 'WhatsApp', 'Tareas'],
-  Comercial: ['Prospectos', 'Ventas', 'Clientes'],
+  Comercial: ['Prospectos', 'Ventas', 'Links de pago', 'Clientes'],
   Captación: ['Campañas', 'Formularios y web', 'Anuncios'],
   'Alumnos y campus': ['Tutores', 'Mi campus', 'Cursos de Moodle', 'Diplomas'],
   Dinero: ['Resumen', 'Cobros', 'Facturación', 'Pagos y equipo'],

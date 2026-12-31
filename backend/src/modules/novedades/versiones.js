@@ -13,17 +13,17 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
-    "version": "4.0.0",
-    "fecha": "2026-12-30",
-    "titulo": "Versión 4.0.0",
-    "intro": "El diseño nuevo, completo también en modo claro, y varios arreglos en sesión, facturas y cobros.",
+    "version": "4.0.1",
+    "fecha": "2026-12-31",
+    "titulo": "Versión 4.0.1",
+    "intro": "El menú enseña todos tus apartados y te deja poner arriba los que más usas.",
     "grupos": [
       {
-        "titulo": "Diseño",
+        "titulo": "El menú",
         "items": [
           {
-            "titulo": "El modo claro se lee bien en todas las pantallas",
-            "texto": "Las gráficas siguen el modo que eliges en el CRM, no el del ordenador, y sus ejes y leyendas se leen en claro y en oscuro. Se cambia desde el menú de tu nombre.",
+            "titulo": "Todos tus apartados, a la vista",
+            "texto": "La flecha de cada entrada del menú enseña las pantallas que guarda, sin tener que entrar. Links de pago vuelve a estar en Comercial.",
             "roles": [
               "superadmin",
               "admin",
@@ -31,82 +31,46 @@ const LISTA = [
               "soporte"
             ],
             "ruta": "/dashboard",
-            "boton": "Ir a Hoy"
+            "boton": "Ver el menú"
           },
           {
-            "titulo": "El embudo enseña mejor sus cifras",
-            "texto": "El número de prospectos de cada etapa sale al lado de la barra, no encima del color.",
-            "roles": [
-              "superadmin",
-              "admin",
-              "gestor"
-            ],
-            "ruta": null
-          }
-        ]
-      },
-      {
-        "titulo": "Arreglos",
-        "items": [
-          {
-            "titulo": "La sesión ya no se cierra sola",
-            "texto": "Con dos pestañas abiertas, el CRM podía pedirte entrar otra vez. Ya no.",
+            "titulo": "Lo que más usas, arriba del todo",
+            "texto": "Pasa por encima de cualquier pantalla del menú y pulsa la chincheta. Sale la primera, en todos tus ordenadores y en el móvil. No se quita de su sitio.",
             "roles": [
               "superadmin",
               "admin",
               "gestor",
               "soporte"
             ],
-            "ruta": null
-          },
+            "ruta": "/dashboard",
+            "boton": "Ver el menú"
+          }
+        ]
+      },
+      {
+        "titulo": "Tutores redactores",
+        "items": [
           {
-            "titulo": "Las facturas de las cuotas salen con todos los datos",
-            "texto": "Si a la ficha le falta el NIF o la dirección, la factura de una cuota usa los de la factura anterior de esa misma venta.",
+            "titulo": "Todo tu menú, abierto",
+            "texto": "Tareas, Mi campus, Consultas, Subir al campus y Mi factura salen a la vista desde que entras, y Formaciones si la tienes. Con la chincheta pones arriba lo que más usas.",
             "roles": [
               "superadmin",
-              "admin"
+              "tutor_redactor"
             ],
-            "ruta": "/finanzas/facturas",
-            "boton": "Ir a Facturas"
-          },
-          {
-            "titulo": "Un cobro apuntado a mano no se repite",
-            "texto": "Antes de asociar solo un cobro de Stripe, el CRM mira si ya lo apuntó alguien días antes o después. Si lo parece, lo deja para que lo revise una persona.",
-            "roles": [
-              "superadmin",
-              "admin",
-              "gestor"
-            ],
-            "ruta": null
-          },
-          {
-            "titulo": "Tus prospectos te llegan aunque cambies de correo",
-            "texto": "Si un formulario todavía manda tu correo anterior, el CRM te reconoce y te lo asigna.",
-            "roles": [
-              "superadmin",
-              "admin",
-              "gestor"
-            ],
-            "ruta": null
-          },
-          {
-            "titulo": "Los prospectos de Meta conservan su anuncio",
-            "texto": "La campaña, el conjunto y el anuncio se completan cuando faltan, sin cambiar lo que ya estaba.",
-            "roles": [
-              "superadmin",
-              "admin"
-            ],
-            "ruta": null
+            "ruta": "/mis-cursos/campus",
+            "boton": "Ir a Mi campus"
           }
         ]
       }
-    ]
+    ],
+    "arreglos": []
   },
   {
-    "version": "3.9.0",
+    "version": "4.0.0",
     "fecha": "2026-12-30",
-    "titulo": "Versión 3.9.0",
-    "intro": "El CRM estrena diseño: menú más corto, «Hoy» con lo que te toca y pantallas que se leen mejor también en el móvil.",
+    "titulo": "Versión 4.0.0",
+    "lema": "la del rediseño",
+    "intro": "El CRM estrena diseño, en claro y en oscuro: menú más corto, «Hoy» con lo que te toca y pantallas que se leen mejor también en el móvil.",
     "grupos": [
       {
         "titulo": "Diseño nuevo",
@@ -123,6 +87,18 @@ const LISTA = [
             "ruta": "/dashboard",
             "boton": "Ir a Hoy",
             "recorrido": "hoy-dashboard"
+          },
+          {
+            "titulo": "Modo claro y modo oscuro",
+            "texto": "Elige el que prefieras en el menú de tu nombre. Las gráficas cambian con él y se leen bien en los dos.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ir a Hoy"
           },
           {
             "titulo": "El menú, más corto",
@@ -143,6 +119,30 @@ const LISTA = [
               "Avisos y ayuda: Notificaciones, Mensajes, Novedades, Manual y Soporte."
             ],
             "recorrido": "menu-bloques"
+          },
+          {
+            "titulo": "Todos tus apartados, a la vista",
+            "texto": "La flecha de cada entrada del menú enseña las pantallas que guarda, sin tener que entrar. Links de pago vuelve a estar en Comercial.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ver el menú"
+          },
+          {
+            "titulo": "Lo que más usas, arriba del todo",
+            "texto": "Pasa por encima de cualquier pantalla del menú y pulsa la chincheta. Sale la primera, en todos tus ordenadores y en el móvil. No se quita de su sitio.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor",
+              "soporte"
+            ],
+            "ruta": "/dashboard",
+            "boton": "Ver el menú"
           },
           {
             "titulo": "Más cómodo en el móvil",
@@ -330,9 +330,82 @@ const LISTA = [
             "boton": "Ir a Ajustes"
           }
         ]
+      },
+      {
+        "titulo": "Tutores redactores",
+        "items": [
+          {
+            "titulo": "Tu CRM estrena diseño",
+            "texto": "Pantallas más limpias, en claro y en oscuro, y más cómodas en el móvil. Tus tareas, tus cursos y tus alumnos son los mismos.",
+            "roles": [
+              "superadmin",
+              "tutor_redactor"
+            ],
+            "ruta": "/tareas",
+            "boton": "Ir a Tareas"
+          },
+          {
+            "titulo": "Todo tu menú, abierto",
+            "texto": "Tareas, Mi campus, Consultas, Subir al campus y Mi factura salen a la vista desde que entras, y Formaciones si la tienes. Con la chincheta pones arriba lo que más usas.",
+            "roles": [
+              "superadmin",
+              "tutor_redactor"
+            ],
+            "ruta": "/mis-cursos/campus",
+            "boton": "Ir a Mi campus"
+          }
+        ]
+      },
+      {
+        "titulo": "Próximamente",
+        "items": [
+          {
+            "titulo": "WhatsApp compartido, dentro del CRM",
+            "texto": "Una misma bandeja para todas las gestoras, con cada chat asignado a quien lleva a esa persona.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Respuestas automáticas propias",
+            "texto": "Contestar solo a quien pide información, con reglas que se crean y se prueban en el CRM.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Control de horas propio",
+            "texto": "Empezar y parar el tiempo de trabajo desde el CRM, para Windows y Linux.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Meta, más conectado",
+            "texto": "Enviar a Meta las compras cobradas y pausar o activar campañas desde el CRM.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": null
+          }
+        ]
       }
     ],
-    "arreglos": []
+    "arreglos": [
+      "La sesión ya no se cierra sola con dos pestañas abiertas.",
+      "La factura de una cuota toma el NIF y la dirección de la factura anterior de esa venta cuando faltan en la ficha.",
+      "Un cobro de Stripe que ya estaba apuntado a mano no se apunta otra vez.",
+      "Los prospectos llegan a su gestora aunque un formulario mande su correo anterior.",
+      "«Guardar cuotas» funciona nada más abrir la ventana."
+    ]
   },
   {
     "version": "3.1.38",
