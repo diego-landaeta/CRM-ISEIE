@@ -197,7 +197,7 @@ export const RECORRIDOS_GESTORA_K: Record<IdRecorridoGestoraK, RecorridoGestoraK
     pasos: [
       {
         titulo: 'El catálogo por categorías',
-        texto: 'Los productos del campus elegido arriba, ordenados por sus categorías. Aquí solo se miran: se cambian en Catálogo, y las categorías, en Categorías. Son {pasos} pasos.',
+        texto: 'Los productos del campus elegido arriba, ordenados por sus categorías. Aquí solo se miran: se cambian en Más › Productos, y las categorías, en su pestaña «Árbol de categorías». Son {pasos} pasos.',
       },
       {
         donde: anclaje('productos-arbol-categorias'),
