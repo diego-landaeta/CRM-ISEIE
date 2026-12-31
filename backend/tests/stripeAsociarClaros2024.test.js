@@ -85,6 +85,23 @@ describe('asociar solos los cobros claros', () => {
     await cargo(100, { email: ana.email });
     expect(await pasada()).toEqual([]);
   });
+  it('apuntado a mano días después también cuenta; a más de 20 días o con su propio cargo, no estorba', async () => {
+    const pago = (v, dias) => uno(`INSERT INTO conversion_payments (conversion_id, importe, fecha, metodo) VALUES ($1, 100, CURRENT_DATE + $2::int, 'tarjeta_stripe') RETURNING id`, [v, dias]);
+    const ana = await persona('ana'); const va = await venta(ana, 300, [100, 100, 100]);
+    await pago(va, 5);
+    const dudoso = await cargo(100, { email: ana.email });
+    const eva = await persona('eva'); const ve = await venta(eva, 300, [100, 100, 100]);
+    await pago(ve, -30);
+    const claro = await cargo(100, { email: eva.email });
+    const luz = await persona('luz'); const vl = await venta(luz, 300, [100, 100, 100]);
+    const { id: suyo } = await pago(vl, -10);
+    const anterior = await cargo(100, { email: luz.email });
+    await query('UPDATE stripe_payments SET lead_id = $2, conversion_id = $3, conversion_payment_id = $4 WHERE id = $1', [anterior, luz.id, vl, suyo]);
+    const siguiente = await cargo(100, { email: luz.email });
+
+    expect((await pasada()).map((r) => r.cargo_id).sort((x, y) => x - y)).toEqual([claro, siguiente]);
+    expect(await ver(dudoso)).toMatchObject({ conversion_id: null, conversion_payment_id: null });
+  });
   it('se deshace: el pago sale de la venta y la cuota vuelve a pendiente', async () => {
     const ana = await persona('ana'); const v = await venta(ana, 100, [100]);
     const id = await cargo(100, { email: ana.email });
