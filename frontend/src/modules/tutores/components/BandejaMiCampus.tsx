@@ -66,7 +66,7 @@ export function SelectorCampus({ todos, elegidos, cambiar, cargando }: {
     : 'border-border bg-card text-muted-foreground hover:text-foreground');
   return (
     <div role="group" aria-label="Campus que ves" data-recorrido="mi-campus-selector" aria-busy={cargando || undefined}
-      className="flex flex-wrap items-center gap-1.5">
+      className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5 lg:px-6">
       <span className="mr-1 text-xs text-tenue">Campus:</span>
       <button type="button" aria-pressed={todosActivos} onClick={() => cambiar([])} className={estilo(todosActivos)}>
         Todos <span className="ml-1 tabular-nums opacity-70">{todos.length}</span>
