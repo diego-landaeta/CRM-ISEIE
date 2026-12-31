@@ -21,6 +21,11 @@
  *      de la alumna, por la misma regla que el aviso de admisión (#714): los
  *      buzones compartidos no llevan datos personales; el botón abre su ficha.
  *
+ *   4. Las SOBRANTES (#1015): la venta apunta una sola suscripción, la primera. Si
+ *      otra ha cobrado también en esa venta (otra tarjeta, un alta repetida), se
+ *      avisa al verla y se cierra con la venta: si no, seguiría cobrando sola.
+ *      La que también cobra en otra venta no se cancela: se avisa.
+ *
  * Cautelas, porque aquí se deja de cobrar a alguien:
  *   · Si quedan cuotas PREVISTAS sin cobrar en la venta, no se cancela aunque lo
  *     cobrado llegue al total: el total puede estar mal puesto. Se marca
@@ -134,7 +139,9 @@ export async function suscripcionDelCargo(apiKey, chargeId, { llamar = stripe } 
  * suscripción, la deja en el cargo y en la venta (la primera que se vea: una
  * venta es una suscripción).
  */
-export async function apuntarSuscripcion(stripePaymentId, { clave = claveDeStripe, delCargo = suscripcionDelCargo } = {}) {
+export async function apuntarSuscripcion(stripePaymentId, {
+  clave = claveDeStripe, delCargo = suscripcionDelCargo, activo = cierreActivo, avisar = avisarCierre,
+} = {}) {
   const { rows: [sp] } = await query(
     `SELECT id, project_id, stripe_id, conversion_id, status, suscripcion_buscada, stripe_subscription_id
        FROM stripe_payments WHERE id = $1`, [stripePaymentId]);
@@ -165,6 +172,14 @@ export async function apuntarSuscripcion(stripePaymentId, { clave = claveDeStrip
   if (v && v.stripe_subscription_id !== sub) {
     logger.warn({ conversionId: sp.conversion_id, tiene: v.stripe_subscription_id, cargo: sub },
       'suscripción: la venta ya tenía otra suscripción; se deja la primera');
+    const { rows: [nueva] } = await query(
+      `INSERT INTO suscripciones_sobrantes (conversion_id, stripe_subscription_id) VALUES ($1, $2)
+       ON CONFLICT DO NOTHING RETURNING conversion_id`, [sp.conversion_id, sub]);
+    // Una vez. Si la primera ya está cerrada, la segunda la sustituye: no hay nada que avisar.
+    if (nueva) {
+      const venta = await datosDeLaVenta(sp.conversion_id);
+      if (venta && !venta.suscripcion_cerrada_at && activo()) await avisar({ ...venta, otra: sub }, 'segunda');
+    }
   }
   return sub;
 }
@@ -197,14 +212,90 @@ export function decidir(v) {
   return 'cerrar';
 }
 
+const CERRADAS_EN_STRIPE = ['canceled', 'incomplete_expired'];
+
+/** Cancela una suscripción si sigue viva. true: la ha cancelado ahora. */
+async function cancelarEnStripe(projectId, sub, { clave, llamar }) {
+  const apiKey = await clave(projectId, { escritura: true });
+  if (!apiKey) throw new Error('el campus no tiene clave de Stripe');
+  const actual = await llamar(apiKey, 'GET', `/v1/subscriptions/${sub}`);
+  if (CERRADAS_EN_STRIPE.includes(actual?.status)) return false;
+  await llamar(apiKey, 'DELETE', `/v1/subscriptions/${sub}`);
+  return true;
+}
+
+/** Pagada entera y sin cuotas previstas: ya no tiene que cobrar nadie más. */
+const pagadaEntera = (v) => decidir({ ...v, suscripcion_cerrada_at: null }) === 'cerrar';
+
 /**
- * Revisa una venta y, si ya está pagada entera, cancela su suscripción. No lanza:
- * devuelve lo que pasó.
+ * Cierra las demás suscripciones que han cobrado en esta venta. No lanza: devuelve
+ * [{ sub, resultado }], con cancelada, ya_cerrada, compartida o error.
  */
-export async function revisarVenta(conversionId, {
-  activo = cierreActivo, clave = claveDeStripe, llamar = stripe, avisar = avisarCierre,
-} = {}) {
+async function cerrarSobrantes(v, { clave, llamar, avisar }) {
+  const { rows } = await query(
+    `SELECT s.sub, s.project_id,
+            (EXISTS (SELECT 1 FROM stripe_payments o WHERE o.stripe_subscription_id = s.sub AND o.conversion_id <> $1)
+             OR EXISTS (SELECT 1 FROM conversions o WHERE o.stripe_subscription_id = s.sub AND o.id <> $1)) AS compartida
+       FROM (SELECT stripe_subscription_id AS sub, MIN(project_id) AS project_id
+               FROM stripe_payments
+              WHERE conversion_id = $1 AND stripe_subscription_id IS NOT NULL
+                AND stripe_subscription_id IS DISTINCT FROM $2
+              GROUP BY 1) s
+       LEFT JOIN suscripciones_sobrantes x ON x.conversion_id = $1 AND x.stripe_subscription_id = s.sub
+      WHERE x.cerrada_at IS NULL
+      ORDER BY s.sub`, [v.id, v.stripe_subscription_id]);
+  const hechas = [];
+  for (const { sub, project_id: projectId, compartida } of rows) {
+    // La reserva, como en la principal: dos avisos a la vez no la cancelan dos veces.
+    const { rows: [mia] } = await query(
+      `INSERT INTO suscripciones_sobrantes (conversion_id, stripe_subscription_id, estado) VALUES ($1, $2, 'cerrando')
+       ON CONFLICT (conversion_id, stripe_subscription_id) DO UPDATE SET estado = 'cerrando', tocada_at = NOW()
+         WHERE suscripciones_sobrantes.cerrada_at IS NULL
+           AND (suscripciones_sobrantes.estado <> 'cerrando' OR suscripciones_sobrantes.tocada_at < NOW() - INTERVAL '5 minutes')
+       RETURNING error`, [v.id, sub]);
+    if (!mia) continue;
+    const apuntar = (estado, error = null) => query(
+      `UPDATE suscripciones_sobrantes
+          SET estado = $3, error = $4, tocada_at = NOW(),
+              cerrada_at = CASE WHEN $3 IN ('cancelada', 'ya_cerrada') THEN NOW() END
+        WHERE conversion_id = $1 AND stripe_subscription_id = $2`, [v.id, sub, estado, error]);
+    let resultado;
+    let detalle = null;
+    if (compartida) {
+      resultado = 'compartida';
+      detalle = 'también cobra en otra venta';
+    } else {
+      try {
+        resultado = (await cancelarEnStripe(projectId, sub, { clave, llamar })) ? 'cancelada' : 'ya_cerrada';
+      } catch (err) {
+        resultado = 'error';
+        detalle = String(err.message).slice(0, 500);
+      }
+    }
+    await apuntar(resultado, detalle);
+    logger[resultado === 'error' ? 'error' : 'info']({ conversionId: v.id, suscripcion: sub, resultado, detalle }, 'suscripción sobrante revisada');
+    // Lo que tiene que mirar una persona se avisa una vez: con el error ya apuntado, no se repite.
+    if (resultado === 'cancelada') await avisar({ ...v, otra: sub }, 'sobrante');
+    else if (detalle && !mia.error) await avisar({ ...v, otra: sub }, resultado === 'error' ? 'sobrante_error' : 'compartida', detalle);
+    hechas.push({ sub, resultado });
+  }
+  return hechas;
+}
+
+/**
+ * Revisa una venta y, si ya está pagada entera, cancela su suscripción y las
+ * sobrantes. No lanza: devuelve lo que pasó.
+ */
+export async function revisarVenta(conversionId, deps = {}) {
+  const { activo = cierreActivo, clave = claveDeStripe, llamar = stripe, avisar = avisarCierre } = deps;
   const v = await datosDeLaVenta(conversionId);
+  const r = await cerrarPrincipal(v, { activo, clave, llamar, avisar });
+  if (!v?.stripe_subscription_id || r.resultado === 'en_curso' || !activo() || !pagadaEntera(v)) return r;
+  const sobrantes = await cerrarSobrantes(v, { clave, llamar, avisar });
+  return sobrantes.length ? { ...r, sobrantes } : r;
+}
+
+async function cerrarPrincipal(v, { activo, clave, llamar, avisar }) {
   const decision = decidir(v);
   if (decision === 'sin_suscripcion' || decision === 'ya_cerrada' || decision === 'sin_total' || decision === 'falta') {
     return { resultado: decision };
@@ -235,16 +326,12 @@ export async function revisarVenta(conversionId, {
 
   const sub = v.stripe_subscription_id;
   try {
-    const apiKey = await clave(v.project_id, { escritura: true });
-    if (!apiKey) throw new Error('el campus no tiene clave de Stripe');
-    const actual = await llamar(apiKey, 'GET', `/v1/subscriptions/${sub}`);
-    if (['canceled', 'incomplete_expired'].includes(actual?.status)) {
+    if (!(await cancelarEnStripe(v.project_id, sub, { clave, llamar }))) {
       await query(
         `UPDATE conversions SET suscripcion_estado = 'ya_cerrada', suscripcion_cerrada_at = NOW(), suscripcion_error = NULL WHERE id = $1`, [v.id]);
       logger.info({ conversionId: v.id, suscripcion: sub }, 'suscripción: ya estaba cerrada en Stripe');
       return { resultado: 'ya_cerrada_en_stripe' };
     }
-    await llamar(apiKey, 'DELETE', `/v1/subscriptions/${sub}`);
     await query(
       `UPDATE conversions SET suscripcion_estado = 'cancelada', suscripcion_cerrada_at = NOW(), suscripcion_error = NULL WHERE id = $1`, [v.id]);
     logger.info({ conversionId: v.id, suscripcion: sub, cobrado: Number(v.cobrado), total: Number(v.importe_total) },
@@ -271,18 +358,24 @@ export async function revisarVenta(conversionId, {
  * depende de SUSCRIPCION_CIERRE_ACTIVO (ese es el cierre AUTOMÁTICO al completar
  * el pago). No lanza: devuelve lo que pasó.
  */
-export async function cancelarPorBaja(conversionId, { clave = claveDeStripe, llamar = stripe } = {}) {
+export async function cancelarPorBaja(conversionId, { clave = claveDeStripe, llamar = stripe, avisar = avisarCierre } = {}) {
   const v = await datosDeLaVenta(conversionId);
   if (!v?.stripe_subscription_id) return { resultado: 'sin_suscripcion' };
-  if (v.suscripcion_cerrada_at) return { resultado: 'ya_cerrada' };
+  const r = v.suscripcion_cerrada_at ? { resultado: 'ya_cerrada' } : await cancelarLaDeLaBaja(v, { clave, llamar });
+  // «No pagará más» son todas las suyas, no solo la apuntada.
+  // Lo cancelado lo ve quien da la baja; por correo, solo lo que haya que mirar a mano.
+  const soloLoPendiente = async (x, tipo, detalle) => (tipo === 'sobrante' ? null : avisar(x, tipo, detalle));
+  const sobrantes = await cerrarSobrantes(v, { clave, llamar, avisar: soloLoPendiente });
+  if (r.resultado === 'error' || !sobrantes.length) return r;
+  const pendiente = sobrantes.find((x) => ['error', 'compartida'].includes(x.resultado));
+  if (pendiente) return { resultado: 'error', error: `la suscripción ${pendiente.sub} sigue activa: revísala en Stripe`, sobrantes };
+  return { resultado: sobrantes.some((x) => x.resultado === 'cancelada') ? 'cancelada' : r.resultado, sobrantes };
+}
+
+async function cancelarLaDeLaBaja(v, { clave, llamar }) {
   const sub = v.stripe_subscription_id;
   try {
-    const apiKey = await clave(v.project_id, { escritura: true });
-    if (!apiKey) throw new Error('el campus no tiene clave de Stripe');
-    const actual = await llamar(apiKey, 'GET', `/v1/subscriptions/${sub}`);
-    if (!['canceled', 'incomplete_expired'].includes(actual?.status)) {
-      await llamar(apiKey, 'DELETE', `/v1/subscriptions/${sub}`);
-    }
+    await cancelarEnStripe(v.project_id, sub, { clave, llamar });
     await query(
       `UPDATE conversions SET suscripcion_estado = 'cancelada', suscripcion_cerrada_at = NOW(), suscripcion_error = NULL WHERE id = $1`, [v.id]);
     logger.info({ conversionId: v.id, suscripcion: sub }, 'suscripción: cancelada al dar de baja al alumno (no pagará más)');
@@ -309,7 +402,9 @@ export async function trasAsociarCargo(stripePaymentId) {
     if (!sp.suscripcion_buscada || (asociacionV2Activa() && sp.sub_del_cargo && !sp.stripe_subscription_id)) {
       await apuntarSuscripcion(stripePaymentId); sp = await leer();
     }
-    if (sp?.stripe_subscription_id && !sp.suscripcion_cerrada_at) return await revisarVenta(sp.conversion_id);
+    // Con la principal cerrada, solo si este cargo es de otra: sería una sobrante que sigue cobrando.
+    const deOtra = sp?.sub_del_cargo && sp.sub_del_cargo !== sp.stripe_subscription_id;
+    if (sp?.stripe_subscription_id && (!sp.suscripcion_cerrada_at || deOtra)) return await revisarVenta(sp.conversion_id);
   } catch (err) {
     logger.error({ stripePaymentId, err: err.message }, 'suscripción: no se pudo revisar tras asociar el cargo');
   }
@@ -358,6 +453,26 @@ export function armarAviso(v, tipo, detalle = null) {
       resumen: `Lo cobrado ya llega al total de una venta de ${campus}, pero tiene cuotas previstas sin cobrar.`,
       cuerpo: `En una venta de <strong>${P.esc(campus)}</strong>${curso ? ` (${P.esc(curso)})` : ''}, lo cobrado ya llega al total, pero quedan <strong>${P.esc(String(v.cuotas_pendientes))} cuota(s) previstas sin cobrar</strong>. El CRM no cancela la suscripción por si el total está mal puesto. Revisa la venta: si está pagada, borra las cuotas que sobran y la suscripción se cerrará sola.`,
     },
+    segunda: {
+      titulo: 'Una venta tiene dos suscripciones de Stripe',
+      resumen: `Ha cobrado una segunda suscripción en una venta de ${campus}. Puede haber un cobro doble.`,
+      cuerpo: `En una venta de <strong>${P.esc(campus)}</strong>${curso ? ` (${P.esc(curso)})` : ''} ha cobrado <strong>otra suscripción</strong>, además de la que ya tenía. Míralas en Stripe y cancela la que sobre: si siguen las dos, se le cobrará doble cada mes. Al completarse el pago, el CRM cerrará las dos.`,
+    },
+    sobrante: {
+      titulo: 'Cerrada otra suscripción que sobraba',
+      resumen: `Una venta de ${campus} ya pagada tenía otra suscripción activa. El CRM la ha cancelado.`,
+      cuerpo: `Una venta de <strong>${P.esc(campus)}</strong>${curso ? ` (${P.esc(curso)})` : ''} ya está pagada y tenía <strong>otra suscripción activa en Stripe</strong>. El CRM la ha cancelado: no cobrará más. Mira si llegó a cobrar de más.`,
+    },
+    sobrante_error: {
+      titulo: 'URGENTE: cancela a mano otra suscripción de Stripe',
+      resumen: `Una venta de ${campus} que ya no tiene que cobrar tiene otra suscripción activa y Stripe no ha dejado cancelarla.`,
+      cuerpo: `Una venta de <strong>${P.esc(campus)}</strong>${curso ? ` (${P.esc(curso)})` : ''} no tiene que cobrar más, pero tiene <strong>otra suscripción y no se ha podido cancelar</strong>. Cancélala a mano en Stripe hoy, o seguirá cobrando.`,
+    },
+    compartida: {
+      titulo: 'Revisa una suscripción de Stripe que cobra en dos ventas',
+      resumen: `Una venta de ${campus} ya está pagada, pero una de sus suscripciones también cobra en otra venta.`,
+      cuerpo: `Una venta de <strong>${P.esc(campus)}</strong>${curso ? ` (${P.esc(curso)})` : ''} no tiene que cobrar más, pero <strong>una de sus suscripciones también ha cobrado en otra venta</strong>. El CRM no la cancela por si la otra sigue pagándose. Revísala en Stripe.`,
+    },
   }[tipo];
   const bloques = [
     P.parrafo(textos.cuerpo),
@@ -366,7 +481,7 @@ export function armarAviso(v, tipo, detalle = null) {
       { etiqueta: 'Cobrado', valor: euros(v.cobrado) },
       { etiqueta: 'Cobros', valor: String(v.cobros ?? '') },
     ]),
-    P.nota(`Venta nº <strong>${P.esc(String(v.id))}</strong> · suscripción <strong>${P.esc(String(v.stripe_subscription_id))}</strong>${detalle ? `<br>Stripe respondió: ${P.esc(String(detalle).slice(0, 200))}` : ''}`),
+    P.nota(`Venta nº <strong>${P.esc(String(v.id))}</strong> · suscripción <strong>${P.esc(String(v.otra || v.stripe_subscription_id))}</strong>${detalle ? `<br>Stripe respondió: ${P.esc(String(detalle).slice(0, 200))}` : ''}`),
     v.lead_id ? P.boton({ texto: 'Abrir la ficha', url: P.enlace(`clients/${encodeURIComponent(v.lead_id)}`) }) : '',
     P.parrafo('<span style="font-size:13px;color:#71717a">Por protección de datos este aviso no lleva el nombre de la alumna: está en su ficha, en el CRM.</span>'),
   ];
@@ -394,7 +509,7 @@ export async function avisarCierre(v, tipo, detalle = null) {
       htmlContent: c.htmlContent,
       textContent: c.textContent,
       tags: ['suscripcion', `suscripcion-${tipo}`],
-      clave: `suscripcion-${tipo}-${v.id}`,
+      clave: `suscripcion-${tipo}-${v.id}${v.otra ? `-${v.otra}` : ''}`,
       projectId: v.project_id,
     });
     return { enviado: !!r?.sent, motivo: r?.reason || null };
@@ -410,7 +525,8 @@ export async function avisarCierre(v, tipo, detalle = null) {
  * Lo que no llega por un cargo nuevo:
  *   · cargos ya asociados de los últimos 120 días cuya suscripción no se ha
  *     buscado (las suscripciones que ya estaban en marcha al estrenar esto);
- *   · ventas con suscripción abierta, por si el último cobro se apuntó a mano.
+ *   · ventas con suscripción abierta, por si el último cobro se apuntó a mano;
+ *   · ventas con la suya cerrada y otra que cobró y sigue sin cerrar.
  */
 export async function vuelta({ lote = 60 } = {}) {
   const { rows: cargos } = await query(
@@ -425,7 +541,12 @@ export async function vuelta({ lote = 60 } = {}) {
   }
   const { rows: ventas } = await query(
     `SELECT id FROM conversions
-      WHERE stripe_subscription_id IS NOT NULL AND suscripcion_cerrada_at IS NULL`);
+      WHERE stripe_subscription_id IS NOT NULL AND suscripcion_cerrada_at IS NULL
+     UNION
+     SELECT c.id FROM conversions c
+       JOIN stripe_payments sp ON sp.conversion_id = c.id AND sp.stripe_subscription_id <> c.stripe_subscription_id
+       LEFT JOIN suscripciones_sobrantes x ON x.conversion_id = c.id AND x.stripe_subscription_id = sp.stripe_subscription_id
+      WHERE c.suscripcion_cerrada_at IS NOT NULL AND x.cerrada_at IS NULL`);
   const resultados = {};
   for (const v of ventas) {
     const r = await revisarVenta(v.id).catch((err) => ({ resultado: 'error', error: err.message }));
