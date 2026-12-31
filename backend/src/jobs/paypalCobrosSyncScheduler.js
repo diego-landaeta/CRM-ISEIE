@@ -9,7 +9,9 @@ import { vigilar } from './latido.js';
  * La API de informes de PayPal se rellena con horas de retraso: sondear más a
  * menudo no trae nada antes. Lo inmediato es el webhook, si está dado de alta.
  *
- * Solo arranca con PAYPAL_COBROS_ACTIVO=1, y sin credenciales no hace nada.
+ * Siempre programada: con PAYPAL_COBROS_ACTIVO apagado (en la pantalla o en el
+ * `.env`) no da la vuelta, y al encenderlo vuelve sola sin reiniciar (#838, gemela de CRM#1205).
+ * Sin credenciales no hace nada.
  */
 const TICK_MS = parseInt(process.env.PAYPAL_SYNC_TICK_MS || String(30 * 60 * 1000), 10);
 let enMarcha = false;
@@ -34,10 +36,11 @@ export async function vuelta() {
 }
 
 export function startPaypalCobrosSyncScheduler() {
-  if (!paypalActivo()) {
-    logger.info('PayPal: sondeo de cobros APAGADO (PAYPAL_COBROS_ACTIVO)');
-    return;
-  }
-  vigilar('paypal', 'Sincronización de cobros de PayPal', vuelta, TICK_MS, { cadaCon: 'PAYPAL_SYNC_TICK_MS', alArrancarMs: 60_000 });
-  logger.info({ tickMs: TICK_MS }, 'PayPal: sondeo de cobros iniciado');
+  // `siFalla: false`: registra dinero, así que si el interruptor no se puede leer, apagada.
+  vigilar('paypal', 'Sincronización de cobros de PayPal', vuelta, TICK_MS, {
+    cadaCon: 'PAYPAL_SYNC_TICK_MS',
+    alArrancarMs: 60_000,
+    modulo: { clave: 'PAYPAL_COBROS_ACTIVO', encendido: () => paypalActivo(), siFalla: false },
+  });
+  logger.info({ tickMs: TICK_MS, encendido: paypalActivo() }, 'PayPal: sondeo de cobros programado');
 }

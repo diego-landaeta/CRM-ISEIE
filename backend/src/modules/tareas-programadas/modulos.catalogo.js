@@ -15,6 +15,7 @@ import { resumenActivo } from '../../jobs/tareasResumenJob.js';
 import { disputasActivas, correoActivo as disputasCorreoActivo } from '../stripe-payments/disputas.service.js';
 import { cierreActivo } from '../stripe-payments/suscripciones.service.js';
 import { asociacionV2Activa } from '../stripe-payments/asociacion.config.js';
+import { paypalActivo, santanderActivo } from '../cobros-externos/interruptores.js';
 import { compraDirectaActiva } from '../stripe-payments/compra-directa.service.js';
 import { correoSinAsociarActivo } from '../../jobs/stripeSinAsociarCorreo.js';
 import { asociarClarosActivo } from '../stripe-payments/asociar-claros.js';
@@ -57,6 +58,7 @@ export const GRUPOS = {
   correos: 'Correos',
   pruebas: 'Paso a producción',
   stripe: 'Stripe',
+  cobros: 'PayPal y banco',
   otros: 'Otros',
 };
 
@@ -174,6 +176,18 @@ export const MODULOS = [
     clave: 'COMPRA_DIRECTA_ACTIVA', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Compra directa en la web',
     frase: 'Un pago de la tienda sin venta previa crea la venta (sin gestora, con la formación como producto). Necesita además las reglas nuevas de asociación.',
     encendido: () => compraDirectaActiva(), requiere: 'STRIPE_ASOCIACION_V2_ACTIVA',
+  },
+
+  // ── PayPal y banco (#838, gemela de CRM#1205) ────────────────────────────
+  {
+    clave: 'PAYPAL_COBROS_ACTIVO', grupo: 'cobros', tipo: 'interruptor', deSerie: false, titulo: 'Cobros de PayPal',
+    frase: 'Cada 30 minutos lee los cobros de cada campus con PayPal conectado y los apunta en su venta. Solo lee de PayPal: ni cobra ni devuelve. Encendido, aparece su tarjeta en Integraciones, y sin las credenciales del campus no hace nada.',
+    encendido: () => paypalActivo(),
+  },
+  {
+    clave: 'SANTANDER_EXTRACTOS_ACTIVO', grupo: 'cobros', tipo: 'interruptor', deSerie: false, titulo: 'Extractos del banco (Santander)',
+    frase: 'Subir el extracto del banco en «PayPal y banco» y apuntar cada abono en su venta. Si solo hay una venta que case en nombre e importe, se apunta sola; las dudas se deciden a mano. El CRM no entra en el banco.',
+    encendido: () => santanderActivo(),
   },
 
   // ── Otros ──────────────────────────────────────────────────────────────────
