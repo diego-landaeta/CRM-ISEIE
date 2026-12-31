@@ -36,8 +36,8 @@ export function problemaDeContrasena(password: string, repetida: string): string
 
 /**
  * Lo que se pregunta antes de guardar un correo nuevo. El correo es con lo que
- * se entra, y Make asigna los prospectos por él: si la persona recibe, a partir
- * de ahora le dejan de llegar los que Make mande con el correo viejo.
+ * se entra, y Make asigna los prospectos por él: si la persona recibe, se
+ * recuerda cambiarlo también allí.
  */
 export function confirmacionCambioCorreo(nombre: string, de: string, a: string, aviso: AvisoCambioCorreo | null): string {
   const lineas = [
@@ -56,8 +56,8 @@ export function confirmacionCambioCorreo(nombre: string, de: string, a: string, 
     lineas.push(
       '',
       `RECIBE PROSPECTOS (${porque}).`,
-      'Make asigna los prospectos por el correo del responsable. Si no cambias también el correo en Make, '
-        + 'los que lleguen con el viejo NO le llegarán a esta persona.',
+      'Make asigna los prospectos por el correo del responsable. Cámbialo también en Make. '
+        + 'Mientras tanto, los que lleguen con el correo viejo le seguirán llegando a esta persona.',
     );
   } else if (!aviso) {
     lineas.push('', 'No se ha podido comprobar si recibe prospectos por Make: revísalo antes.');
