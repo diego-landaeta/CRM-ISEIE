@@ -74,8 +74,9 @@ router.get('/metricas', suyasOTodas, ctrl.verMetricas);
   /staging (o /testeo) o con PLUGIN_MOODLE_EN_PRODUCCION=1. Se mira en cada petición (CRM#1276), como en
   `app.js` y en ia.routes.js.
 */
-// Siempre montadas; con pluginMoodleActivo() apagado, 404 en cada petición (CRM#1276).
-router.get('/campus/:projectId/plugin', soloConModulo(pluginMoodleActivo), gestion, ctrl.estadoDelPlugin);
+// Solo lectura: el project manager ve Integraciones entera en solo lectura (`pm-ve-todo`,
+// Diego 04/11); esta llamada se quedó fuera de esa lista y le daba 403 (CRM-ISEIE#1055).
+router.get('/campus/:projectId/plugin', soloConModulo(pluginMoodleActivo), administracion, ctrl.estadoDelPlugin);
 // El código da la conexión entera del campus (token incluido): lo genera quien edita integraciones.
 router.post('/campus/:projectId/plugin/codigo', soloConModulo(pluginMoodleActivo), gestion, puede('integrations.edit'), ctrl.codigoDeConexion);
 router.delete('/campus/:projectId/plugin', soloConModulo(pluginMoodleActivo), gestion, ctrl.desactivarPlugin);
