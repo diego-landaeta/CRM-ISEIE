@@ -87,12 +87,12 @@ export default function ReminderQuickDialog({ open, lead, onClose, onSaved }: Pr
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Fecha</label>
               <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)}
-                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
+                className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Hora</label>
               <input type="time" value={hora} onChange={(e) => setHora(e.target.value)}
-                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
+                className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
             </div>
           </div>
           <div>
@@ -117,11 +117,11 @@ export default function ReminderQuickDialog({ open, lead, onClose, onSaved }: Pr
         </div>
         <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
           <button onClick={onClose} disabled={saving}
-            className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+            className="inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
             Cancelar
           </button>
           <button onClick={handleSave} disabled={saving || !fecha}
-            className="inline-flex items-center h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+            className="inline-flex items-center h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
             {saving ? 'Guardando...' : 'Crear recordatorio'}
           </button>
         </div>

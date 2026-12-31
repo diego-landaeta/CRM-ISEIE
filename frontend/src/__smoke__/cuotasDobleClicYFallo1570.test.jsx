@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import '@testing-library/jest-dom/vitest';
 
 /** Un doble clic no manda el plan dos veces, y si «Por cobrar» no carga, se dice (CRM#1570). */
@@ -38,6 +39,23 @@ describe('Guardar cuotas', () => {
     await waitFor(() => expect(api.listInstallments).toHaveBeenCalledTimes(2));
     expect(api.generateInstallments).toHaveBeenCalledTimes(1);
   });
+  it('el botón no sale antes que las cuotas: pulsado nada más pintarse, manda el plan', async () => {
+    api.generateInstallments.mockResolvedValue({ success: true });
+    const pulsado = new Promise((listo) => {
+      const mira = new MutationObserver(() => {
+        const b = [...document.querySelectorAll('button')].find((x) => /Guardar cuotas/.test(x.textContent));
+        if (!b) return;
+        mira.disconnect();
+        b.click(); b.click();
+        listo();
+      });
+      mira.observe(document.body, { childList: true, subtree: true });
+    });
+    render(<InstallmentsDialog conversion={conversion} onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pulsado;
+    await waitFor(() => expect(api.generateInstallments).toHaveBeenCalledTimes(1));
+    expect(api.generateInstallments.mock.calls[0][1].installments).toHaveLength(3);
+  });
   it('si falla, se puede volver a intentar', async () => {
     api.generateInstallments.mockRejectedValueOnce(new Error('caído')).mockResolvedValue({ success: true });
     render(<InstallmentsDialog conversion={conversion} onClose={vi.fn()} onSaved={vi.fn()} />);
@@ -68,7 +86,7 @@ describe('Cuentas por cobrar', () => {
   const vacio = { success: true, data: { items: [], gestoras: [], resumen: { total_pendiente: 0, total_vencido: 0, count: 0, count_vencidas: 0 } } };
   it('si la carga falla lo dice, sin «Nada por cobrar» ni ceros, y deja reintentar', async () => {
     api.receivable.mockRejectedValueOnce(new Error('caído')).mockResolvedValue(vacio);
-    render(<ReceivablePage />);
+    render(<MemoryRouter><ReceivablePage /></MemoryRouter>);
     expect(await screen.findByRole('alert')).toHaveTextContent('No se han podido cargar los cobros');
     expect(screen.queryByText('Nada por cobrar')).toBeNull();
     expect(screen.queryByText('Total pendiente')).toBeNull();

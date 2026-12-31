@@ -119,15 +119,14 @@ app.use(facturacionAjustes.prefix, facturacionAjustes.router);
 app.use(errorHandler);
 const request = supertest(app);
 
-const como = (id, role) => ({ Authorization: `Bearer ${jwt.sign(registrar({ userId: id, role }), process.env.JWT_SECRET, { expiresIn: '5m' })}` });
+const como = (id, role, excepciones = {}) => ({ Authorization: `Bearer ${jwt.sign(registrar({ userId: id, role, excepciones }), process.env.JWT_SECRET, { expiresIn: '5m' })}` });
 const ADMIN = () => como(1, 'superadmin');
 const GESTORA = () => como(2, 'gestor');
-// Admin de una sola empresa (molinangel, 15/12, CRM#1311): tiene el permiso por
-// su rol, pero solo ve sus propios campus, nunca «todo el CRM».
+// Admin de una sola empresa con el permiso dado en su ficha (de serie no lo trae,
+// 3.9.0): solo ve sus propios campus, nunca «todo el CRM».
 const ADMIN_EMPRESA = (userId = 3, campus = [10]) => {
-  registrar({ userId, role: 'admin' });
   db.estado.userProjects.set(userId, campus);
-  return como(userId, 'admin');
+  return como(userId, 'admin', { 'facturas.automatica_configurar': true });
 };
 
 const AJUSTES_VACIOS = { dias: null, enviarPdf: null, auditoriaEstado: null, auditoriaCorreos: [], auditoriaDesde: null };
@@ -177,6 +176,15 @@ describe('el campus por la pantalla manda sobre la lista del .env', () => {
 });
 
 describe('sin el permiso, 403 y no toca nada', () => {
+  it('un admin no lo trae de serie: ni ve ni cambia (3.9.0, solo superadmin)', async () => {
+    const admin = () => { db.estado.userProjects.set(4, [10]); return como(4, 'admin'); };
+    expect((await request.get('/api/facturacion-ajustes').set(admin())).status).toBe(403);
+    expect((await request.put('/api/facturacion-ajustes').set(admin()).send({ ...AJUSTES_VACIOS, dias: 3 })).status).toBe(403);
+    expect((await request.patch('/api/facturacion-ajustes/campus/10').set(admin()).send({ activo: true })).status).toBe(403);
+    expect(db.estado.ajustesGlobales).toBeNull();
+    expect(db.estado.campus.size).toBe(0);
+  });
+
   it('PUT global', async () => {
     const r = await request.put('/api/facturacion-ajustes').set(GESTORA()).send({ ...AJUSTES_VACIOS, dias: 3 });
     expect(r.status).toBe(403);

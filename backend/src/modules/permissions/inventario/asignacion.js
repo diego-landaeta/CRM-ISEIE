@@ -55,6 +55,16 @@ export const PROPIAS = {
 };
 
 export const PUBLICAS_CON_CLAVE = {
+  // El contador de horas (#1329): con la clave de su equipo (horas.auth.js).
+  horas: {
+    'POST /contador/entrar': 'horas.fichar', 'POST /contador/salir': 'horas.fichar',
+    'GET /contador/estado': 'horas.fichar', 'POST /contador/aceptar': 'horas.fichar',
+    'POST /contador/tramo': 'horas.fichar', 'PUT /contador/captura/:id': 'horas.fichar',
+    'GET /contador/tareas': 'horas.fichar', 'POST /contador/tareas': 'horas.fichar',
+    'PATCH /contador/tareas/:id': 'horas.fichar', 'DELETE /contador/tareas/:id': 'horas.fichar',
+    // El programa: con la firma de 15 minutos que da «instaladores» (horas.fichar).
+    'GET /instalador/:sistema': 'horas.fichar',
+  },
   mcp: { 'POST /': 'mcp.usar', 'POST /u/:secreto': 'mcp.usar' },
   // La app de escritorio de WhatsApp (CRM#1572): entra con la clave de la persona y,
   // en cada petición, se mira que siga teniendo «Usar su WhatsApp» (whatsapp-app.auth.js).
@@ -63,6 +73,8 @@ export const PUBLICAS_CON_CLAVE = {
     'POST /app/entrar': 'whatsapp.usar', 'POST /app/salir': 'whatsapp.usar',
     'GET /app/yo': 'whatsapp.usar', 'POST /app/latido': 'whatsapp.usar', 'POST /app/lote': 'whatsapp.usar',
     'PUT /app/adjunto': 'whatsapp.usar', 'POST /app/sin-archivo': 'whatsapp.usar', 'POST /app/fin-envio': 'whatsapp.usar',
+    // El instalador: con la firma de 15 minutos que da «descarga-enlace» (whatsapp.usar).
+    'GET /instalador': 'whatsapp.usar',
   },
 };
 

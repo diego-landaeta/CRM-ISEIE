@@ -365,10 +365,10 @@ export default function SelectorPlantillas({
               <span className="wa-plantilla-nombre">
                 {p.label}
                 {p.ambito === 'compartida'
-                  ? <span className="wa-plantilla-etiqueta">compartida</span>
+                  ? <span className="wa-plantilla-etiqueta">Compartida</span>
                   : (
                     <span className="wa-plantilla-etiqueta es-mia">
-                      {nombreSesion ? `de ${nombreSesion}` : 'mía'}
+                      {nombreSesion ? `De ${nombreSesion}` : 'Mía'}
                     </span>
                   )}
               </span>

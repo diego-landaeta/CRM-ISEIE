@@ -16,7 +16,7 @@ interface Props {
 }
 
 // Selector multi-proyecto con búsqueda y checkboxes.
-// "Sólo activo" = selected vacío (la página decide qué hacer).
+// "Solo activo" = selected vacío (la página decide qué hacer).
 export default function MultiProjectPicker({
   projects,
   selected,
@@ -47,7 +47,7 @@ export default function MultiProjectPicker({
 
   const label =
     selected.length === 0
-      ? 'Sólo proyecto activo'
+      ? 'Solo proyecto activo'
       : selected.length === projects.length
       ? `Todos (${projects.length})`
       : `${selected.length} proyecto${selected.length > 1 ? 's' : ''}`;
@@ -57,7 +57,7 @@ export default function MultiProjectPicker({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="h-9 inline-flex items-center gap-2 px-3 rounded-md border border-border bg-muted/40 text-sm hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/20"
+        className="h-8 inline-flex items-center gap-2 px-3 rounded-md border border-border bg-muted/40 text-sm hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/20"
         aria-expanded={open}
       >
         <span className="text-foreground">{label}</span>
@@ -80,7 +80,7 @@ export default function MultiProjectPicker({
             <div className="flex items-center gap-2 mt-2">
               <button type="button" onClick={() => onChange([])}
                 className="flex-1 h-7 rounded text-[11px] font-medium border border-border bg-card hover:bg-muted">
-                Sólo activo
+                Solo activo
               </button>
               <button type="button" onClick={() => onChange(projects.map((p) => p.id))}
                 className="flex-1 h-7 rounded text-[11px] font-medium border border-border bg-card hover:bg-muted">
@@ -107,7 +107,7 @@ export default function MultiProjectPicker({
                     {checked && <Check size={10} weight="bold" />}
                   </span>
                   <span className="truncate flex-1">{p.nombre}</span>
-                  {isActive && <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">activo</span>}
+                  {isActive && <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Activo</span>}
                 </button>
               );
             })}

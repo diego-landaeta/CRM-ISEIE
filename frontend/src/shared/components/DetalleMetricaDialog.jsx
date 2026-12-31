@@ -9,7 +9,7 @@ import client from '@/shared/api/client';
 import { X, MagnifyingGlass, FileCsv } from '@phosphor-icons/react';
 
 const fmtEur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
+  style: 'currency', useGrouping: 'always', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
 }).format(Number(n || 0));
 
 function fecha(d) {
@@ -183,7 +183,7 @@ export default function DetalleMetricaDialog({ abierto, onClose, consulta, subti
         <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
           <div className="min-w-0">
             <h3 className="font-semibold">{TITULOS[consulta?.tipo] || 'Detalle'}</h3>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {subtitulo}
               {filas.length >= 500 && ' · mostrando las 500 más recientes'}
             </p>
@@ -205,7 +205,7 @@ export default function DetalleMetricaDialog({ abierto, onClose, consulta, subti
               className="w-full h-9 pl-8 pr-2 rounded-md border border-border bg-background text-sm"
             />
           </div>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {visibles.length} de {filas.length}
             {total != null && ` · ${fmtEur(total)}`}
           </span>
@@ -223,7 +223,7 @@ export default function DetalleMetricaDialog({ abierto, onClose, consulta, subti
               {filas.length ? 'Nada coincide con la búsqueda.' : 'No hay registros.'}
             </p>
           ) : (
-            <table className="w-full text-[11px]">
+            <table className="w-full text-xs">
               <thead className="bg-muted/50 text-muted-foreground sticky top-0">
                 <tr>
                   {cols.map((c) => (
@@ -239,7 +239,7 @@ export default function DetalleMetricaDialog({ abierto, onClose, consulta, subti
                   <tr key={f.id} className="border-b border-border/50 last:border-0 hover:bg-muted/30">
                     {cols.map((c) => (
                       <td key={c.k}
-                        className={`px-3 py-1.5 ${ES_CIFRA.has(c.t) ? 'text-right tabular-nums' : ''} ${c.t === 'eur' ? 'font-semibold' : ''} ${c.t === 'esmens' && f[c.k] ? 'text-amber-600 dark:text-amber-500 font-semibold' : ''} ${c.t === 'pagos' && Number(f[c.k] || 0) > 1 ? 'text-sky-600 dark:text-sky-400 font-semibold' : ''}`}>
+                        className={`px-3 py-1.5 ${ES_CIFRA.has(c.t) ? 'text-right tabular-nums' : ''} ${c.t === 'eur' ? 'font-semibold' : ''} ${c.t === 'esmens' && f[c.k] ? 'text-warning-soft-foreground font-semibold' : ''} ${c.t === 'pagos' && Number(f[c.k] || 0) > 1 ? 'text-info-soft-foreground font-semibold' : ''}`}>
                         <span className="block max-w-[240px] truncate" title={titulo(c, f)}>
                           {celda(c, f)}
                           {/* Cuál de las filas es la compartida. El importe que
@@ -249,9 +249,9 @@ export default function DetalleMetricaDialog({ abierto, onClose, consulta, subti
                           {c.k === 'cliente' && f.compartida && (
                             <span
                               title={f.asesora ? `Compartida con ${f.asesora} · aquí se ve su parte` : 'Venta compartida'}
-                              className="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[9px] font-bold align-middle bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300"
+                              className="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[11px] font-bold align-middle bg-indigo-soft text-indigo-soft-foreground"
                             >
-                              COMPARTIDO
+                              Compartido
                             </span>
                           )}
                         </span>

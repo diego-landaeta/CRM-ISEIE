@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1109 rutas en 78 módulos, y 37 acciones con condición dentro de una ruta.
+1148 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -497,6 +497,10 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | (anónima) | `POST /api/facturas-colaborador/colaboradores/:id/baja` | sesión · checkPermission(facturas_colaborador.gestionar) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.gestionar` |
 | (anónima) | `POST /api/facturas-colaborador/colaboradores/:id/alta` | sesión · checkPermission(facturas_colaborador.gestionar) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.gestionar` |
 | (anónima) | `GET /api/facturas-colaborador/colaboradores/:id/registro` | sesión · checkPermission(facturas_colaborador.gestionar) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.gestionar` |
+| (anónima) | `GET /api/facturas-colaborador/envio` | (no existía) | (ruta nueva) | `facturas_colaborador.gestionar` |
+| (anónima) | `PUT /api/facturas-colaborador/envio/fecha` | (no existía) | (ruta nueva) | `facturas_colaborador.gestionar` |
+| (anónima) | `PUT /api/facturas-colaborador/envio/persona` | (no existía) | (ruta nueva) | `facturas_colaborador.gestionar` |
+| (anónima) | `POST /api/facturas-colaborador/envio/ahora` | (no existía) | (ruta nueva) | `facturas_colaborador.gestionar` |
 | (anónima) | `GET /api/facturas-colaborador/mes` | sesión · checkPermission(facturas_colaborador.ver_todas) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.ver_todas` |
 | (anónima) | `GET /api/facturas-colaborador/facturas` | sesión · checkPermission(facturas_colaborador.ver_todas) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.ver_todas` |
 | (anónima) | `GET /api/facturas-colaborador/coste-por-campus` | sesión · checkPermission(facturas_colaborador.ver_todas) sin roles de más | superadmin, admin y quien tenga el permiso por rol a medida o excepción | `facturas_colaborador.ver_todas` |
@@ -564,6 +568,40 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | paginas | `GET /api/google-analytics/paginas` | (no existía) | (ruta nueva) | `google_analytics.view` |
 | sincronizar | `POST /api/google-analytics/sincronizar` | (no existía) | (ruta nueva) | `google_analytics.edit` |
 
+## horas
+
+| Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
+|---|---|---|---|---|
+| (anónima) | `POST /api/horas/contador/entrar` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `POST /api/horas/contador/salir` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `GET /api/horas/contador/estado` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `POST /api/horas/contador/aceptar` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `POST /api/horas/contador/tramo` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `PUT /api/horas/contador/captura/:id` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `GET /api/horas/contador/tareas` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `POST /api/horas/contador/tareas` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `PATCH /api/horas/contador/tareas/:id` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `DELETE /api/horas/contador/tareas/:id` | (no existía) | (ruta nueva) | `horas.fichar` |
+| bajarInstalador | `GET /api/horas/instalador/:sistema` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `GET /api/horas/tramos` | (no existía) | (ruta nueva) | `horas.view` o `horas.fichar` |
+| (anónima) | `GET /api/horas/instaladores` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `GET /api/horas/tareas` | (no existía) | (ruta nueva) | `horas.view` o `horas.fichar` |
+| (anónima) | `GET /api/horas/tareas/proyectos` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `POST /api/horas/tareas` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `PATCH /api/horas/tareas/:id` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `DELETE /api/horas/tareas/:id` | (no existía) | (ruta nueva) | `horas.fichar` |
+| (anónima) | `GET /api/horas/capturas` | (no existía) | (ruta nueva) | `horas.capturas` o `horas.fichar` |
+| imagen | `GET /api/horas/capturas/:id/imagen` | (no existía) | (ruta nueva) | `horas.capturas` o `horas.fichar` |
+| (anónima) | `GET /api/horas/equipo` | (no existía) | (ruta nueva) | `horas.view` |
+| equipoExcel | `GET /api/horas/equipo/excel` | (no existía) | (ruta nueva) | `horas.view` |
+| (anónima) | `GET /api/horas/ahora` | (no existía) | (ruta nueva) | `horas.view` |
+| (anónima) | `GET /api/horas/borrado/ensayo` | (no existía) | (ruta nueva) | `horas.configurar` |
+| (anónima) | `GET /api/horas/ajustes` | (no existía) | (ruta nueva) | `horas.configurar` |
+| (anónima) | `PUT /api/horas/ajustes` | (no existía) | (ruta nueva) | `horas.configurar` |
+| (anónima) | `GET /api/horas/ajustes/personas` | (no existía) | (ruta nueva) | `horas.configurar` |
+| (anónima) | `GET /api/horas/ajustes/personas/:userId` | (no existía) | (ruta nueva) | `horas.configurar` |
+| (anónima) | `PUT /api/horas/ajustes/personas/:userId` | (no existía) | (ruta nueva) | `horas.configurar` |
+
 ## ia-analisis
 
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
@@ -582,6 +620,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | acordar | `POST /api/impagos/cuotas/:id/acuerdo` | (no existía) | (ruta nueva) | `impagos.acuerdo` |
 | quitarAcuerdo | `DELETE /api/impagos/cuotas/:id/acuerdo` | (no existía) | (ruta nueva) | `impagos.acuerdo` |
 | revisarOtraVez | `POST /api/impagos/cuotas/:id/revisar` | (no existía) | (ruta nueva) | `impagos.gestionar` |
+| suspenderAhora | `POST /api/impagos/cuotas/:id/suspender` | (no existía) | (ruta nueva) | `impagos.gestionar` |
 
 ## incidencias
 
@@ -938,6 +977,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | pdf | `GET /api/novedades/:version/pdf` | sesión | superadmin, admin, gestor, soporte, project_manager, tutor | `novedades.view` |
 | envios | `GET /api/novedades/:version/envios` | sesión · roleGuard(superadmin, soporte, admin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `novedades.envios` |
 | enviar | `POST /api/novedades/:version/enviar` | sesión · roleGuard(superadmin, soporte) +superadmin +soporte por el atajo | superadmin, soporte | `novedades.enviar` |
+| programada | `GET /api/novedades/:version/programada` | (no existía) | (ruta nueva) | `novedades.enviar` |
+| programar | `PUT /api/novedades/:version/programada` | (no existía) | (ruta nueva) | `novedades.enviar` |
 
 ## payroll
 
@@ -999,6 +1040,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | desactivarPaso | `DELETE /api/proceso/pasos/:id` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo · ambitoDelProceso (campus) | superadmin, admin, soporte | `proceso.configurar_pasos` |
 | cola | `GET /api/proceso/cola` | sesión | superadmin, admin, gestor, soporte, project_manager | `proceso.view` |
 | resumenCola | `GET /api/proceso/cola/resumen` | sesión | superadmin, admin, gestor, soporte, project_manager | `proceso.view` |
+| prioridadesIA | `GET /api/proceso/cola/prioridades` | (no existía) | (ruta nueva) | `proceso.view` |
 | seguimiento | `GET /api/proceso/seguimiento` | sesión | superadmin, admin, gestor, soporte, project_manager | `proceso.view` |
 | resumenSeguimiento | `GET /api/proceso/seguimiento/resumen` | sesión | superadmin, admin, gestor, soporte, project_manager | `proceso.view` |
 | wasapiSeguimiento | `GET /api/proceso/seguimiento/wasapi` | sesión | superadmin, admin, gestor, soporte, project_manager | `proceso.view` |
@@ -1484,10 +1526,12 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | finEnvio | `POST /api/whatsapp-app/app/fin-envio` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | estadoWhatsapp | `GET /api/whatsapp-app/app/whatsapp/estado` | (no existía) | (ruta nueva) | — |
 | conectarWhatsapp | `POST /api/whatsapp-app/app/whatsapp/conectar` | (no existía) | (ruta nueva) | — |
+| instalador | `GET /api/whatsapp-app/instalador` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | mia | `GET /api/whatsapp-app/mia` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | generarClave | `POST /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | anularClave | `DELETE /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | descargar | `GET /api/whatsapp-app/descarga` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| enlaceDescarga | `GET /api/whatsapp-app/descarga-enlace` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | equipo | `GET /api/whatsapp-app/equipo` | (no existía) | (ruta nueva) | `whatsapp.supervisar` |
 
 ## widget
@@ -1819,7 +1863,7 @@ lo que pide para tener sentido (editar pide ver).
 | Auditoría de facturación | `facturas.auditoria` | Ver el aviso de facturación pausada, auditar y reanudarla con «Marcar como solucionado». | Admin | `facturas.view` |
 | Elegir el envío de la factura | `facturas.envio_auto` | «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» al registrar una venta o crear un link, y cambiarlo en la venta. | Admin | `facturas.view` |
 | Ver la facturación automática | `facturas.automatica` | Los formularios de datos fiscales (enviados, contestados y vencidos), las facturas que salieron solas y las que esperan revisión. Una gestora, las de sus alumnos. | Admin, Gestora, Líder de equipo | `facturas.view` |
-| Configurar la facturación automática | `facturas.automatica_configurar` | Encender/apagar por campus, días de plazo, envío del PDF, revisión de administración y la auditoría (antes solo por el .env, #835). | Admin | `facturas.view` |
+| Configurar la facturación automática | `facturas.automatica_configurar` | Encender/apagar por campus, días de plazo, envío del PDF, revisión de administración y la auditoría (antes solo por el .env, #835). | solo superadmin | `facturas.view` |
 | Cambiar fechas | `facturas.editar_fechas` | Cambiar la fecha de emisión y de pago, sin tocar importes. | Admin, Gestora, Líder de equipo | `facturas.view` |
 | Editar facturas | `facturas.edit` | Cambiar cualquier dato de una factura. | Admin, Soporte, Gestora, Líder de equipo | `facturas.view` |
 | Configurar la facturación | `facturas.configurar` | Empresas emisoras, regímenes, plantillas, series y ajustes. | Admin, Soporte | `facturas.view` |
@@ -1882,7 +1926,7 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver impagos y suspensiones | `impagos.view` | Las cuotas que vencen hoy, las que se suspenden mañana, los alumnos suspendidos por impago y los reactivados. Una gestora, los suyos. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 | Acordar otra fecha de pago | `impagos.acuerdo` | En la ficha, apuntar un acuerdo con el alumno con una fecha nueva para una cuota: aplaza el aviso y la suspensión y queda quién lo acordó. | Admin, Gestora, Soporte, Líder de equipo | `impagos.view` |
-| Volver a revisar una cuota | `impagos.gestionar` | Que una cuota que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta. | Admin, Soporte | `impagos.view` |
+| Suspender ahora o volver a revisar una cuota | `impagos.gestionar` | Suspender ya en Moodle por una cuota vencida, o que una que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta. | Admin, Soporte | `impagos.view` |
 | Encender la suspensión por impago | `impagos.ajustes` | Por campus: apagado, solo avisos o suspender en Moodle; los días de margen, el tope diario y el correo de facturación que ve el alumno. | solo superadmin | `impagos.view` |
 
 ### Links de pago
@@ -1912,6 +1956,15 @@ lo que pide para tener sentido (editar pide ver).
 | Ver la actividad de Monitask | `monitask.view` | Horas, % de actividad, proyectos y tareas de cada persona, y el cotejo con las horas de sus facturas (de sus empresas). | Admin |  |
 | Ver las capturas de Monitask | `monitask.capturas` | Las capturas de pantalla del día de cada persona (de sus empresas). El CRM no las guarda. | Admin | `monitask.view` |
 | Configurar Monitask | `monitask.configurar` | Conectar la cuenta de Monitask, sincronizar y emparejar sus personas con las del CRM. | Admin |  |
+
+### Control de horas
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Ver las horas | `horas.view` | Las horas que mide el contador a cada persona (de sus empresas). | Admin |  |
+| Ver las capturas del contador | `horas.capturas` | Las capturas de pantalla de cada persona (de sus empresas). | Admin | `horas.view` |
+| Configurar el control de horas | `horas.configurar` | Los ajustes del contador, generales y de cada persona. | Admin |  |
+| Usar el contador de horas | `horas.fichar` | Registrar sus horas con el programa, llevar sus tareas y ver sus capturas. | Admin, Colaborador, Tutor redactor |  |
 
 ### Integraciones
 

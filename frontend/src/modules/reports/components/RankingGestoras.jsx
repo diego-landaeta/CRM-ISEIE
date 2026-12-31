@@ -18,6 +18,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, LabelList,
 } from 'recharts';
 import { Trophy } from '@phosphor-icons/react';
+import { useTemaOscuro } from '@/shared/hooks/useTemaOscuro';
 
 // La misma paleta de gráficas que el resto del CRM. No se inventa una nueva:
 // el azul de «Evolución de ventas» ya está en producción y en las dos webs.
@@ -29,16 +30,8 @@ const LIDER = { claro: '#0f4c96', oscuro: '#8fc0f7' };
 const REJILLA = { claro: '#e6e6e6', oscuro: '#2d2d2d' };
 const TEXTO = { claro: '#6b6b6b', oscuro: '#9a9a9a' };
 
-function usaTemaOscuro() {
-  if (typeof document === 'undefined') return false;
-  const t = document.documentElement.getAttribute('data-theme');
-  if (t === 'dark') return true;
-  if (t === 'light') return false;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-}
-
 const eur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+  style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0,
 }).format(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(Number(n) || 0);
 const pct = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(Number(n) || 0)} %`;
@@ -61,7 +54,7 @@ function corto(nombre) {
 
 export default function RankingGestoras({ asesoras = [], mes }) {
   const [medida, setMedida] = useState('cobrado');
-  const oscuro = usaTemaOscuro();
+  const oscuro = useTemaOscuro();
   const m = MEDIDAS.find((x) => x.clave === medida) || MEDIDAS[0];
 
   const datos = useMemo(() => {
@@ -111,9 +104,9 @@ export default function RankingGestoras({ asesoras = [], mes }) {
               type="button"
               onClick={() => setMedida(x.clave)}
               aria-pressed={medida === x.clave}
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+              className={`inline-flex transition-colors items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-sm font-medium ${
                 medida === x.clave
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-muted text-foreground font-semibold'
                   : 'bg-muted text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -182,7 +175,7 @@ export default function RankingGestoras({ asesoras = [], mes }) {
         </ResponsiveContainer>
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         {datos[0].completo} va en cabeza con {m.fmt(tope)}
         {mes ? ` en ${mes}` : ''}. El detalle de cada una, en la tabla de abajo.
       </p>

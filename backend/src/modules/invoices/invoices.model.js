@@ -774,7 +774,7 @@ export async function list({ projectId, projectIds, issuerId, estado, search, fr
   // factura a nombre de su EMPRESA no salía buscando a la persona. Adriana facturó el
   // cobro de Monica Estrada (venta 701, de Fabiola) a «ETC Expert Techonology
   // Consultants SAS», y buscando «Monica» la lista quedaba vacía.
-  if (termino) { conds.push(`(LOWER(i.cliente_nombre) LIKE $${idx} OR LOWER(i.cliente_nif) LIKE $${idx} OR i.codigo LIKE $${idx} OR i.numero::text LIKE $${idx} OR LOWER(COALESCE(i.cliente_email, '')) LIKE $${idx} OR LOWER(COALESCE(l.nombre, '')) LIKE $${idx} OR LOWER(COALESCE(l.email, '')) LIKE $${idx}${idDeFicha(termino) ? ` OR l.id = ${idDeFicha(termino)}` : ''})`); params.push(`%${termino.toLowerCase()}%`); idx++; }
+  if (termino) { conds.push(`(LOWER(i.cliente_nombre) LIKE $${idx} OR LOWER(i.cliente_nif) LIKE $${idx} OR LOWER(i.codigo) LIKE $${idx} OR i.numero::text LIKE $${idx} OR LOWER(COALESCE(i.cliente_email, '')) LIKE $${idx} OR LOWER(COALESCE(l.nombre, '')) LIKE $${idx} OR LOWER(COALESCE(l.email, '')) LIKE $${idx}${idDeFicha(termino) ? ` OR l.id = ${idDeFicha(termino)}` : ''})`); params.push(`%${termino.toLowerCase()}%`); idx++; }
   if (from) { conds.push(`i.fecha_emision >= $${idx++}`); params.push(from); }
   if (to)   { conds.push(`i.fecha_emision <= $${idx++}`); params.push(to); }
   const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
@@ -1595,6 +1595,66 @@ async function datosDelAlumno(conversionId) {
   }
 }
 
+// LOS DATOS DE LA FACTURA ANTERIOR DE LA MISMA VENTA (#1249). La ficha puede
+// estar sin rellenar aunque la primera factura ya saliera con NIF y direccion:
+// la de la cuota siguiente los perdia. Si a la ficha le falta el NIF, o la
+// direccion, se miran las facturas anteriores de ESTA venta, la ultima primero.
+//
+// Van juntos nombre, NIF y direccion, y nunca se mezclan dos personas:
+//   · ficha sin NIF → los de la ultima factura con NIF valido, con su nombre;
+//   · ficha con NIF → solo se completa con una factura de ese mismo NIF.
+// Una anulada no sirve (pudo anularse por llevar mal los datos).
+const sinDato = (v) => ['', '—', '-'].includes(String(v ?? '').trim());
+
+async function completarConFacturaAnterior(conversionId, cliente) {
+  const faltaNif = sinDato(cliente.clienteNif);
+  if (!faltaNif && !sinDato(cliente.clienteDireccion)) return cliente;
+  const { rows } = await query(
+    `SELECT cliente_nombre, cliente_tipo, cliente_nif, cliente_direccion, cliente_ciudad,
+            cliente_cp, cliente_pais, cliente_email
+       FROM invoices
+      WHERE conversion_id = $1 AND tipo = 'normal' AND numero IS NOT NULL
+        AND estado <> 'cancelada' AND anulada_at IS NULL
+      ORDER BY id DESC`, [conversionId]);
+  const validas = rows.filter((f) => !sinDato(f.cliente_nif)
+    && motivoNifNoValido(f.cliente_nif, f.cliente_pais) === null);
+  const nif = faltaNif ? validas[0]?.cliente_nif : cliente.clienteNif;
+  if (!nif) return cliente;
+  const suyas = validas.filter((f) => normalizarNif(f.cliente_nif) === normalizarNif(nif));
+  if (!suyas.length) return cliente;
+  // La direccion se toma entera de una sola factura: calle, ciudad, CP y pais van juntos.
+  const conDireccion = suyas.find((f) => !sinDato(f.cliente_direccion));
+  const deLaFactura = (f) => ({
+    clienteDireccion: f.cliente_direccion,
+    clienteCiudad: sinDato(f.cliente_ciudad) ? undefined : f.cliente_ciudad,
+    clienteCp: sinDato(f.cliente_cp) ? undefined : f.cliente_cp,
+    clientePais: sinDato(f.cliente_pais) ? cliente.clientePais : f.cliente_pais,
+  });
+  // La ficha trae su NIF: solo le faltaba la direccion.
+  if (!faltaNif) return conDireccion ? { ...cliente, ...deLaFactura(conDireccion) } : cliente;
+
+  // El NIF sale de la factura: el nombre y la direccion, tambien. La direccion
+  // de la ficha solo vale si es la misma persona: si paga una empresa, su NIF no
+  // puede ir con la calle de la alumna.
+  const [ultima] = suyas;
+  const nombre = sinDato(ultima.cliente_nombre) ? cliente.clienteNombre : ultima.cliente_nombre;
+  const igual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const quien = {
+    ...cliente,
+    clienteNombre: nombre,
+    clienteTipo: ultima.cliente_tipo || cliente.clienteTipo,
+    clienteNif: ultima.cliente_nif,
+    clienteEmail: ultima.cliente_email || cliente.clienteEmail,
+  };
+  if (conDireccion) return { ...quien, ...deLaFactura(conDireccion) };
+  if (igual(nombre, cliente.clienteNombre)) return quien;
+  return {
+    ...quien,
+    clienteDireccion: undefined, clienteCiudad: undefined, clienteCp: undefined,
+    clientePais: sinDato(ultima.cliente_pais) ? undefined : ultima.cliente_pais,
+  };
+}
+
 /*
   EL PAIS DEL CLIENTE, sin inventarlo. Diego, 23/11/2026: la 2026/1008 de
   ISEIE (Mariano, Buenos Aires) decia «..., España» al final de la direccion,
@@ -1939,7 +1999,10 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     // de la serie, la de esa última, y se avisa (`aviso_fecha`). La proforma no
     // pasa por aquí: lleva la fecha del día en que se hace.
     fechaSiCabe: fechaDelCobro ? fechaPago : null,
-    ...clienteDeLaFactura(conv, datosCliente),
+    // Lo que dio el alumno manda. Si sale con la ficha y le falta algo, la
+    // factura anterior de la misma venta (#1249).
+    ...(datosCliente ? clienteDeLaFactura(conv, datosCliente)
+      : await completarConFacturaAnterior(conversionId, clienteDeLaFactura(conv))),
     clienteTelefono: telefonoClienteFactura(conv),
     // Con adicionales (la apostilla, CRM#1298) el cobro sale desglosado en sus
     // líneas; el IVA, uno solo para toda la factura, como siempre.
