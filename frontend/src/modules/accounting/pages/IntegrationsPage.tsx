@@ -420,7 +420,7 @@ function StripeCard({ projectId }: { projectId: number }) {
 
         <div data-recorrido="stripe-clave">
           <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-            Access token {data?.has_secret && <span className="font-normal text-muted-foreground/80 ml-1">(actualmente: <code className="bg-muted px-1 rounded text-[11px]">{data.secret_preview}</code> — deja vacío para no cambiar)</span>}
+            Access token {data?.has_secret && <span className="font-normal text-muted-foreground/80 ml-1">(actualmente: <code className="bg-muted px-1 rounded text-[11px] break-all">{data.secret_preview}</code> — deja vacío para no cambiar)</span>}
           </label>
           {/* CLAVE RESTRINGIDA DE SOLO LECTURA, NO LA SECRETA.
 
@@ -669,7 +669,7 @@ function StripeLinksCard({ projectId }: { projectId: number }) {
             Clave restringida de escritura
             {data?.has_secret && (
               <span className="font-normal text-muted-foreground/80 ml-1">
-                (actualmente: <code className="bg-muted px-1 rounded text-[11px]">{data.secret_preview}</code>
+                (actualmente: <code className="bg-muted px-1 rounded text-[11px] break-all">{data.secret_preview}</code>
                 {modo && <> · {modo === 'live' ? 'Real' : 'De pruebas'}{restringida ? ', restringida' : ', secreta'}</>}
                 {' '}— deja vacío para no cambiar)
               </span>
@@ -845,7 +845,7 @@ function BrevoCard({ projectId }: { projectId: number }) {
 
         <div>
           <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-            API Key {data?.has_secret && <span className="font-normal text-muted-foreground/80 ml-1">(actualmente: <code className="bg-muted px-1 rounded text-[11px]">{data.secret_preview}</code> — deja vacío para no cambiar)</span>}
+            API Key {data?.has_secret && <span className="font-normal text-muted-foreground/80 ml-1">(actualmente: <code className="bg-muted px-1 rounded text-[11px] break-all">{data.secret_preview}</code> — deja vacío para no cambiar)</span>}
           </label>
           <div className="relative">
             <input
@@ -1055,7 +1055,7 @@ function PaypalCard({ projectId }: { projectId: number }) {
         </div>
         <div>
           <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-            Secret {data?.has_secret && <span className="font-normal text-muted-foreground/80 ml-1">(actualmente: <code className="bg-muted px-1 rounded text-[11px]">{data.secret_preview}</code> — deja vacío para no cambiar)</span>}
+            Secret {data?.has_secret && <span className="font-normal text-muted-foreground/80 ml-1">(actualmente: <code className="bg-muted px-1 rounded text-[11px] break-all">{data.secret_preview}</code> — deja vacío para no cambiar)</span>}
           </label>
           <div className="relative">
             <input type={showKey ? 'text' : 'password'} value={secret} onChange={(e) => setSecret(e.target.value)}
@@ -1263,7 +1263,7 @@ function MoodleCard({ projectId, alCambiar }: { projectId: number; alCambiar: ()
 
         <div>
           <label htmlFor={`moodle-token-${projectId}`} className="text-xs font-semibold text-muted-foreground mb-1 block">
-            Token del campus * {data?.has_secret && <span className="font-normal text-muted-foreground/80 ml-1">(actualmente: <code className="bg-muted px-1 rounded text-[11px]">{data.secret_preview}</code> — deja vacío para no cambiar)</span>}
+            Token del campus * {data?.has_secret && <span className="font-normal text-muted-foreground/80 ml-1">(actualmente: <code className="bg-muted px-1 rounded text-[11px] break-all">{data.secret_preview}</code> — deja vacío para no cambiar)</span>}
           </label>
           <div className="relative">
             <input
