@@ -4,6 +4,8 @@ import { GlobeHemisphereWest, Warning } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
 import { formatCurrencyShort } from '@/shared/lib/format';
+import { useTemaOscuro } from '@/shared/hooks/useTemaOscuro';
+
 // De dónde compran. El país sale del prefijo del teléfono, no de pais_fiscal:
 // ese campo tiene 'España' por defecto en casi todos los registros y daría un
 // 99% España con teléfonos latinoamericanos.
@@ -17,14 +19,6 @@ const OSCURO = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#9085e9'
 const GRIS = { claro: '#8a8a8a', oscuro: '#9a9a9a' };
 
 const SIN_TELEFONO = '— sin teléfono —';
-
-function usaTemaOscuro() {
-  if (typeof document === 'undefined') return false;
-  const t = document.documentElement.getAttribute('data-theme');
-  if (t === 'dark') return true;
-  if (t === 'light') return false;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-}
 
 const eur = (n) => formatCurrencyShort(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
@@ -50,13 +44,7 @@ export default function VentasPorPais({ projectId = null, from = null, to = null
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [todos, setTodos] = useState(false);
-  const [oscuro, setOscuro] = useState(usaTemaOscuro);
-
-  useEffect(() => {
-    const obs = new MutationObserver(() => setOscuro(usaTemaOscuro()));
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => obs.disconnect();
-  }, []);
+  const oscuro = useTemaOscuro();
 
   useEffect(() => {
     let vivo = true;
