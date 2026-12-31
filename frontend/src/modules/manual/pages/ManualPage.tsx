@@ -25,6 +25,8 @@ const ETIQUETA: Record<string, string> = {
   tutores: 'Tutores',
   consultas: 'Consultas de alumnos',
   'mi-campus': 'Mi campus',
+  diplomas: 'Diplomas',
+  certificaciones: 'Certificaciones',
   campanas: 'Campañas',
   seo: 'Tráfico orgánico',
   ia: 'IA y Reportes',
@@ -56,6 +58,8 @@ const CLAVES: Record<string, string> = {
   tutores: 'tutor profesor profesora formaciones porcentaje comisiones iban retirar sin tutor no disponible vacaciones',
   consultas: 'consulta duda alumno chat moodle responder tutora plazo nota interna respuestas guardadas carga de trabajo metricas sin mensajes',
   'mi-campus': 'moodle corregir entregas nota por responder por desarrollar cursos alumnos supervision tutores comisiones',
+  diplomas: 'diploma titulo certifex expediente qr solicitud emitir enviar reenviar dni firma a3 imprenta corregir nombre revocar revertir rechazar verificacion',
+  certificaciones: 'certifex visto bueno propuesto titulo emitir aprobar rechazar campus curso nota avance consultas web centro inscribir campus',
   campanas: 'meta ads google ads publicidad cpa',
   seo: 'seo search console gsc organico keywords',
   ia: 'reportes informes mrr suscripciones excel csv claude',
@@ -220,7 +224,7 @@ function Kbd({ children }: { children: React.ReactNode }) {
 const NAV_GROUPS: { label: string; ids: string[] }[] = [
   { label: 'Empezar',    ids: ['introduccion', 'dashboard', 'atajos'] },
   { label: 'Operación',  ids: ['prospectos', 'clientes', 'productos', 'matriculas', 'whatsapp', 'apostillas', 'tareas'] },
-  { label: 'Campus y tutores', ids: ['tutores', 'consultas', 'mi-campus'] },
+  { label: 'Campus y tutores', ids: ['tutores', 'consultas', 'mi-campus', 'diplomas', 'certificaciones'] },
   { label: 'Cobros',     ids: ['links-pago', 'impagos', 'conciliacion', 'disputas'] },
   { label: 'Análisis',   ids: ['campanas', 'seo', 'ia'] },
   { label: 'Sistema',    ids: ['contabilidad', 'facturacion', 'documentos', 'configuracion', 'integraciones', 'disponibilidad'] },
@@ -835,6 +839,75 @@ export default function ManualPage() {
         <Callout type="info">
           <strong>Quién lo ve:</strong> la tutora, lo suyo. El «Mi campus» de administración y la supervisión de tutores llevan cada uno su permiso.
         </Callout>
+
+        {/* ── DIPLOMAS (#69, Manual-3) ── */}
+        <SectionHeader id="diplomas" label="Diplomas"
+          description="Lo que el alumno pide desde su campus, hasta que el diploma le llega por correo" />
+        <P>
+          El alumno pide su diploma desde el campus y la solicitud llega a <strong>Diplomas</strong>. Desde aquí se revisan sus
+          datos, se emite en Certifex y se le envía. El diploma lleva un <strong>nº de expediente</strong> y un QR para que
+          cualquiera compruebe que es auténtico.
+        </P>
+        <SubHeader>Las pestañas</SubHeader>
+        <FeatureGrid>
+          <FeatureCard title="Pendientes">
+            Las solicitudes por decidir. Las que esperan al alumno se podrán emitir cuando conteste o venza el plazo.
+          </FeatureCard>
+          <FeatureCard title="Terminaron sin pedir">
+            Quien acabó el curso y no lo pidió. «Pasar a pendientes» lo deja por decidir, como si lo hubiera pedido, a tu nombre.
+          </FeatureCard>
+          <FeatureCard title="Emitidos">
+            Los diplomas ya creados, con el estado del aviso: falta enviarlo, enviado o no salió.
+          </FeatureCard>
+          <FeatureCard title="Rechazados, Revocados y Revertidos">
+            Cada uno con su motivo, quién y cuándo. Revertidos guarda el número anulado aunque luego se vuelva a emitir.
+          </FeatureCard>
+        </FeatureGrid>
+        <SubHeader>Emitir un diploma</SubHeader>
+        <Steps items={[
+          { title: 'Revisar los datos', desc: 'El nombre tal como se imprimirá, el DNI (o NIE o pasaporte), el correo y la formación. Sin DNI no se emite: «Poner DNI» lo añade.' },
+          { title: 'Aprobar y emitir', desc: 'Se emite en Certifex con el nombre que escribió el alumno. Se pueden elegir varias y emitirlas a la vez.' },
+          { title: 'Revisar el PDF', desc: 'Queda en «Emitidos», pendiente de aviso. Nada sale al alumno todavía.' },
+          { title: 'Enviar al alumno', desc: 'El correo sale solo cuando pulsas «Enviar». «Reenviar» lo vuelve a mandar.' },
+        ]} />
+        <SubHeader>Si algo está mal</SubHeader>
+        <FeatureGrid>
+          <FeatureCard title="Corregir el nombre o el título">
+            Mismo número y mismo QR. Si el alumno ya lo recibió, usa «Reenviar» para mandarle el corregido.
+          </FeatureCard>
+          <FeatureCard title="Revertir">
+            Anula el número de uno emitido desde el CRM y aún sin enviar. Vuelve a «Aprobados sin diploma» y sale con otro número.
+          </FeatureCard>
+          <FeatureCard title="Rechazar y revocar">
+            Rechazar deja un aviso que hay que aprobar antes de que le llegue al alumno. Revocar anula un diploma emitido y cierra ese curso para el alumno.
+          </FeatureCard>
+        </FeatureGrid>
+        <P>
+          Además: la firma del alumno («Subir firma», sale sobre «El interesado»), el <strong>PDF de imprenta (A3)</strong>,
+          «Copiar enlace de verificación», «Exportar a Excel» con los filtros puestos y «Crear diploma» para uno que no vino del campus.
+        </P>
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> ver Diplomas, emitir, corregir, revocar, revertir y el PDF de imprenta son permisos distintos.
+          Quien solo emite revisa datos, aprueba, emite y envía, pero no rechaza, corrige ni revoca.
+        </Callout>
+
+        {/* ── CERTIFICACIONES (#69, Manual-3) ── */}
+        <SectionHeader id="certificaciones" label="Certificaciones"
+          description="El visto bueno del CRM antes de que Certifex emita un título, y las consultas de su web" />
+        <P>
+          En <strong>Certificaciones</strong> eliges un campus y ves sus cursos y sus alumnos. Certifex no emite nada que no se
+          apruebe aquí: cada alumno propuesto para su título espera el visto bueno del CRM.
+        </P>
+        <Steps items={[
+          { title: 'Elegir campus y curso', desc: '«Solo con trabajo» deja los cursos con algo pendiente. En cada alumno: nota, avance, tareas entregadas y si completó el curso.' },
+          { title: 'Decidir', desc: 'Las pestañas «Por decidir», «Aprobadas», «Rechazadas» y «Todas». «Aprobar y emitir» le da el visto bueno y lo emite en Certifex.' },
+          { title: 'Emitir lo aprobado', desc: 'Todo lo aprobado y sin título del campus o del curso elegido sale de una vez, en tandas.' },
+        ]} />
+        <SubHeader>Consultas de la web</SubHeader>
+        <P>
+          La segunda vista recoge lo que llega desde la web de Certifex, como centros que quieren inscribir su campus. Cada consulta
+          se marca <strong>En curso</strong> o <strong>Resuelta</strong> y lleva una nota interna que solo ve el equipo.
+        </P>
 
         {/* ── CAMPAÑAS ── */}
         <SectionHeader id="campanas" label="Campañas publicitarias"
