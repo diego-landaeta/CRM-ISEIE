@@ -4,9 +4,13 @@ import { AppError } from '../../shared/utils/AppError.js';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
 import * as editar from './permissions.editar.js';
 import * as model from './permissions.model.js';
+import { ROLES_FIJOS } from './catalogo.js';
 
 const permisosSchema = z.record(z.boolean());
 const ROLES_BASE = ['admin', 'gestor', 'lider_equipo', 'soporte', 'project_manager', 'tutor', 'colaborador'];
+// Los roles que puede traer un alta, sacados del catálogo: con una lista a mano
+// faltaba «Tutor redactor» y la vista previa respondía un error de validación.
+const ROLES_DEL_ALTA = ROLES_FIJOS.map((r) => r.clave).filter((r) => r !== 'superadmin');
 
 const rolAMedidaSchema = z.object({
   nombre: z.string().trim().min(1, 'Ponle nombre al rol').max(100),
@@ -78,7 +82,7 @@ export async function guardarExcepciones(req, res, next) {
 // POST /api/permissions/vista-previa-alta   { role, roles_extra, excepciones, projectIds } (#694)
 export async function vistaPreviaDeAlta(req, res, next) {
   try {
-    const roles = z.enum(ROLES_BASE);
+    const roles = z.enum(ROLES_DEL_ALTA);
     const d = validar(z.object({
       role: roles,
       roles_extra: z.array(roles).max(6).default([]),
