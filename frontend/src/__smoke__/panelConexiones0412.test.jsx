@@ -41,7 +41,7 @@ describe('Panel de conexiones · un campus', () => {
     const web = screen.getByTestId('grupo-Web y publicidad');
     expect(within(web).getByText('Con error')).toBeTruthy(); // Google Analytics
     expect(within(web).getByText('Guardado, sin probar')).toBeTruthy(); // Search Console
-    fireEvent.click(screen.getByRole('button', { name: 'Conectar Google Analytics' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Arreglar Google Analytics' }));
     expect(alElegir).toHaveBeenCalledWith(4, 'ga4');
     fireEvent.click(screen.getByRole('button', { name: 'Revisar Stripe' }));
     expect(alElegir).toHaveBeenCalledWith(4, 'stripe');

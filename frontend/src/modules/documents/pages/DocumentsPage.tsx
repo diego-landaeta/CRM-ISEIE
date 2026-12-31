@@ -11,6 +11,10 @@ import InvoiceForm, { type InvoiceFormValues } from '../components/InvoiceForm';
 import CertificateForm from '../components/CertificateForm';
 import AuditDrawer from '../components/AuditDrawer';
 import { getAccessToken } from '@/shared/api/client';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import Pestanas from '@/shared/components/ui/Pestanas';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 type TabKey = 'list' | 'invoice' | 'certificate';
 
@@ -79,10 +83,10 @@ function PreviewModal({ doc, onClose }: PreviewModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="doc-preview-title" className="bg-card rounded-xl border border-border shadow-2xl flex flex-col w-full max-w-5xl max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="doc-preview-title" className="bg-card rounded-lg border border-border flex flex-col w-full max-w-5xl max-h-[92vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
           <div className="flex items-center gap-3">
             <FilePdf size={18} className="text-primary" />
             <span id="doc-preview-title" className="font-semibold text-sm">{doc.number}</span>
@@ -92,21 +96,21 @@ function PreviewModal({ doc, onClose }: PreviewModalProps) {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               onClick={openNewTab}
               aria-label="Abrir previsualización en pestaña nueva"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-xs font-medium border border-border hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+              variant="outline"
               title="Abrir en pestaña nueva"
             >
               <ArrowsOut size={13} /> <span className="hidden sm:inline">Pantalla completa</span>
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={onClose}
               aria-label="Cerrar previsualización"
-              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+              variant="ghost" size="icon" className="h-7 w-7"
             >
               <X size={16} />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -256,42 +260,34 @@ export default function DocumentsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <Pantalla>
       <PageHeader
         title="Certificados"
         subtitle={`Certificados y diplomas de ${activeProject?.nombre || ''}. Las facturas se emiten en Finanzas → Facturación.`}
         actions={
           <>
-            <button
+            <Button
               type="button"
               onClick={() => setTab('certificate')}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+              variant="outline"
             >
               <Certificate size={15} /> <span className="hidden sm:inline">Nuevo</span> Certificado
-            </button>
+            </Button>
           </>
         }
       />
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-border">
-        {TABS.map(t => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => {
-              setTab(t.key);
-              if (t.key !== 'invoice') setDuplicateSeed(null);
-            }}
-            className={`px-4 py-2.5 text-sm font-medium transition-all border-b-2 -mb-px ${
-              tab === t.key
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Pestanas
+        etiqueta="Documentos"
+        activa={tab}
+        onCambiar={(k) => {
+          setTab(k);
+          if (k !== 'invoice') setDuplicateSeed(null);
+        }}
+        pestanas={TABS.map((t) => ({ clave: t.key, texto: t.label }))}
+        className="px-4 lg:px-6"
+      />
 
       {/* Historial */}
       {tab === 'list' && (
@@ -309,172 +305,173 @@ export default function DocumentsPage() {
           ) : (
             <>
               {/* Desktop table */}
-              <div className="hidden md:block bg-card rounded-lg border border-border overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="border-b border-border bg-muted/30">
+              <div className="hidden md:block overflow-x-auto">
+                <Tabla envolver={false}>
+                  <thead>
                     <tr>
-                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Número</th>
-                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Tipo</th>
-                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Cliente / Alumno</th>
-                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Fecha</th>
-                      <th className="px-4 py-3"><span className="sr-only">Acciones</span></th>
+                      <Th>Número</Th>
+                      <Th>Tipo</Th>
+                      <Th>Cliente / Alumno</Th>
+                      <Th>Fecha</Th>
+                      <Th><span className="sr-only">Acciones</span></Th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody>
                     {docs.map(doc => (
-                      <tr key={doc.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-4 py-3 font-mono text-xs font-semibold">{doc.number}</td>
-                        <td className="px-4 py-3">
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                      <Fila key={doc.id}>
+                        <Td className="font-mono text-xs font-semibold">{doc.number}</Td>
+                        <Td>
+                          <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1 ${
                             doc.type === 'invoice'
-                              ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400'
-                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400'
+                              ? 'bg-info-soft text-info-soft-foreground'
+                              : 'bg-warning-soft text-warning-soft-foreground'
                           }`}>
                             {doc.type === 'invoice' ? <Receipt size={11} /> : <Certificate size={11} />}
                             {TYPE_LABEL[doc.type]}
                           </span>
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground">{doc.client_nombre || '—'}</td>
-                        <td className="px-4 py-3 text-muted-foreground text-xs">
+                        </Td>
+                        {/* La columna se queda con el sitio que sobra y corta el nombre: uno largo sacaba la tabla de la pantalla. */}
+                        <Td className="w-full max-w-0 truncate text-muted-foreground" title={doc.client_nombre || undefined}>{doc.client_nombre || '—'}</Td>
+                        <Td className="text-muted-foreground text-xs">
                           {new Date(doc.created_at).toLocaleDateString('es-ES')}
-                        </td>
-                        <td className="px-4 py-3">
+                        </Td>
+                        <Td>
                           <div className="flex items-center gap-1 justify-end">
-                            <button
+                            <Button
                               type="button"
                               onClick={() => setPreviewing(doc)}
                               aria-label={`Previsualizar ${doc.number}`}
-                              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+                              variant="ghost" size="icon" className="h-7 w-7 hover:text-primary"
                               title="Previsualizar"
                             >
                               <Eye size={14} />
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
                               onClick={() => handleDownload(doc)}
                               disabled={downloading === doc.id}
                               aria-label={`Descargar PDF ${doc.number}`}
-                              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                              variant="ghost" size="icon" className="h-7 w-7"
                               title="Descargar PDF"
                             >
                               <Download size={14} />
-                            </button>
+                            </Button>
                             {doc.type === 'invoice' && (
-                              <button
+                              <Button
                                 type="button"
                                 onClick={() => handleDuplicate(doc)}
                                 aria-label={`Duplicar ${doc.number}`}
-                                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                variant="ghost" size="icon" className="h-7 w-7 hover:text-primary"
                                 title="Duplicar como nueva factura"
                               >
                                 <Copy size={14} />
-                              </button>
+                              </Button>
                             )}
-                            <button
+                            <Button
                               type="button"
                               onClick={() => handleRegenerate(doc)}
                               disabled={regenerating === doc.id}
                               aria-label={`Regenerar PDF ${doc.number}`}
-                              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-amber-500 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                              variant="ghost" size="icon" className="h-7 w-7 hover:text-warning-soft-foreground"
                               title="Regenerar PDF desde datos guardados"
                             >
                               <ArrowsClockwise size={14} className={regenerating === doc.id ? 'animate-spin' : ''} />
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
                               onClick={() => handleResendEmail(doc)}
                               disabled={resending === doc.id}
                               aria-label={`Reenviar por email ${doc.number}`}
-                              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-cyan-500 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-cyan-500/40"
+                              variant="ghost" size="icon" className="h-7 w-7 hover:text-cyan-500"
                               title="Reenviar por email al cliente/alumno"
                             >
                               <EnvelopeSimple size={14} className={resending === doc.id ? 'animate-pulse' : ''} />
-                            </button>
+                            </Button>
                             {isSuperadmin && (
-                              <button
+                              <Button
                                 type="button"
                                 onClick={() => setAuditing(doc)}
                                 aria-label={`Ver auditoría de ${doc.number}`}
-                                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-blue-500 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                                variant="ghost" size="icon" className="h-7 w-7 hover:text-info-soft-foreground"
                                 title="Ver historial de auditoría"
                               >
                                 <ListMagnifyingGlass size={14} />
-                              </button>
+                              </Button>
                             )}
-                            <button
+                            <Button
                               type="button"
                               onClick={() => setPendingDelete(doc)}
                               aria-label={`Eliminar ${doc.number}`}
-                              className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-500 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500/40"
+                              variant="ghost" size="icon" className="h-7 w-7 hover:bg-destructive-soft hover:text-destructive"
                               title="Eliminar"
                             >
                               <Trash size={14} />
-                            </button>
+                            </Button>
                           </div>
-                        </td>
-                      </tr>
+                        </Td>
+                      </Fila>
                     ))}
                   </tbody>
-                </table>
+                </Tabla>
               </div>
 
               {/* Mobile cards */}
-              <div className="md:hidden space-y-2">
+              <div className="md:hidden">
                 {docs.map(doc => (
-                  <div key={doc.id} className="bg-card border border-border rounded-lg p-3 flex items-start gap-3">
+                  <div key={doc.id} className="flex items-start gap-3 border-b border-border/60 py-3 px-4 lg:px-6">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1 ${
                           doc.type === 'invoice'
-                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400'
-                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400'
+                            ? 'bg-info-soft text-info-soft-foreground'
+                            : 'bg-warning-soft text-warning-soft-foreground'
                         }`}>
                           {doc.type === 'invoice' ? <Receipt size={10} /> : <Certificate size={10} />}
                           {TYPE_LABEL[doc.type]}
                         </span>
-                        <span className="font-mono text-[11px] font-semibold">{doc.number}</span>
+                        <span className="font-mono text-xs font-semibold">{doc.number}</span>
                       </div>
                       <p className="text-sm truncate">{doc.client_nombre || '—'}</p>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {new Date(doc.created_at).toLocaleDateString('es-ES')}
                       </p>
                     </div>
                     <div className="flex flex-col gap-1 flex-shrink-0">
-                      <button
+                      <Button
                         type="button"
                         onClick={() => setPreviewing(doc)}
                         aria-label={`Previsualizar ${doc.number}`}
-                        className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-muted text-muted-foreground"
+                        variant="ghost" size="icon" className="h-7 w-7"
                       >
                         <Eye size={13} />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => handleDownload(doc)}
                         disabled={downloading === doc.id}
                         aria-label={`Descargar PDF ${doc.number}`}
-                        className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-muted text-muted-foreground disabled:opacity-50"
+                        variant="ghost" size="icon" className="h-7 w-7"
                       >
                         <Download size={13} />
-                      </button>
+                      </Button>
                       {doc.type === 'invoice' && (
-                        <button
+                        <Button
                           type="button"
                           onClick={() => handleDuplicate(doc)}
                           aria-label={`Duplicar ${doc.number}`}
-                          className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-primary"
+                          variant="ghost" size="icon" className="h-7 w-7 hover:text-primary"
                         >
                           <Copy size={13} />
-                        </button>
+                        </Button>
                       )}
-                      <button
+                      <Button
                         type="button"
                         onClick={() => setPendingDelete(doc)}
                         aria-label={`Eliminar ${doc.number}`}
-                        className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-500"
+                        variant="ghost" size="icon" className="h-7 w-7 hover:bg-destructive-soft hover:text-destructive"
                       >
                         <Trash size={13} />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -506,6 +503,6 @@ export default function DocumentsPage() {
         onConfirm={doDelete}
         onCancel={() => setPendingDelete(null)}
       />
-    </div>
+    </Pantalla>
   );
 }

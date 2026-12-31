@@ -40,6 +40,6 @@ export const respuestaLlamadaSchema = z.object({
     .max(500, { message: 'El mensaje no puede pasar de 500 caracteres' })
     .default(''),
 }).refine((v) => !v.activa || v.texto.length > 0, {
-  message: 'Hace falta el texto que se enviara al rechazar la llamada',
+  message: 'Hace falta el texto que se enviará al rechazar la llamada',
   path: ['texto'],
 });

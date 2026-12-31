@@ -164,7 +164,7 @@ export default function ConsultasDelTutor({ tutorId, puedeGestionar, ...resto }:
     <section {...resto} className="mt-6 border-t border-border pt-4 space-y-4" aria-labelledby={`consultas-tutor-${tutorId}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id={`consultas-tutor-${tutorId}`} className="font-bold text-sm">Consultas de alumnos</h3>
+          <h3 id={`consultas-tutor-${tutorId}`} className="font-semibold text-sm">Consultas de alumnos</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             En qué campus atiende las consultas y si está dado de alta en el campus de cada uno.
             Sin matrícula en el campus no recibe consultas de ese campus.
@@ -227,7 +227,7 @@ export default function ConsultasDelTutor({ tutorId, puedeGestionar, ...resto }:
         // Una lista y no una tabla: en el móvil cada campus va en su bloque, sin
         // columnas que se salgan por la derecha.
         <div>
-          <div aria-hidden="true" className="hidden sm:grid grid-cols-[1.4fr_1fr_1.3fr_1fr] gap-3 border-b border-border py-2 text-[11px] uppercase tracking-wide font-semibold text-muted-foreground">
+          <div aria-hidden="true" className="hidden sm:grid grid-cols-[1.4fr_1fr_1.3fr_1fr] gap-3 border-b border-border py-2 text-xs font-semibold text-muted-foreground">
             <span>Campus</span><span>Por</span><span>Matrícula en el campus</span><span>Comprobado</span>
           </div>
           <ul className="divide-y divide-border" aria-label="Campus en los que atiende consultas">

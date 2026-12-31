@@ -300,6 +300,65 @@ export async function guardarLlamada(l) {
   return rows[0] || null;
 }
 
+/**
+ * Las llamadas salientes que nadie marcó desde el CRM (app de Zadarma, extensión
+ * compartida) quedan sin gestora. Pero quien llama suele apuntar la llamada en la
+ * ficha: si en esos minutos la apuntó UNA sola persona en ese prospecto, la llamada
+ * es suya. Con dos personas distintas no se decide. El apunte se enlaza a la llamada
+ * más cercana, para no contarlo dos veces; las demás (reintentos) solo cogen gestora.
+ */
+export async function asignarPorElApunte({ dias = 7, minutos = 30, projectIds = null } = {}) {
+  const { rows } = await query(
+    `WITH pares AS (
+       SELECT ll.id AS llamada_id, i.id AS interaccion_id, i.created_by,
+              abs(extract(epoch FROM i.created_at - ll.inicio)) AS lejos
+         FROM llamadas ll
+         JOIN lead_interactions i ON i.lead_id = ll.lead_id AND i.tipo::text = 'llamada'
+          AND i.created_at BETWEEN ll.inicio - interval '5 minutes' AND ll.inicio + make_interval(mins => $2)
+         JOIN users u ON u.id = i.created_by AND u.active
+        WHERE ll.user_id IS NULL AND ll.direccion = 'saliente'
+          AND ll.inicio > now() - make_interval(days => $1)
+          AND ($3::int[] IS NULL OR ll.project_id = ANY($3::int[]))
+          -- El apunte de otra llamada ya registrada no vale para esta.
+          AND NOT EXISTS (SELECT 1 FROM llamadas o WHERE o.interaccion_id = i.id)
+     ), de_una AS (
+       SELECT llamada_id, min(created_by) AS user_id FROM pares
+        GROUP BY llamada_id HAVING count(DISTINCT created_by) = 1
+     ), cercana AS (
+       SELECT DISTINCT ON (interaccion_id) interaccion_id, llamada_id
+         FROM pares JOIN de_una USING (llamada_id) ORDER BY interaccion_id, lejos, llamada_id
+     ), enlace AS (
+       SELECT llamada_id, min(interaccion_id) AS interaccion_id FROM cercana GROUP BY llamada_id
+     )
+     UPDATE llamadas ll
+        SET user_id = d.user_id, interaccion_id = COALESCE(ll.interaccion_id, e.interaccion_id)
+       FROM de_una d LEFT JOIN enlace e USING (llamada_id)
+      WHERE ll.id = d.llamada_id AND ll.user_id IS NULL
+      RETURNING ll.id`,
+    [dias, minutos, projectIds]
+  );
+  return rows.length;
+}
+
+/** Otra perdida del mismo número hace poco: quien insiste cuatro veces seguidas es UN aviso. */
+export async function yaHuboPerdida({ llamadaId, numero, minutos = 30 }) {
+  const { rows } = await query(
+    `SELECT 1 FROM llamadas ll JOIN llamadas esta ON esta.id = $1
+      WHERE ll.id < esta.id AND ll.numero = $2 AND ll.direccion = 'entrante' AND NOT ll.contestada
+        AND ll.project_id = esta.project_id
+        AND ll.inicio BETWEEN esta.inicio - make_interval(mins => $3) AND esta.inicio + make_interval(mins => $3)
+      LIMIT 1`, [llamadaId, numero, minutos]);
+  return rows.length > 0;
+}
+
+/** Quién atiende a ese prospecto (si sigue activa) y cómo se llama él. */
+export async function fichaDeLaLlamada(leadId) {
+  const { rows: [r] } = await query(
+    `SELECT l.id, l.nombre, u.id AS responsable_id FROM leads l
+       LEFT JOIN users u ON u.id = l.responsable_id AND u.active WHERE l.id = $1`, [leadId]);
+  return r || null;
+}
+
 export async function enlazarInteraccion(llamadaId, interaccionId) {
   await query('UPDATE llamadas SET interaccion_id = $2 WHERE id = $1', [llamadaId, interaccionId]);
 }

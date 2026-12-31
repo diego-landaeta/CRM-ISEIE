@@ -11,5 +11,7 @@ router.get('/:version/pdf', puede('novedades.view'), ctrl.pdf);
 // Mandarlas: solo quien dirige el CRM.
 router.get('/:version/envios', puede('novedades.envios'), ctrl.envios);
 router.post('/:version/enviar', puede('novedades.enviar'), ctrl.enviar);
+router.get('/:version/programada', puede('novedades.enviar'), ctrl.programada);
+router.put('/:version/programada', puede('novedades.enviar'), ctrl.programar);
 
 export default router;

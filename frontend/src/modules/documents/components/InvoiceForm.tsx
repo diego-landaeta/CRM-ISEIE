@@ -14,6 +14,7 @@ import PreviewModal from './PreviewModal';
 import { downloadDoc } from '../lib/downloadDoc';
 import DatePickerInput from './DatePickerInput';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
+import { Button } from '@/shared/components/ui/button';
 
 const inp = 'w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all';
 
@@ -65,7 +66,7 @@ interface InvoiceFormProps {
 const todayLocal = (): string => hoyEnMadrid();
 
 const fmtMoney = (n: number): string =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(n);
+  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2 }).format(n);
 
 export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormProps) {
   const { activeProject } = useProjectContext();
@@ -306,9 +307,9 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
 
   return (
     <>
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(onSubmit)}>
       {/* Numero de factura (peek + override) */}
-      <section className="bg-gradient-to-r from-primary/5 to-transparent border border-primary/20 rounded-lg p-4 flex items-center justify-between gap-4">
+      <section className="border-b border-border px-4 py-4 lg:px-6 flex items-center justify-between gap-4">
         <div className="flex-1 min-w-0">
           <label className="text-xs text-muted-foreground mb-1 block">Número de factura</label>
           <div className="flex items-center gap-2">
@@ -325,14 +326,14 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
               <button
                 type="button"
                 onClick={() => nextNumber != null && setNumeroOverride(String(nextNumber))}
-                className="text-[11px] text-primary hover:underline"
+                className="text-xs text-primary hover:underline"
                 title="Volver al siguiente número automático"
               >
                 Restablecer
               </button>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-1.5">
+          <p className="text-xs text-muted-foreground mt-1.5">
             {overrideEdited
               ? <><span className="font-medium text-foreground">{formattedOverride}</span> · La numeración continuará desde aquí</>
               : <>Siguiente disponible: <span className="font-medium text-foreground">{nextFormatted || '—'}</span></>}
@@ -341,7 +342,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
       </section>
 
       {/* Tipo de factura */}
-      <section className="bg-card border border-border rounded-lg p-5">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <h3 className="font-semibold text-sm mb-3">Tipo de factura</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {TIPO_OPTIONS.map((t) => {
@@ -360,7 +361,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
                 <div className={`font-semibold text-sm ${active ? 'text-primary' : 'text-foreground'}`}>
                   {t.label}
                 </div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">{t.desc}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">{t.desc}</div>
               </button>
             );
           })}
@@ -368,20 +369,20 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
       </section>
 
       {/* Cliente — render condicional según tipo */}
-      <section className="bg-card border border-border rounded-lg p-5">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <div className="flex items-end justify-between gap-3 mb-4">
           <div>
             <h3 className="font-semibold text-sm">
               {tipo === 'contado' ? 'Sin datos de cliente' : 'Datos del cliente'}
             </h3>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {tipo === 'contado'
                 ? 'Las facturas de contado no incluyen datos identificativos del comprador.'
                 : 'Busca por nombre/email para autocompletar desde tu base de prospectos.'}
             </p>
           </div>
           <div className="shrink-0">
-            <label className="text-xs text-muted-foreground mb-1 block">Fecha <span className="text-red-500">*</span></label>
+            <label className="text-xs text-muted-foreground mb-1 block">Fecha <span className="text-destructive">*</span></label>
             <DatePickerInput
               value={fecha}
               onChange={(iso) => setValue('fecha', iso, { shouldDirty: true })}
@@ -397,9 +398,9 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label className="text-xs text-muted-foreground mb-1 block">
-                Nombre y apellido <span className="text-red-500">*</span>
+                Nombre y apellido <span className="text-destructive">*</span>
               </label>
-              <div className={invalidFields.has('Nombre y apellido del cliente') ? 'ring-2 ring-red-400/20 rounded-md' : ''}>
+              <div className={invalidFields.has('Nombre y apellido del cliente') ? 'ring-2 ring-destructive/20 rounded-md' : ''}>
                 <ClientCombobox
                   projectId={activeProject?.id}
                   value={cliente_nombre}
@@ -410,12 +411,12 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">
-                DNI <span className="text-red-500">*</span>
+                DNI <span className="text-destructive">*</span>
               </label>
               <input
                 {...register('cliente_dni')}
                 placeholder="39.064.302"
-                className={inp + (invalidFields.has('DNI del cliente') ? ' border-red-400 ring-2 ring-red-400/20' : '')}
+                className={inp + (invalidFields.has('DNI del cliente') ? ' border-destructive/50 ring-2 ring-destructive/20' : '')}
               />
             </div>
             <div>
@@ -450,22 +451,22 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label className="text-xs text-muted-foreground mb-1 block">
-                Razón social <span className="text-red-500">*</span>
+                Razón social <span className="text-destructive">*</span>
               </label>
               <input
                 {...register('cliente_razon_social')}
                 placeholder="Centro Médico Artemedeci Limitada"
-                className={inp + (invalidFields.has('Razón social') ? ' border-red-400 ring-2 ring-red-400/20' : '')}
+                className={inp + (invalidFields.has('Razón social') ? ' border-destructive/50 ring-2 ring-destructive/20' : '')}
               />
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">
-                NIF <span className="text-red-500">*</span>
+                NIF <span className="text-destructive">*</span>
               </label>
               <input
                 {...register('cliente_nif')}
                 placeholder="77489760-7"
-                className={inp + (invalidFields.has('NIF de la empresa') ? ' border-red-400 ring-2 ring-red-400/20' : '')}
+                className={inp + (invalidFields.has('NIF de la empresa') ? ' border-destructive/50 ring-2 ring-destructive/20' : '')}
               />
             </div>
             <div>
@@ -505,20 +506,20 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
       </section>
 
       {/* Líneas */}
-      <section className="bg-card border border-border rounded-lg p-5">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold text-sm">Conceptos</h3>
-          <button
+          <Button
             type="button"
             onClick={() => append({ descripcion: '', cantidad: 1, precio: '' })}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs text-primary font-semibold hover:bg-primary/5 transition-colors border border-primary/30 hover:border-primary/50"
+            variant="outline" className="text-primary border-primary/30 hover:border-primary/50"
           >
             <Plus size={13} /> Añadir línea
-          </button>
+          </Button>
         </div>
 
         {/* Desktop header */}
-        <div className="hidden sm:grid grid-cols-12 gap-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide px-1 mb-2">
+        <div className="hidden sm:grid grid-cols-12 gap-2 text-xs font-semibold text-muted-foreground px-1 mb-2">
           <span className="col-span-6">Descripción</span>
           <span className="col-span-2 text-center">Cantidad</span>
           <span className="col-span-2 text-center">Precio (€)</span>
@@ -543,7 +544,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
                 />
               </div>
               <div className="col-span-4 sm:col-span-2">
-                <span className="sm:hidden text-[10px] text-muted-foreground block">Cantidad</span>
+                <span className="sm:hidden text-xs text-muted-foreground block">Cantidad</span>
                 <input
                   {...register(`lineas.${i}.cantidad`)}
                   type="number" min="1" step="1"
@@ -553,7 +554,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
                 />
               </div>
               <div className="col-span-4 sm:col-span-2">
-                <span className="sm:hidden text-[10px] text-muted-foreground block">Precio (€)</span>
+                <span className="sm:hidden text-xs text-muted-foreground block">Precio (€)</span>
                 <input
                   {...register(`lineas.${i}.precio`)}
                   type="number" step="0.01" min="0"
@@ -570,7 +571,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
                 onClick={() => remove(i)}
                 disabled={fields.length === 1}
                 aria-label={`Eliminar línea ${i + 1}`}
-                className="col-span-1 flex justify-center text-muted-foreground hover:text-red-500 transition-colors disabled:opacity-30 disabled:cursor-not-allowed pt-2 sm:pt-0"
+                className="col-span-1 flex justify-center text-muted-foreground hover:text-destructive transition-colors disabled:opacity-30 disabled:cursor-not-allowed pt-2 sm:pt-0"
               >
                 <Trash size={14} />
               </button>
@@ -579,7 +580,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
         </div>
 
         {/* Footer: IVA toggle (izq) + totales compactos (der) */}
-        <div className="mt-5 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-5 gap-4 items-start">
+        <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-5 gap-4 items-start">
           <div className="sm:col-span-3 space-y-2">
             <label className="flex items-start gap-2 cursor-pointer text-xs">
               <input
@@ -589,7 +590,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
               />
               <span className="leading-snug">
                 <span className="font-medium">Operación exenta de IVA</span>
-                <span className="block text-[11px] text-muted-foreground">Servicios educativos · Art. 20.1.9° LIVA</span>
+                <span className="block text-xs text-muted-foreground">Servicios educativos · Art. 20.1.9° LIVA</span>
               </span>
             </label>
             {!ivaExento && (
@@ -616,7 +617,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
                 {ivaExento ? '—' : fmtMoney(iva)}
               </span>
             </div>
-            <div className="flex justify-between items-baseline pt-1.5 border-t border-border font-bold text-base">
+            <div className="flex justify-between items-baseline pt-1.5 border-t border-border font-semibold text-base">
               <span>Total</span>
               <span className="text-primary">{fmtMoney(total)}</span>
             </div>
@@ -625,50 +626,50 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
       </section>
 
       {/* Notas / IBAN */}
-      <section className="bg-card border border-border rounded-lg p-5">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <h3 className="font-semibold text-sm mb-3">Notas / Datos bancarios</h3>
-        <p className="text-[11px] text-muted-foreground mb-2">Aparecerá al pie de la factura. Se guarda como predeterminado.</p>
+        <p className="text-xs text-muted-foreground mb-2">Aparecerá al pie de la factura. Se guarda como predeterminado.</p>
         <textarea
           {...register('notas')}
           rows={3}
           className={inp + ' h-auto py-2 font-mono text-xs'}
-          placeholder="IBAN: ES12 1234 5678 9012 3456 7890&#10;Beneficiario: ...&#10;Concepto: ..."
+          placeholder="IBAN: ES12 1234 5678 9012 3456 7890&#10;Beneficiario: …&#10;Concepto: …"
         />
       </section>
 
       {/* Datos del emisor (colapsable — ISEIE) */}
-      <section className="bg-card border border-border rounded-lg overflow-hidden">
+      <section className="border-b border-border bg-card">
         <button
           type="button"
           onClick={() => setEmisorOpen(o => !o)}
           aria-expanded={emisorOpen ? true : undefined}
-          className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="w-full flex items-center justify-between px-4 py-4 text-left lg:px-6 hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <div>
             <h3 className="font-semibold text-sm">Datos del emisor · ISEIE</h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Razón social, NIF, dirección — se guardan como predeterminados</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Razón social, NIF, dirección — se guardan como predeterminados</p>
           </div>
           <CaretDown size={14} className={`text-muted-foreground transition-transform ${emisorOpen ? 'rotate-180' : ''}`} />
         </button>
         {emisorOpen && (
-          <div className="border-t border-border px-4 py-4 space-y-3">
+          <div className="max-w-5xl space-y-3 px-4 pb-4 lg:px-6">
             <div className="flex justify-end gap-1.5">
-              <button
+              <Button
                 type="button"
                 onClick={handleSaveDefaults}
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-[11px] font-medium border border-border bg-card hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+                variant="outline"
                 title="Guardar como predeterminado"
               >
                 <FloppyDisk size={12} /> Guardar
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => { resetDefaults(); toast({ title: 'Defaults restaurados' }); }}
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-[11px] font-medium border border-border bg-card hover:bg-muted transition-colors text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                variant="outline"
                 title="Restaurar"
               >
                 <ArrowCounterClockwise size={12} /> Reset
-              </button>
+              </Button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -693,24 +694,23 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
       </section>
 
       {/* Acciones */}
-      <div className="flex flex-col sm:flex-row justify-end gap-2 sticky bottom-0 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 sm:py-0 bg-background sm:bg-transparent border-t border-border sm:border-0">
-        <button
+      <div className="sticky bottom-0 flex flex-col justify-end gap-2 border-t border-border bg-background px-4 py-3 sm:static sm:flex-row sm:border-0 lg:px-6">
+        <Button
           type="button"
           onClick={handlePreview}
           disabled={previewing || loading}
-          className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          variant="outline"
         >
           <Eye size={16} />
           {previewing ? 'Generando…' : 'Vista previa'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
           disabled={loading || previewing}
-          className="inline-flex items-center justify-center gap-2 h-10 px-6 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <Download size={16} />
           {loading ? 'Generando PDF…' : 'Generar Factura'}
-        </button>
+        </Button>
       </div>
     </form>
 

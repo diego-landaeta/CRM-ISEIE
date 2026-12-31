@@ -133,7 +133,7 @@ export async function createTicket(input: CreateTicketInput): Promise<Ticket | n
   const r = await client.post<Ticket>('/soporte', {
     kind: input.kind || 'question',
     severity: input.severity || 'low',
-    title: input.title?.trim() || '(sin titulo)',
+    title: input.title?.trim() || '(sin título)',
     description: input.description,
     steps: input.steps,
     expected: input.expected,

@@ -1,3 +1,4 @@
+import { notifyUsers } from '../notifications/notifications.service.js';
 import * as model from './zadarma.model.js';
 import { pedirCallback, claveDelTelefono, firmaDelAvisoValida, huellaDelAviso } from './zadarma.client.js';
 import { cogerLinea, quienLlama, soltarLinea } from './zadarma.linea.js';
@@ -198,6 +199,27 @@ async function campusDelAviso(cuerpo, firma) {
 const FECHA_ZADARMA = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/;
 
 /**
+ * Un prospecto llamó y nadie lo cogió: campana a su comercial para que le devuelva la
+ * llamada. Si el número no es de nadie, no hay a quién decírselo: queda en el historial.
+ */
+async function avisarPerdida({ llamadaId, leadId, numero }) {
+  if (!leadId) return;
+  try {
+    const f = await model.fichaDeLaLlamada(leadId);
+    if (!f?.responsable_id || await model.yaHuboPerdida({ llamadaId, numero })) return;
+    await notifyUsers({
+      targetUserIds: [Number(f.responsable_id)], type: 'llamada_perdida',
+      title: `Llamada perdida: ${f.nombre}`,
+      message: `${f.nombre} ha llamado y nadie lo ha cogido. Devuélvele la llamada.`,
+      link_path: `/leads/${f.id}`, metadata: { lead_id: f.id, llamada_id: llamadaId },
+    });
+  } catch (err) {
+    // El aviso no puede hacer que Zadarma reintente: la llamada ya está guardada.
+    logger.warn({ llamadaId, err: err.message }, 'zadarma: no se pudo avisar de la llamada perdida');
+  }
+}
+
+/**
  * Atiende un aviso. Devuelve qué se hizo, para el registro y las pruebas:
  *   { ignorado } · { duplicada } · { llamadaId, leadId, interaccionId }
  * Lanza 401 si la firma no es de ninguna cuenta conectada.
@@ -269,6 +291,7 @@ export async function registrarAviso(cuerpo, firma) {
       logger.warn({ llamadaId: guardada.id, err: err.message }, 'zadarma: no se pudo apuntar la llamada en la ficha');
     }
   }
+  if (!saliente && !contestada) await avisarPerdida({ llamadaId: guardada.id, leadId: lead?.leadId, numero: numeroCrudo.slice(0, 40) });
   return { llamadaId: guardada.id, leadId: lead?.leadId || null, userId: gestora?.userId || null, interaccionId };
 }
 

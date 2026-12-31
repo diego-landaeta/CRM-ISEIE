@@ -23,6 +23,10 @@ router.delete('/colaboraciones/:id', puede('tutores.gestionar'), ctrl.borrarCola
 
 router.get('/ajustes', puede('tutores.gestionar'), ctrl.ajustes);
 router.patch('/ajustes', puede('tutores.ajustes'), ctrl.guardarAjustes);
+// El remitente de «Avisar al tutor», por empresa (CRM#1251 / CRM-ISEIE#869): sin AVISO_TUTOR_FROM en el .env.
+router.get('/ajustes/remitentes', puede('tutores.gestionar'), ctrl.remitentesDelAviso);
+router.put('/ajustes/remitentes/:issuerId', puede('tutores.ajustes'), ctrl.guardarRemitenteDelAviso);
+router.post('/ajustes/remitentes/:issuerId/probar', puede('tutores.ajustes'), ctrl.probarRemitenteDelAviso);
 
 router.get('/simulacion', puede('tutores.mis_cursos', 'tutores.gestionar'), ctrl.simulacion);
 

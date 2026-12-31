@@ -21,7 +21,7 @@ const input = 'h-9 w-full rounded-md border border-border bg-background px-3 tex
 function Campo({ label, hint, children }) {
   return (
     <label className="block space-y-1">
-      <span className="text-[13px] font-medium">{label}</span>
+      <span className="text-sm font-medium">{label}</span>
       {children}
       {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
     </label>
@@ -116,13 +116,13 @@ export default function MarcaSection({ isAdmin }) {
     }
   }
 
-  if (!form) return <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">Cargando…</div>;
+  if (!form) return <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">Cargando…</div>;
 
   const fondo = esHex(form.color_cabecera) ? form.color_cabecera : '#ffffff';
   const acento = esHex(form.theme_color) ? form.theme_color : '#1f4e79';
 
   return (
-    <form onSubmit={guardar} className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <form onSubmit={guardar} className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6">
       <div>
         <h2 className="text-lg font-semibold">Marca en correos y formularios</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -178,7 +178,7 @@ export default function MarcaSection({ isAdmin }) {
               <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="off"
                 placeholder={brevo ? 'xkeysib-… (dejar vacío para no cambiarla)' : 'xkeysib-…'} className={`${input} font-mono`} />
               {brevo && (
-                <button type="button" onClick={quitarBrevo} className="flex-shrink-0 text-xs text-muted-foreground hover:text-red-600">Quitar</button>
+                <button type="button" onClick={quitarBrevo} className="flex-shrink-0 text-xs text-muted-foreground hover:text-destructive">Quitar</button>
               )}
             </div>
           </Campo>
