@@ -1,9 +1,9 @@
-import { sinGestor } from '@/shared/lib/altaAutomatica';
 // @ts-nocheck — Migración piloto a TypeScript (CRM-207). El archivo está
 // renombrado a .tsx, types principales (Lead, Conversion) declarados en
 // `useState<...>(...)` arriba, pero el archivo consume varios componentes UI
 // que aún están en .jsx con tipos inferidos demasiado estrictos. La
 // migración completa de los componentes UI compartidos es follow-up.
+import { sinGestor } from '@/shared/lib/altaAutomatica';
 import NombreGestora from '@/shared/components/ui/NombreGestora';
 
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
