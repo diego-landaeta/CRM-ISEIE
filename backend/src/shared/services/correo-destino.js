@@ -24,6 +24,7 @@ import net from 'node:net';
  */
 
 export const PUERTOS_IMAP = [993, 143];
+export const PUERTOS_SMTP = [465, 587];
 
 /** El modo del servidor de pruebas local. Nunca en producción. */
 export function modoPruebasLocal() {
@@ -31,11 +32,12 @@ export function modoPruebasLocal() {
 }
 
 export const MOTIVO_PUERTO = 'El puerto tiene que ser 993 (TLS) o 143 (STARTTLS).';
+export const MOTIVO_PUERTO_SMTP = 'El puerto tiene que ser 465 (TLS) o 587 (STARTTLS).';
 export const MOTIVO_INTERNO = 'Ese servidor apunta a una dirección interna y no se permite.';
 export const MOTIVO_NO_EXISTE = 'No se encuentra ese servidor.';
 
-export function puertoPermitido(puerto) {
-  return modoPruebasLocal() || PUERTOS_IMAP.includes(Number(puerto));
+export function puertoPermitido(puerto, puertos = PUERTOS_IMAP) {
+  return modoPruebasLocal() || puertos.includes(Number(puerto));
 }
 
 const INTERNAS = new net.BlockList();
@@ -78,8 +80,8 @@ export const resolutor = {
  * Comprueba puerto y servidor. Devuelve `{ ok: true, ip }` con la IP a la que
  * conectar, o `{ ok: false, motivo }`. Nunca lanza.
  */
-export async function destinoSeguro({ host, puerto }) {
-  if (!puertoPermitido(puerto)) return { ok: false, motivo: MOTIVO_PUERTO };
+export async function destinoSeguro({ host, puerto }, { puertos = PUERTOS_IMAP, motivoPuerto = MOTIVO_PUERTO } = {}) {
+  if (!puertoPermitido(puerto, puertos)) return { ok: false, motivo: motivoPuerto };
   let direcciones;
   try {
     direcciones = await resolutor.lookup(host);
