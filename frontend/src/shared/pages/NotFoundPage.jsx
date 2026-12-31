@@ -40,7 +40,7 @@ export default function NotFoundPage() {
         </div>
 
         <div className="border-t border-border pt-5">
-          <p className="text-xs font-bold text-muted-foreground/70 mb-3">Atajos</p>
+          <p className="text-xs font-bold text-tenue mb-3">Atajos</p>
           <div className="grid grid-cols-1 gap-2">
             {QUICK_LINKS.map((l) => {
               const Icon = l.icon;
