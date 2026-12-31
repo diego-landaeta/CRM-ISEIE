@@ -197,7 +197,7 @@ export default function FeedbackPanelPage() {
                     {textoMotivo(m.clave)}
                     {m.clave === 'sin_respuesta' && <span className="ml-2 text-xs font-normal">· depende de nosotros</span>}
                   </span>
-                  <span className="tabular-nums text-muted-foreground">{m.n} · {pct(m.n, totalRespuestas)}</span>
+                  <span className="flex-shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{m.n} · {pct(m.n, totalRespuestas)}</span>
                 </span>
                 <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
                   <span className="block h-full rounded-full bg-primary"
@@ -231,7 +231,7 @@ export default function FeedbackPanelPage() {
                     {(p.opciones || []).map((o) => (
                       <li key={o.clave} className="text-sm">
                         <span className="flex justify-between gap-3"><span>{p.tipo === 'escala' ? `${o.clave} · ${o.texto}` : o.texto}</span>
-                          <span className="tabular-nums text-muted-foreground">{o.n} · {pct(o.n, p.respondieron)}</span></span>
+                          <span className="flex-shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{o.n} · {pct(o.n, p.respondieron)}</span></span>
                         <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-muted">
                           <span className="block h-full rounded-full bg-primary" style={{ width: `${p.respondieron ? (o.n * 100) / p.respondieron : 0}%` }} />
                         </span>

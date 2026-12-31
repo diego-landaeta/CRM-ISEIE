@@ -19,6 +19,10 @@ const STATUS_META = {
   maintenance: { label: 'Mantenimiento', tone: 'sky',   Icon: ArrowClockwise },
 };
 
+// Lo que guarda el servidor, dicho en castellano (salía «warning · investigating»).
+const SEVERIDAD = { info: 'Informativa', warning: 'Media', critical: 'Crítica' };
+const ESTADO_INCIDENCIA = { investigating: 'Investigando', identified: 'Causa localizada', monitoring: 'En observación', resolved: 'Resuelta' };
+
 const TONE_CLASS = {
   green: 'text-[hsl(var(--iseie-green))] bg-[hsl(var(--iseie-green))]/10 ring-[hsl(var(--iseie-green))]/20',
   amber: 'text-warning-soft-foreground bg-warning-soft ring-warning/30',
@@ -121,7 +125,7 @@ export default function StatusPage() {
               <div className="mb-1 text-sm font-semibold">{i.title}</div>
               {i.description && <p className="text-xs leading-relaxed text-muted-foreground">{i.description}</p>}
               <div className="mt-2 text-xs text-tenue">
-                Severidad: {i.severity} · Estado: {i.status}
+                Severidad: {SEVERIDAD[i.severity] || i.severity} · Estado: {ESTADO_INCIDENCIA[i.status] || i.status}
               </div>
             </div>
           ))}

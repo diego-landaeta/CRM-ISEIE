@@ -43,6 +43,8 @@ describe('Status sin falsa alarma', () => {
     render(<StatusPage />);
     expect(await screen.findByText('Hay incidencias activas')).toBeInTheDocument();
     expect(screen.getByText('Correo lento')).toBeInTheDocument();
+    // En castellano, no lo que guarda el servidor («warning · investigating»).
+    expect(screen.getByText('Severidad: Media · Estado: Investigando')).toBeInTheDocument();
   });
 
   it('un componente caído también es incidencia', async () => {
