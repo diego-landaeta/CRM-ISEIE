@@ -6,6 +6,7 @@ import {
 } from '../../shared/config/soloEnPruebas.js';
 import { valorEnPantalla } from '../../shared/config/modulosPantalla.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
+import { horasActivas, borradoActivo } from '../horas/interruptor.js';
 import { githubTableroActivo } from '../tasks/tasks.github.js';
 import { avisoActivo as admisionAvisoActivo } from '../matriculas/admision.aviso.js';
 import { bloqueadosActivo } from '../../shared/services/brevo-bloqueados.service.js';
@@ -15,6 +16,8 @@ import { disputasActivas, correoActivo as disputasCorreoActivo } from '../stripe
 import { cierreActivo } from '../stripe-payments/suscripciones.service.js';
 import { asociacionV2Activa } from '../stripe-payments/asociacion.config.js';
 import { compraDirectaActiva } from '../stripe-payments/compra-directa.service.js';
+import { correoSinAsociarActivo } from '../../jobs/stripeSinAsociarCorreo.js';
+import { asociarClarosActivo } from '../stripe-payments/asociar-claros.js';
 import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { nombreDelPermiso } from '../../shared/utils/faltaPermiso.js';
 
@@ -158,6 +161,16 @@ export const MODULOS = [
     encendido: () => asociacionV2Activa(),
   },
   {
+    clave: 'STRIPE_SIN_ASOCIAR_CORREO_ACTIVO', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Correo de cobros sin asociar',
+    frase: 'A las 9:00, 16:00 y 21:00, un correo a cada comercial con los cobros de Stripe que siguen sin venta. Los que no se sabe de quién son van a los correos de su empresa.',
+    encendido: () => correoSinAsociarActivo(),
+  },
+  {
+    clave: 'STRIPE_ASOCIAR_CLAROS_ACTIVO', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Asociar solos los cobros claros',
+    frase: 'En cada pasada del correo de cobros sin asociar, apunta los que son de una única venta (por correo o nombre) y encajan con una cuota pendiente. No emite factura y se puede deshacer. Necesita encendido el correo de cobros sin asociar.',
+    encendido: () => asociarClarosActivo(),
+  },
+  {
     clave: 'COMPRA_DIRECTA_ACTIVA', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Compra directa en la web',
     frase: 'Un pago de la tienda sin venta previa crea la venta (sin gestora, con la formación como producto). Necesita además las reglas nuevas de asociación.',
     encendido: () => compraDirectaActiva(), requiere: 'STRIPE_ASOCIACION_V2_ACTIVA',
@@ -168,6 +181,16 @@ export const MODULOS = [
     clave: 'MONITASK_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Monitask',
     frase: 'Las horas y la actividad del equipo cada noche, «Equipo › Actividad» y su tarjeta de Integraciones. Apagado, todo /api/monitask contesta «no encontrado».',
     encendido: () => monitaskActivo(),
+  },
+  {
+    clave: 'HORAS_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Control de horas',
+    frase: 'El contador de horas propio: la API del programa de escritorio y sus consultas. Apagado, todo /api/horas contesta «no encontrado».',
+    encendido: () => horasActivas(),
+  },
+  {
+    clave: 'HORAS_BORRADO_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Control de horas: borrar capturas pagadas',
+    frase: 'Una vez al día borra las imágenes de los meses ya pagados, pasado el plazo de los ajustes. Las horas se quedan. No tiene vuelta. Necesita el control de horas.',
+    encendido: () => borradoActivo(), requiere: 'HORAS_ACTIVO',
   },
   {
     clave: 'GITHUB_TABLERO_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Tablero ↔ GitHub',

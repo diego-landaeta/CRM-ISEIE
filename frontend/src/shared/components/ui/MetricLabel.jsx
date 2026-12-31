@@ -39,7 +39,7 @@ export default function MetricLabel({ children, hint, term, className = '', icon
         aria-label={`Definición: ${tooltip}`}
         title={tooltip}
         tabIndex={0}
-        className="text-muted-foreground/50 hover:text-foreground transition-colors cursor-help focus:outline-none focus:ring-2 focus:ring-primary/40 rounded"
+        className="text-tenue hover:text-foreground transition-colors cursor-help focus:outline-none focus:ring-2 focus:ring-primary/40 rounded"
       >
         <Info size={iconSize} weight="regular" />
       </span>

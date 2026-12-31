@@ -18,7 +18,7 @@ export default function ElegirCampus({ campus, que = 'esta pantalla' }: {
 }) {
   if (campus.fijo || campus.opciones.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Buildings size={16} className="text-muted-foreground" aria-hidden="true" />
       <span className="text-sm text-muted-foreground">Campus de {que}:</span>
       <Select<number | null>

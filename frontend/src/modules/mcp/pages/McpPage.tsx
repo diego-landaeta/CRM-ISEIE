@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Robot, Key, Plus, Copy, Trash, ShieldCheck, Buildings, UsersThree, WarningCircle, CheckCircle,
+  Robot, Key, Plus, Copy, Trash, Buildings, WarningCircle, CheckCircle,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import { mcpApi, urlDelMcp, type McpEstado, type McpPersona, type McpToken } from '../api/mcp.api';
@@ -13,6 +14,10 @@ import ActividadMcp from '../components/ActividadMcp';
 import InterruptorMcp from '../components/InterruptorMcp';
 import ConsultasDisponibles from '../components/ConsultasDisponibles';
 import SeguridadMcp from '../components/SeguridadMcp';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 /**
  * Conexión → MCP.
@@ -83,13 +88,13 @@ function Bloque({ titulo, texto }: { titulo: string; texto: string }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-muted-foreground uppercase">{titulo}</p>
+        <p className="text-xs font-medium text-muted-foreground">{titulo}</p>
         <button
           onClick={() => copiar(texto)}
           className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
         ><Copy size={12} weight="bold" /> Copiar</button>
       </div>
-      <pre className="text-[12px] bg-muted rounded-md p-3 overflow-x-auto whitespace-pre-wrap break-all">{texto}</pre>
+      <pre className="text-xs bg-muted rounded-md p-3 overflow-x-auto whitespace-pre-wrap break-all">{texto}</pre>
     </div>
   );
 }
@@ -177,11 +182,13 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
   }
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title="Conexión MCP"
         subtitle="Conecta Claude al CRM para consultar prospectos, ventas y facturas · solo consulta"
       />
+      {/* Cada panel, un bloque de borde a borde (pasada 3): los de components/ traen su caja. */}
+      <div className={`${BLOQUES_PLANOS} [&>*:empty]:hidden`}>
 
       {/* Interruptor de emergencia (#196): aviso para todos si está apagado; botón para super admin. */}
       {estado?.interruptor && (
@@ -201,7 +208,7 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
       )}
 
       {!estado?.tieneAcceso ? (
-        <div className="bg-card border border-border rounded-lg">
+        <div>
           <EmptyState
             icon={Robot}
             title="No tienes acceso al MCP"
@@ -211,9 +218,8 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
       ) : (
         <>
           {/* Alcance: lo primero que tiene que quedar claro es QUE va a ver Claude. */}
-          <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+          <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <ShieldCheck size={18} weight="bold" className="text-success" />
               <h2 className="font-semibold text-sm">Lo que Claude podrá consultar{estado.puedeAdministrar ? '' : ' con tu URL personal'}</h2>
             </div>
             <p className="text-sm text-muted-foreground">
@@ -242,7 +248,7 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
 
           {/* #326: el super admin puede rechazar cualquier Claude conectado, por si una URL se cuela. */}
           {!!estado.conexionesDelEquipo?.length && (
-            <div className="bg-card border border-border rounded-lg p-4 space-y-2">
+            <div className="space-y-2">
               <h2 className="font-semibold text-sm">Claude conectados del equipo</h2>
               <p className="text-xs text-muted-foreground">
                 Cada Claude conectado con la URL de otra persona. Los pendientes los autoriza su dueño;
@@ -256,7 +262,7 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
 
           {/* El token recien creado, UNA vez. */}
           {nuevo && (
-              <div className="border border-success/30 bg-success-soft rounded-lg p-4 space-y-3">
+              <div className="!bg-success-soft space-y-3">
               <div className="flex items-start gap-2">
                 <CheckCircle size={20} weight="fill" className="text-success flex-shrink-0 mt-0.5" />
                 <div>
@@ -277,19 +283,18 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
                   <Bloque titulo="Solo el token" texto={nuevo} />
                 </div>
               </details>
-              <button
+              <Button
                 onClick={() => setNuevo(null)}
-                className="h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted"
-              >Ya lo he copiado</button>
+                variant="ghost" className="text-primary"
+              >Ya lo he copiado</Button>
             </div>
           )}
 
           {/* Mis URLs: las gestoras con acceso. Quien administra usa las conexiones de arriba y
               solo ve aquí las URLs sueltas que le queden vivas, para revocarlas. */}
           {(!estado.puedeAdministrar || estado.tokens.some((t) => t.vivo)) && (
-          <div className="bg-card border border-border rounded-lg overflow-hidden">
-            <div className="p-4 border-b border-border flex flex-wrap items-center gap-2">
-              <Key size={18} weight="bold" className="text-primary" />
+          <div>
+            <div className="pb-3 flex flex-wrap items-center gap-2">
               <div className="flex-1 min-w-[200px]">
                 <h2 className="font-semibold text-sm">{estado.puedeAdministrar ? 'URLs sin conexión' : 'Tu URL personal'}</h2>
                 <p className="text-xs text-muted-foreground">
@@ -312,13 +317,12 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
                 onKeyDown={(e) => { if (e.key === 'Enter') crear(); }}
                 maxLength={100}
                 placeholder="Nombre, p. ej. «Claude del portátil»"
-                className="h-9 px-3 rounded-md border border-border bg-card text-sm min-w-[220px] focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(inputClass, 'h-9 px-3 min-w-[220px] w-auto')}
               />
-              <button
+              <Button
                 onClick={crear}
                 disabled={creando || !nombre.trim()}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
-              ><Plus size={14} weight="bold" /> Crear mi URL personal</button>
+              ><Plus size={14} /> Crear mi URL personal</Button>
               </>)}
             </div>
             {!estado.tokens.length ? (
@@ -327,58 +331,58 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
                   ? `Crea una para conectar tu Claude. Caduca a los ${estado.diasDeVida} días.`
                   : 'Crea una para conectar tu Claude. No caduca: funciona hasta que la revoques.'} />
             ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50">
-                  <tr className="text-[11px] uppercase text-muted-foreground">
-                    <th className="text-left font-bold px-4 py-2.5">Nombre</th>
-                    <th className="text-left font-bold px-4 py-2.5">URL</th>
-                    <th className="text-left font-bold px-4 py-2.5">Creado</th>
-                    <th className="text-left font-bold px-4 py-2.5">Caduca</th>
-                    <th className="text-left font-bold px-4 py-2.5">Último uso</th>
-                    <th className="px-4 py-2.5"></th>
+              <Tabla>
+                <thead>
+                  <tr>
+                    <Th>Nombre</Th>
+                    <Th>URL</Th>
+                    <Th>Creado</Th>
+                    <Th>Caduca</Th>
+                    <Th>Último uso</Th>
+                    <Th></Th>
                   </tr>
                 </thead>
                 <tbody>
                   {estado.tokens.map((t) => (
-                    <tr key={t.id} className={`border-b border-border last:border-0 ${t.vivo ? '' : 'opacity-50'}`}>
-                      <td className="px-4 py-3 font-semibold">{t.nombre}</td>
-                      <td className="px-4 py-3"><code className="text-[13px] text-muted-foreground">{t.prefijo}…</code></td>
-                      <td className="px-4 py-3 text-muted-foreground">{fecha(t.created_at)}</td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                    <Fila key={t.id} className={`${t.vivo ? '' : 'opacity-50'}`}>
+                      <Td className="font-medium">{t.nombre}</Td>
+                      <Td><code className="text-sm text-muted-foreground">{t.prefijo}…</code></Td>
+                      <Td className="text-muted-foreground">{fecha(t.created_at)}</Td>
+                      <Td className="py-1.5 text-muted-foreground">
                         {t.revoked_at ? (MOTIVO[t.revocado_motivo || ''] || 'Revocada') : !t.vivo ? 'Caducada' : t.expires_at ? fecha(t.expires_at) : 'Nunca'}
                         {/* Y cuándo volverá a pedir el código (#192, Diego 05/10). */}
                         {t.vivo && <div className="mt-1"><EstadoCodigoUrl codigo={t.codigo} tokenId={t.id} onCambio={cargar} /></div>}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                      </Td>
+                      <Td className="py-1.5 text-muted-foreground">
                         {fecha(t.last_used_at)}
                         {/* Desde dónde (#194): para notar un cliente o una IP que no son tuyos. */}
                         {t.last_used_at && (t.last_used_cliente || t.last_used_ip) && (
-                          <span className="block text-[11px]" title={t.last_used_cliente || ''}>
+                          <span className="block text-xs" title={t.last_used_cliente || ''}>
                             {[nombreDelCliente(t.last_used_cliente), t.last_used_ip].filter(Boolean).join(' · ')}
                           </span>
                         )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
+                      </Td>
+                      <Td numero>
                         {t.vivo && (
-                          <button
+                          <Button
                             onClick={() => revocar(t)}
                             aria-label={`Revocar la URL ${t.nombre}`}
-                            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border text-xs font-semibold text-muted-foreground hover:text-destructive hover:border-destructive/30"
-                          ><Trash size={14} weight="bold" /> Revocar</button>
+                            variant="ghost" className="hover:text-destructive hover:bg-destructive-soft"
+                          ><Trash size={14} /> Revocar</Button>
                         )}
-                      </td>
-                    </tr>
+                      </Td>
+                    </Fila>
                   ))}
                 </tbody>
-              </table>
+              </Tabla>
             )}
           </div>
           )}
 
           {/* Como conectar */}
-          <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+          <div className="space-y-3">
             <h2 className="font-semibold text-sm">Cómo conectar Claude</h2>
-            <ol className="text-sm text-muted-foreground list-decimal pl-5 space-y-1">
+            <ol className="text-sm text-muted-foreground list-decimal pl-6 space-y-1">
               <li>
                 {estado.puedeAdministrar
                   ? <>Pulsa <strong>Sacar mi URL</strong> en una conexión (o crea una con <strong>Nueva conexión con Claude</strong>) y cópiala.</>
@@ -429,32 +433,31 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
 
       {/* Quien tiene acceso: solo super admin y admin. */}
       {estado?.puedeAdministrar && (
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
-          <div className="p-4 border-b border-border flex items-center gap-2">
-            <UsersThree size={18} weight="bold" className="text-primary" />
+        <div>
+          <div className="pb-3">
             <h2 className="font-semibold text-sm">Quién tiene acceso</h2>
           </div>
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50">
-              <tr className="text-[11px] uppercase text-muted-foreground">
-                <th className="text-left font-bold px-4 py-2.5">Persona</th>
-                <th className="text-left font-bold px-4 py-2.5">Rol</th>
-                <th className="text-left font-bold px-4 py-2.5">URLs activas</th>
-                <th className="text-left font-bold px-4 py-2.5">Último uso</th>
-                <th className="text-left font-bold px-4 py-2.5">Acceso</th>
+          <Tabla>
+            <thead>
+              <tr>
+                <Th>Persona</Th>
+                <Th>Rol</Th>
+                <Th>URLs activas</Th>
+                <Th>Último uso</Th>
+                <Th>Acceso</Th>
               </tr>
             </thead>
             <tbody>
               {personas.map((p) => (
-                <tr key={p.id} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3">
-                    <p className="font-semibold">{p.nombre}</p>
+                <Fila key={p.id}>
+                  <Td className="py-1.5">
+                    <p className="font-medium">{p.nombre}</p>
                     <p className="text-xs text-muted-foreground">{p.email}</p>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{ROL[p.role] || p.role}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{p.tokens_vivos}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{fecha(p.ultimo_uso)}</td>
-                  <td className="px-4 py-3">
+                  </Td>
+                  <Td className="text-muted-foreground">{ROL[p.role] || p.role}</Td>
+                  <Td className="text-muted-foreground">{p.tokens_vivos}</Td>
+                  <Td className="text-muted-foreground">{fecha(p.ultimo_uso)}</Td>
+                  <Td>
                     {p.porRol ? (
                       <span className="text-xs text-muted-foreground">Por su rol</span>
                     ) : (
@@ -469,13 +472,14 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
                         <span className="text-xs">{p.tieneAcceso ? 'Sí' : 'No'}</span>
                       </label>
                     )}
-                  </td>
-                </tr>
+                  </Td>
+                </Fila>
               ))}
             </tbody>
-          </table>
+          </Tabla>
         </div>
       )}
-    </div>
+      </div>
+    </Pantalla>
   );
 }

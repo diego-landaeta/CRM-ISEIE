@@ -42,6 +42,7 @@ const mapaDeAhora = (p) => resolverPermisos({
 // 2.6.0 (03/11/2026): a la foto se le sumaron las pantallas NUEVAS (Consultas, Moodle,
 // Cursos pendientes, Pregunta a tus datos). Son entradas que antes no existían, no cambios
 // de acceso: lo de antes sigue igual y lo aprobado sigue en `cambios-aprobados.js`.
+// Y «Horas» (#1329), el control de horas propio: pantalla nueva, apagada de serie.
 // Igual con «Sistema › Correos» (#701, 24/11/2026): la Bandeja de los buzones, pantalla nueva.
 const FOTO = path.resolve(__dirname, 'fixtures/menu-por-perfil-423.json');
 
@@ -148,8 +149,10 @@ describe('menú por perfil (#423)', () => {
   it('cada traslado pide en su entrada nueva los permisos de las viejas, ni uno más', () => {
     for (const t of TRASLADOS_DE_MENU) {
       // `t.a` está escrito con los nombres de antes del reparto por bloques (CRM#900).
-      const [seccion, etiqueta] = reubicar(t.a).split(' › ');
-      const entrada = NAV_SECTIONS.find((s) => s.label === seccion)?.items.find((i) => i.label === etiqueta);
+      // Con el menú corto (gemela de CRM#1441) puede ser una pestaña: «Bloque › Entrada › Pestaña».
+      const [seccion, etiqueta, pestana] = reubicar(t.a).split(' › ');
+      const deLaSeccion = NAV_SECTIONS.find((s) => s.label === seccion)?.items.find((i) => i.label === etiqueta);
+      const entrada = pestana ? deLaSeccion?.children?.find((c) => c.label === pestana) : deLaSeccion;
       expect(entrada, t.a).toBeTruthy();
       expect(new Set([].concat(entrada.permiso)), t.id).toEqual(new Set(t.de.map((d) => d.permiso)));
       expect('aprobadoPor' in t, `${t.id}: falta aprobadoPor`).toBe(true);

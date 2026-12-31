@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import SelectorDeSesion, { type SesionElegida } from '../components/SelectorDeSesion';
 import { Link } from 'react-router-dom';
 import {
-  WhatsappLogo, QrCode, CheckCircle, WarningCircle, ArrowClockwise,
+  QrCode, CheckCircle, WarningCircle, ArrowClockwise,
   SignOut, DeviceMobile, ArrowsClockwise, X, PhoneX,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
@@ -10,6 +10,9 @@ import { toast } from '@/shared/hooks/useToast';
 import { chatApi, type ConexionWhatsapp } from '../api/whatsapp.api';
 // El recorrido guiado de la pantalla (#941, tanda D).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla, Seccion, SeccionesLadoALado } from '@/shared/components/ui/Seccion';
 // Los paneles comparten aspecto con los del chat: es la misma pantalla.
 import './chat.css';
 
@@ -227,76 +230,74 @@ export default function ConexionPage() {
 
   // `color-scheme` oscuro en el tema oscuro: las casillas y los botones de opcion los pinta el
   // navegador y no siguen los tokens; sin esto salian claros (#128).
+  // Rediseño CRM#1441: de borde a borde, sin tarjetas; cada bloque en su sección.
   return (
-    <div className="max-w-5xl mx-auto space-y-4 dark:[color-scheme:dark] [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
-      <div className="bg-card border border-border rounded-lg p-5">
-        {/* Se parte en dos filas cuando no cabe. Antes era una sola fila con el
-            titulo, el selector y dos botones: en un telefono el titulo se
-            quedaba con dos centimetros y salia una palabra por linea. El ancho
-            minimo del bloque de texto es lo que fuerza a los botones a bajar. */}
-        <div className="flex flex-wrap items-start gap-3">
-          <WhatsappLogo size={32} weight="duotone" className="text-success shrink-0" />
-          <div className="flex-1 min-w-[220px]">
-            <h1 className="text-lg font-bold">
-              {sesion.esMia ? 'Tu WhatsApp' : `WhatsApp de ${sesion.nombre}`}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {sesion.esMia
-                ? 'Tu número, tus conversaciones. Cada persona del equipo enlaza el suyo y nadie más ve lo tuyo.'
-                : `Estás enlazando el número de ${sesion.nombre}. Necesitas su móvil delante para meter el código.`}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-1 ml-auto">
+    <Pantalla className="dark:[color-scheme:dark] max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      <PageHeader
+        title={sesion.esMia ? 'Tu WhatsApp' : `WhatsApp de ${sesion.nombre}`}
+        subtitle={sesion.esMia
+          ? 'Tu número, tus conversaciones. Cada persona del equipo enlaza el suyo y nadie más ve lo tuyo.'
+          : undefined}
+        actions={(
+          <>
             <SelectorDeSesion valor={sesion} onCambiar={setSesion} />
-            <Link to="/whatsapp/ayuda" title="Como se usa"
-              className="p-2 rounded-md hover:bg-muted text-muted-foreground text-xs font-medium whitespace-nowrap">
-              ¿Cómo se hace?
-            </Link>
-            <button type="button" onClick={mirar} title="Comprobar ahora"
-              className="p-2 rounded-md hover:bg-muted text-muted-foreground">
-              <ArrowClockwise size={16} />
-            </button>
-            <VerRecorrido id="whatsapp-conexion" compacto />
-          </div>
-        </div>
+            <Button variant="ghost" className="max-sm:hidden" asChild>
+              <Link to="/whatsapp/ayuda" title="Cómo se usa">¿Cómo se hace?</Link>
+            </Button>
+            <Button variant="ghost" size="icon" onClick={mirar} title="Comprobar ahora">
+              <ArrowClockwise size={16} aria-hidden="true" />
+            </Button>
+            <VerRecorrido id="whatsapp-conexion" />
+          </>
+        )}
+      />
 
-        <div data-recorrido="wa-conexion-estado" className="mt-4 flex items-center gap-2 text-sm">
-          {estado === null ? (
-            <span className="text-muted-foreground">Comprobando…</span>
-          ) : !estado.configurado ? (
-            <>
-              <WarningCircle size={18} weight="fill" className="text-warning-soft-foreground shrink-0" />
-              <span className="text-warning-soft-foreground">{estado.motivo}</span>
-            </>
-          ) : conectado ? (
-            <>
-              <CheckCircle size={18} weight="fill" className="text-success shrink-0" />
-              <span>
-                Conectado como{' '}
-                <strong>{estado.nombre || (estado.numero ? `+${estado.numero}` : estado.instancia)}</strong>
-              </span>
-            </>
-          ) : (
-            <>
-              <WarningCircle size={18} weight="fill" className="text-warning-soft-foreground shrink-0" />
-              <span className="text-warning-soft-foreground">
-                Todavía no has enlazado tu número.
-              </span>
-            </>
-          )}
-        </div>
+      {/* El subtítulo no se ve en la barra; enlazando el de otra persona, lo que
+          hace falta (su móvil delante) se dice a la vista. */}
+      {!sesion.esMia && (
+        <p className="border-b border-border bg-info-soft px-4 py-2 text-sm text-info-soft-foreground lg:px-6">
+          Estás enlazando el número de {sesion.nombre}. Necesitas su móvil delante para meter el código.
+        </p>
+      )}
 
-        {/* En pantalla ancha, el aviso y las opciones van uno al lado del otro:
-            apilados dejaban media pantalla vacia a la derecha. */}
-        <div className="grid lg:grid-cols-2 gap-4 items-start">
-        {estado?.configurado && !conectado && !qr && (
-          <div data-recorrido="wa-conexion-aviso" className="mt-4 border border-warning/30 bg-warning-soft rounded-lg p-4">
-            <p className="font-semibold text-warning-soft-foreground mb-2 text-sm">
-              {sesion.esMia
-                ? 'Antes de enlazar tu número, lee esto'
-                : `Vas a enlazar el número de ${sesion.nombre}. Que lo lea esa persona:`}
-            </p>
-            <ul className="text-sm text-warning-soft-foreground space-y-1.5 leading-relaxed">
+      <div data-recorrido="wa-conexion-estado" className="flex items-center gap-2 border-b border-border bg-card px-4 py-3 text-sm lg:px-6">
+        {estado === null ? (
+          <span className="text-muted-foreground">Comprobando…</span>
+        ) : !estado.configurado ? (
+          <>
+            <WarningCircle size={18} weight="fill" className="text-warning-soft-foreground shrink-0" />
+            <span className="text-warning-soft-foreground">{estado.motivo}</span>
+          </>
+        ) : conectado ? (
+          <>
+            <CheckCircle size={18} weight="fill" className="text-success shrink-0" />
+            <span>
+              Conectado como{' '}
+              <strong>{estado.nombre || (estado.numero ? `+${estado.numero}` : estado.instancia)}</strong>
+            </span>
+          </>
+        ) : (
+          <>
+            <WarningCircle size={18} weight="fill" className="text-warning-soft-foreground shrink-0" />
+            <span className="text-warning-soft-foreground">
+              Todavía no has enlazado tu número.
+            </span>
+          </>
+        )}
+      </div>
+
+      {/* En pantalla ancha, el aviso y las opciones van uno al lado del otro:
+          apilados dejaban media pantalla vacia a la derecha. */}
+      {estado?.configurado && !conectado && !qr && (
+        <SeccionesLadoALado>
+          <Seccion
+            data-recorrido="wa-conexion-aviso"
+            className="bg-warning-soft text-warning-soft-foreground"
+            titulo={sesion.esMia
+              ? 'Antes de enlazar tu número, lee esto'
+              : `Vas a enlazar el número de ${sesion.nombre}. Que lo lea esa persona:`}
+          >
+            <ul className="max-w-3xl space-y-1.5 text-sm leading-relaxed">
               <li>· El número queda vinculado al CRM. Esta <strong>no es la vía oficial de
                   WhatsApp</strong> y WhatsApp <strong>puede bloquearlo</strong>.</li>
               <li>· Mejor un <strong>número de empresa, nunca el personal</strong>. Si lo
@@ -307,254 +308,267 @@ export default function ConexionPage() {
               <li>· Se puede <strong>desvincular cuando se quiera</strong>, desde aquí o desde
                   Dispositivos vinculados en el móvil.</li>
             </ul>
-            <label className="flex items-start gap-2 mt-3 pt-3 border-t border-warning/30 cursor-pointer">
+            <label className="mt-3 flex cursor-pointer items-start gap-2 border-t border-warning/30 pt-3">
               <input type="checkbox" checked={enterado} className="mt-0.5"
                 onChange={(e) => setEnterado(e.target.checked)} />
-              <span className="text-sm font-medium text-warning-soft-foreground">
+              <span className="text-sm font-medium">
                 {sesion.esMia
                   ? 'Lo he leído y enlazo mi número sabiéndolo'
                   : `${sesion.nombre} lo ha leído y enlaza su número sabiéndolo`}
               </span>
             </label>
             {!sesion.esMia && (
-              <p className="text-xs text-warning-soft-foreground/80 mt-2">
+              <p className="mt-2 text-xs text-warning-soft-foreground/80">
                 Queda escrito que lo enlazaste tu en su nombre.
               </p>
             )}
-          </div>
-        )}
+          </Seccion>
 
-        {estado?.configurado && !conectado && !qr && (
-          <div data-recorrido="wa-conexion-historial" className="mt-4">
-            <p className="text-sm font-semibold mb-1">¿Qué se trae del móvil?</p>
-            <p className="text-xs text-muted-foreground mb-2">
-              Lo que traigas se guarda en la base del CRM y ya no se quita solo.
-            </p>
+          <Seccion
+            data-recorrido="wa-conexion-historial"
+            titulo="¿Qué se trae del móvil?"
+            detalle="Lo que traigas se guarda en la base del CRM y ya no se quita solo."
+          >
             <div className="grid gap-2">
               {([
                 {
                   id: 'cero',
                   titulo: 'Empezar de cero',
-                  etiqueta: 'recomendado',
+                  etiqueta: 'Recomendado',
                   pie: 'Nada del pasado: solo lo que llegue a partir de ahora. Es lo que hace falta para trabajar, y lo único que no mete tus conversaciones antiguas en el servidor de la empresa.',
                 },
                 {
                   id: 'rápido',
                   titulo: 'El último mes',
-                  pie: 'Las conversaciones de los últimos 30 días. Util si vienes atendiendo a gente por ese número y no quieres perder el hilo.',
+                  pie: 'Las conversaciones de los últimos 30 días. Útil si vienes atendiendo a gente por ese número y no quieres perder el hilo.',
                 },
                 {
                   id: 'todo',
                   titulo: 'Todo el historial',
-                  etiqueta: 'piénsatelo',
+                  etiqueta: 'Piénsatelo',
                   pie: 'TODO lo que tenga el móvil, incluido lo personal y los grupos. En un número con años de uso son decenas de miles de mensajes, tarda un buen rato y llega por tandas.',
                 },
               ] as const).map((o) => (
                 <label key={o.id}
-                  className={`flex gap-2.5 items-start p-2.5 rounded-md border cursor-pointer ${
-                    modo === o.id ? 'border-success bg-success-soft' : 'border-border hover:bg-muted/50'}`}>
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-[7px] border p-2.5 transition-colors ${
+                    modo === o.id ? 'border-primary bg-info-soft' : 'border-border hover:bg-muted/40'}`}>
                   <input type="radio" name="modo" checked={modo === o.id}
                     onChange={() => setModo(o.id)} className="mt-0.5" />
                   <span className="text-sm leading-tight">
-                    <strong>{o.titulo}</strong>
+                    <strong className="font-semibold">{o.titulo}</strong>
                     {'etiqueta' in o && o.etiqueta && (
-                      <span className={`ml-1.5 text-[11px] px-1.5 py-0.5 rounded font-semibold ${
-                        o.etiqueta === 'recomendado'
+                      <span className={`ml-1.5 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
+                        o.etiqueta === 'Recomendado'
                           ? 'bg-success-soft text-success-soft-foreground'
                           : 'bg-warning-soft text-warning-soft-foreground'}`}>
                         {o.etiqueta}
                       </span>
                     )}
-                    <span className="block text-xs text-muted-foreground mt-0.5">{o.pie}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{o.pie}</span>
                   </span>
                 </label>
               ))}
             </div>
-          </div>
-        )}
-        </div>
+          </Seccion>
+        </SeccionesLadoALado>
+      )}
 
-        <div data-recorrido={estado?.configurado || conectado ? 'wa-conexion-boton' : undefined} className="mt-4 flex flex-wrap gap-2">
-          {estado?.configurado && !conectado && (
-            <button type="button" onClick={() => pedirQR()} disabled={pidiendo || (!enterado && !qr)}
-              className="h-9 px-3 rounded-md bg-success text-success-foreground text-sm font-semibold inline-flex items-center gap-2 hover:bg-success/90 disabled:opacity-50">
-              <QrCode size={16} weight="bold" />
-              {pidiendo
-                ? (reintento ? `Reintentando (${reintento} de 3)…` : 'Pidiendo código…')
-                : qr ? 'Pedir otro código'
-                : sesion.esMia ? 'Enlazar mi número' : `Enlazar el número de ${sesion.nombre}`}
-            </button>
-          )}
-          {conectado && (
-            <button type="button" onClick={() => setConfirmando(true)} disabled={cerrando}
-              className="h-9 px-3 rounded-md border border-destructive/30 text-destructive-soft-foreground text-sm font-semibold inline-flex items-center gap-2 hover:bg-destructive-soft disabled:opacity-50">
-              <SignOut size={16} weight="bold" />
-              {cerrando ? 'Desvinculando…' : 'Desvincular mi número'}
-            </button>
-          )}
-        </div>
+      {/* Vacío (sin configurar) no ocupa sitio: `empty:hidden`. */}
+      <div data-recorrido={estado?.configurado || conectado ? 'wa-conexion-boton' : undefined}
+        className="flex flex-wrap gap-2 border-b border-border bg-card px-4 py-3 empty:hidden lg:px-6">
+        {estado?.configurado && !conectado && (
+          <Button onClick={() => pedirQR()} disabled={pidiendo || (!enterado && !qr)}>
+            <QrCode size={16} weight="bold" aria-hidden="true" />
+            {pidiendo
+              ? (reintento ? `Reintentando (${reintento} de 3)…` : 'Pidiendo código…')
+              : qr ? 'Pedir otro código'
+              : sesion.esMia ? 'Enlazar mi número' : `Enlazar el número de ${sesion.nombre}`}
+          </Button>
+        )}
+        {conectado && (
+          <Button variant="outline" onClick={() => setConfirmando(true)} disabled={cerrando}
+            className="border-destructive/30 text-destructive hover:bg-destructive-soft hover:text-destructive">
+            <SignOut size={16} weight="bold" aria-hidden="true" />
+            {cerrando ? 'Desvinculando…' : 'Desvincular mi número'}
+          </Button>
+        )}
       </div>
 
       {qr && !conectado && (
-        <div className="bg-card border border-border rounded-lg p-5 text-center">
-          <h2 className="font-semibold mb-3 flex items-center justify-center gap-2">
-            <DeviceMobile size={18} weight="duotone" /> Escanea con el móvil de tu número
-          </h2>
-          <ol className="text-sm text-muted-foreground mb-4 inline-block text-left leading-relaxed">
-            <li><strong>1.</strong> Abre WhatsApp</li>
-            <li><strong>2.</strong> Ajustes → <strong>Dispositivos vinculados</strong></li>
-            <li><strong>3.</strong> <strong>Vincular un dispositivo</strong> y apunta aquí</li>
-          </ol>
-          <div className="grid place-items-center">
-            <img src={qr} alt="Código QR de WhatsApp" className="w-64 h-64 rounded-lg bg-white p-2" />
+        <Seccion titulo={(
+          <span className="inline-flex items-center gap-2">
+            <DeviceMobile size={18} weight="duotone" aria-hidden="true" /> Escanea con el móvil de tu número
+          </span>
+        )}>
+          <div className="text-center">
+            <ol className="mb-4 inline-block text-left text-sm leading-relaxed text-muted-foreground">
+              <li><strong>1.</strong> Abre WhatsApp</li>
+              <li><strong>2.</strong> Ajustes → <strong>Dispositivos vinculados</strong></li>
+              <li><strong>3.</strong> <strong>Vincular un dispositivo</strong> y apunta aquí</li>
+            </ol>
+            {/* El fondo blanco es del código, no del tema: en oscuro el móvil no lo leería. */}
+            <div className="grid place-items-center">
+              <img src={qr} alt="Código QR de WhatsApp" className="h-64 w-64 rounded-lg bg-white p-2" />
+            </div>
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+              <ArrowsClockwise size={12} className="animate-spin" />
+              El código se renueva solo cada 18 segundos. No hace falta hacer nada.
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground mt-3 flex items-center justify-center gap-1.5">
-            <ArrowsClockwise size={12} className="animate-spin" />
-            El código se renueva solo cada 18 segundos. No hace falta hacer nada.
-          </p>
-        </div>
+        </Seccion>
       )}
 
       {conectado && (
-        <div data-recorrido="wa-conexion-traido" className="bg-card border border-border rounded-lg p-5 text-sm space-y-3">
-          {sync?.entrando ? (
-            <>
-              <p className="font-semibold flex items-center gap-2">
-                <ArrowsClockwise size={16} className="animate-spin text-success" />
-                Trayendo las conversaciones…
-              </p>
-              {/* El porcentaje es el que manda Baileys en cada tanda, no uno
-                  calculado por nosotros: WhatsApp no dice cuantos mensajes va a
-                  mandar en total, asi que cualquier cuenta nuestra seria inventada.
-
-                  Y por eso puede no venir. Si no viene, se enseña lo de siempre —
-                  los contadores— en vez de una barra a ojo. */}
-              {typeof sync.progreso === 'number' && (
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">
-                      {/* El 100 % es de WhatsApp, no del CRM.
-                          Son dos cosas y se veian como una: WhatsApp suelta su
-                          parte de golpe —la barra llega a 100— y el CRM sigue
-                          guardando tandas durante un rato. Se vio enlazando un
-                          numero de verdad: «100 %» al lado de «3 chats y 4
-                          mensajes», que parece que se han perdido 600. */}
-                      {sync.progreso >= 100 ? 'WhatsApp ya lo ha mandado todo' : 'Historial'}
-                    </span>
-                    <span className="font-semibold tabular-nums">
-                      {sync.progreso >= 100 ? 'guardando…' : `${sync.progreso} %`}
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-muted overflow-hidden"
-                    role="progressbar" aria-valuenow={sync.progreso}
-                    aria-valuemin={0} aria-valuemax={100}
-                    aria-label="Historial traido">
-                    <div className="h-full bg-success transition-[width] duration-500"
-                      style={{ width: `${sync.progreso}%` }} />
-                  </div>
-                </div>
-              )}
-              <p className="text-muted-foreground">
-                {sync.conversaciones} chats y {sync.mensajes} mensajes hasta ahora.
-                {sync.progreso != null && sync.progreso >= 100
-                  ? ' Espera sin cerrar esta pantalla: los números siguen subiendo mientras se guardan.'
-                  : ' WhatsApp los manda por tandas: puede tardar unos minutos.'}
-              </p>
-            </>
+        <Seccion
+          data-recorrido="wa-conexion-traido"
+          titulo={sync?.entrando ? (
+            <span className="flex items-center gap-2">
+              <ArrowsClockwise size={16} className="animate-spin text-success" />
+              Trayendo las conversaciones…
+            </span>
           ) : (
-            <>
-              {/* No dice «Todo listo».
-                  Que no entre nada desde hace medio minuto significa «ha parado»,
-                  no «ha terminado»: si el movil pierde cobertura o el servicio se
-                  reinicia a mitad, el historial se corta y esto se veia
-                  exactamente igual que si hubiera acabado. Se decia «Todo listo»
-                  con la mitad de las conversaciones sin traer, y quien lo leia se
-                  quedaba tan tranquilo hasta que echaba en falta un chat. */}
-              <p className="font-semibold">
-                {(sync?.mensajes ?? 0) > 0 ? 'Ya no entra nada nuevo' : 'Enlazado, pero no ha entrado nada'}
-              </p>
-              <p className="text-muted-foreground">
-                {(sync?.mensajes ?? 0) > 0
-                  ? <>Han entrado <strong className="text-foreground">{sync?.conversaciones} chats</strong> y{' '}
-                      <strong className="text-foreground">{sync?.mensajes} mensajes</strong>. Las conversaciones
-                      nuevas aparecen solas y se atan al prospecto que tenga ese teléfono. Solo las ves tú.</>
-                  : <>El número está enlazado pero todavía no ha llegado ninguna conversación. Si elegiste
-                      «Empezar de cero» es lo normal: entrarán según te escriban.</>}
-              </p>
-              {/* La salida, dicha antes de que la busque. */}
+            /* No dice «Todo listo».
+               Que no entre nada desde hace medio minuto significa «ha parado»,
+               no «ha terminado»: si el movil pierde cobertura o el servicio se
+               reinicia a mitad, el historial se corta y esto se veia
+               exactamente igual que si hubiera acabado. Se decia «Todo listo»
+               con la mitad de las conversaciones sin traer, y quien lo leia se
+               quedaba tan tranquilo hasta que echaba en falta un chat. */
+            (sync?.mensajes ?? 0) > 0 ? 'Ya no entra nada nuevo' : 'Enlazado, pero no ha entrado nada'
+          )}
+        >
+          <div className="max-w-3xl space-y-3 text-sm">
+            {sync?.entrando ? (
+              <>
+                {/* El porcentaje es el que manda Baileys en cada tanda, no uno
+                    calculado por nosotros: WhatsApp no dice cuantos mensajes va a
+                    mandar en total, asi que cualquier cuenta nuestra seria inventada.
+
+                    Y por eso puede no venir. Si no viene, se enseña lo de siempre —
+                    los contadores— en vez de una barra a ojo. */}
+                {typeof sync.progreso === 'number' && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">
+                        {/* El 100 % es de WhatsApp, no del CRM.
+                            Son dos cosas y se veian como una: WhatsApp suelta su
+                            parte de golpe —la barra llega a 100— y el CRM sigue
+                            guardando tandas durante un rato. Se vio enlazando un
+                            numero de verdad: «100 %» al lado de «3 chats y 4
+                            mensajes», que parece que se han perdido 600. */}
+                        {sync.progreso >= 100 ? 'WhatsApp ya lo ha mandado todo' : 'Historial'}
+                      </span>
+                      <span className="font-semibold tabular-nums">
+                        {sync.progreso >= 100 ? 'guardando…' : `${sync.progreso} %`}
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-muted"
+                      role="progressbar" aria-valuenow={sync.progreso}
+                      aria-valuemin={0} aria-valuemax={100}
+                      aria-label="Historial traido">
+                      <div className="h-full bg-success transition-[width] duration-500"
+                        style={{ width: `${sync.progreso}%` }} />
+                    </div>
+                  </div>
+                )}
+                <p className="text-muted-foreground">
+                  {sync.conversaciones} chats y {sync.mensajes} mensajes hasta ahora.
+                  {sync.progreso != null && sync.progreso >= 100
+                    ? ' Espera sin cerrar esta pantalla: los números siguen subiendo mientras se guardan.'
+                    : ' WhatsApp los manda por tandas: puede tardar unos minutos.'}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-muted-foreground">
+                  {(sync?.mensajes ?? 0) > 0
+                    ? <>Han entrado <strong className="text-foreground">{sync?.conversaciones} chats</strong> y{' '}
+                        <strong className="text-foreground">{sync?.mensajes} mensajes</strong>. Las conversaciones
+                        nuevas aparecen solas y se atan al prospecto que tenga ese teléfono. Solo las ves tú.</>
+                    : <>El número está enlazado pero todavía no ha llegado ninguna conversación. Si elegiste
+                        «Empezar de cero» es lo normal: entrarán según te escriban.</>}
+                </p>
+                {/* La salida, dicha antes de que la busque. */}
+                <p className="text-xs text-muted-foreground">
+                  ¿Echas algo en falta? WhatsApp manda el historial de una vez y no se puede volver a pedir a
+                  medias: hay que <strong className="text-foreground">desvincular y enlazar otra vez</strong>,
+                  eligiendo cuánto traerte. Lo que ya está guardado no se pierde.
+                </p>
+              </>
+            )}
+            {(sync?.adjuntosPendientes ?? 0) > 0 && (
               <p className="text-xs text-muted-foreground">
-                ¿Echas algo en falta? WhatsApp manda el historial de una vez y no se puede volver a pedir a
-                medias: hay que <strong className="text-foreground">desvincular y enlazar otra vez</strong>,
-                eligiendo cuánto traerte. Lo que ya está guardado no se pierde.
+                Descargando {sync?.adjuntosPendientes} archivos en segundo plano.
               </p>
-            </>
-          )}
-          {(sync?.adjuntosPendientes ?? 0) > 0 && (
-            <p className="text-xs text-muted-foreground">
-              Descargando {sync?.adjuntosPendientes} archivos en segundo plano.
-            </p>
-          )}
-          <Link to="/whatsapp/chat" className="text-primary hover:underline font-medium inline-block">
-            Ir al chat →
-          </Link>
-        </div>
+            )}
+            <Link to="/whatsapp/chat" className="inline-block font-medium text-primary hover:underline">
+              Ir al chat →
+            </Link>
+          </div>
+        </Seccion>
       )}
 
       {/* Que se le contesta a quien llama.
           Va por sesion y se puede apagar: una gestora que si coge el telefono no
           debe rechazar automaticamente a nadie. Es el punto 2 de la tarea #47. */}
       {conectado && llamada && (
-        <div data-recorrido="wa-conexion-llamadas" className="bg-card border border-border rounded-lg p-5 text-sm space-y-3">
-          <p className="font-semibold flex items-center gap-2">
-            <PhoneX size={16} className="text-muted-foreground" />
-            Si te llaman por WhatsApp
-          </p>
-          <p className="text-muted-foreground">
-            Las llamadas <strong className="text-foreground">se cogen desde tu móvil</strong>, no desde
-            aquí: WhatsApp no deja hablar por esta vía. Lo que si hace el CRM es{' '}
-            <strong className="text-foreground">apuntarlas</strong> — las perdidas salen en el chat con
-            su hora, para que no se te escape ninguna.
-          </p>
-          {!llamada.disponible ? (
-            <p className="text-xs text-muted-foreground">
-              Ahora mismo no se pueden leer estos ajustes. Vuelve a intentarlo en un momento.
-            </p>
-          ) : (
-            <>
-              <label className="flex items-start gap-2 pt-2 border-t border-border cursor-pointer">
-                <input type="checkbox" checked={llamada.activa} className="mt-0.5"
-                  disabled={guardandoLlamada}
-                  onChange={(e) => guardarLlamada(
-                    e.target.checked,
-                    llamada.texto || RESPUESTA_POR_DEFECTO,
-                  )} />
-                <span>
-                  Rechazar las llamadas y contestar con un mensaje.
-                  <span className="block text-xs text-muted-foreground mt-0.5">
-                    Si lo dejas apagado, el teléfono suena como siempre y la llamada se apunta igual.
-                  </span>
-                </span>
-              </label>
-              {llamada.activa && (
-                <div className="space-y-2">
-                  <textarea
-                    className="w-full rounded-md border border-border bg-background p-2 text-sm"
-                    rows={3} maxLength={500} disabled={guardandoLlamada}
-                    value={llamada.texto}
-                    onChange={(e) => setLlamada({ ...llamada, texto: e.target.value })} />
-                  <div className="flex items-center gap-2">
-                    <button type="button" className="wa-btn-verde"
-                      disabled={guardandoLlamada || !llamada.texto.trim()}
-                      onClick={() => guardarLlamada(true, llamada.texto)}>
-                      {guardandoLlamada ? 'Guardando…' : 'Guardar el mensaje'}
-                    </button>
-                    <span className="text-xs text-muted-foreground">{llamada.texto.length}/500</span>
-                  </div>
-                </div>
-              )}
-            </>
+        <Seccion
+          data-recorrido="wa-conexion-llamadas"
+          titulo={(
+            <span className="flex items-center gap-2">
+              <PhoneX size={16} className="text-muted-foreground" />
+              Si te llaman por WhatsApp
+            </span>
           )}
-        </div>
+        >
+          <div className="max-w-3xl space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              Las llamadas <strong className="text-foreground">se cogen desde tu móvil</strong>, no desde
+              aquí: WhatsApp no deja hablar por esta vía. Lo que si hace el CRM es{' '}
+              <strong className="text-foreground">apuntarlas</strong> — las perdidas salen en el chat con
+              su hora, para que no se te escape ninguna.
+            </p>
+            {!llamada.disponible ? (
+              <p className="text-xs text-muted-foreground">
+                Ahora mismo no se pueden leer estos ajustes. Vuelve a intentarlo en un momento.
+              </p>
+            ) : (
+              <>
+                <label className="flex cursor-pointer items-start gap-2 border-t border-border/60 pt-3">
+                  <input type="checkbox" checked={llamada.activa} className="mt-0.5"
+                    disabled={guardandoLlamada}
+                    onChange={(e) => guardarLlamada(
+                      e.target.checked,
+                      llamada.texto || RESPUESTA_POR_DEFECTO,
+                    )} />
+                  <span>
+                    Rechazar las llamadas y contestar con un mensaje.
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      Si lo dejas apagado, el teléfono suena como siempre y la llamada se apunta igual.
+                    </span>
+                  </span>
+                </label>
+                {llamada.activa && (
+                  <div className="space-y-2">
+                    <textarea
+                      className="w-full rounded-[7px] border border-border bg-card p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                      rows={3} maxLength={500} disabled={guardandoLlamada}
+                      value={llamada.texto}
+                      onChange={(e) => setLlamada({ ...llamada, texto: e.target.value })} />
+                    <div className="flex items-center gap-2">
+                      <Button size="sm"
+                        disabled={guardandoLlamada || !llamada.texto.trim()}
+                        onClick={() => guardarLlamada(true, llamada.texto)}>
+                        {guardandoLlamada ? 'Guardando…' : 'Guardar el mensaje'}
+                      </Button>
+                      <span className="text-xs text-tenue tabular-nums">{llamada.texto.length}/500</span>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </Seccion>
       )}
 
       {/* El aviso, para releerlo cuando ya se enlazo.
@@ -562,11 +576,11 @@ export default function ConexionPage() {
           habia forma de volver a ver lo que habias aceptado. Es la tercera
           casilla del punto 1 de la tarea #45. */}
       {conectado && (
-        <details className="bg-card border border-border rounded-lg text-sm">
-          <summary className="px-4 py-3 cursor-pointer font-semibold select-none">
+        <details className="border-b border-border bg-card text-sm">
+          <summary className="cursor-pointer select-none px-4 py-3 font-semibold lg:px-6">
             Lo que aceptaste al enlazar
           </summary>
-          <ul className="px-4 pb-4 text-muted-foreground space-y-1.5 leading-relaxed">
+          <ul className="max-w-3xl space-y-1.5 px-4 pb-4 leading-relaxed text-muted-foreground lg:px-6">
             <li>· El número queda vinculado al CRM. Esta <strong className="text-foreground">no es la
                 vía oficial de WhatsApp</strong> y WhatsApp puede bloquearlo.</li>
             <li>· Mejor un <strong className="text-foreground">número de empresa, nunca el personal</strong>.
@@ -620,29 +634,28 @@ export default function ConexionPage() {
         </div>
       )}
 
-      {/* Este recuadro NO repite el aviso de arriba.
+      {/* Este bloque NO repite el aviso de arriba.
           Arriba va lo que se acepta al enlazar; aqui, como trabajar con ello sin
           que te bloqueen. Estaban diciendo casi lo mismo, en amarillo los dos, y
           leidos seguidos no se distinguian. */}
-      <div className="border border-border bg-card rounded-lg p-5 text-sm">
-        <p className="font-semibold mb-2">Cómo no acabar bloqueado</p>
-        <ul className="text-muted-foreground space-y-1.5 leading-relaxed">
+      <Seccion titulo="Cómo no acabar bloqueado">
+        <ul className="max-w-3xl space-y-1.5 text-sm leading-relaxed text-muted-foreground">
           <li>· <strong className="text-foreground">Piénsatelo antes de escribir a quien no dejó su
               teléfono</strong> en un formulario nuestro. El CRM te deja —a veces hay motivo— pero queda
               anotado, y es lo que hace que la gente reporte un número. Los reportes son lo que hace
               que lo suspendan.</li>
           <li>· <strong className="text-foreground">Nada de envíos masivos</strong> ni el mismo mensaje en
               cadena. Hay topes: 6 por minuto, 60 por hora, 300 al día. Son por número, así que lo
-              que mande un companero no te frena a ti.</li>
+              que mande un compañero no te frena a ti.</li>
           <li>· Si alguien pide que no le escribas, <strong className="text-foreground">márcalo en el
               chat</strong>. No se le envía nada más, ni con plantilla.</li>
           <li>· Si se desconecta —pasa, sobre todo con el móvil sin cobertura—, vuelve aquí y enlaza
               otra vez. Lo guardado no se pierde.</li>
         </ul>
-        <Link to="/whatsapp/ayuda" className="text-primary hover:underline font-medium mt-3 inline-block">
+        <Link to="/whatsapp/ayuda" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
           Ver la guía completa →
         </Link>
-      </div>
-    </div>
+      </Seccion>
+    </Pantalla>
   );
 }
