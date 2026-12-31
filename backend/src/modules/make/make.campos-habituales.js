@@ -28,6 +28,8 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
+import { traeRastro } from '../leads/canal.js';
+
 // Por orden de preferencia: el primero que venga CON VALOR gana. Por eso
 // `landing_url` va antes que `page_url` (la de Make suele llegar vacía y
 // entonces se usa la página).
@@ -61,6 +63,7 @@ export const NOMBRES_HABITUALES = {
   meta_campaign_id: ['meta_campaign_id', 'campaign_id'],
   meta_adset_id: ['meta_adset_id', 'adset_id', 'ad_set_id'],
   meta_ad_id: ['meta_ad_id', 'ad_id'],
+  meta_lead_id: ['meta_lead_id', 'leadgen_id'],
   responsable_email: ['responsable_email', 'asesora_email', 'gestora_email'],
   responsable_nombre: ['responsable_nombre', 'asesora_nombre', 'gestora_nombre', 'asesora', 'gestora'],
 };
@@ -115,6 +118,60 @@ export function deducirMapeo(payload) {
     }
   }
   return mapeo;
+}
+
+/** Lo que dice de dónde viene el prospecto. Nada de esto es un dato suyo ni decide a quién va. */
+const CAMPOS_DE_ORIGEN = [
+  'referrer', 'gclid', 'fbclid', 'ttclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
+  'meta_campaign_id', 'meta_adset_id', 'meta_ad_id', 'meta_lead_id', 'meta_form_id',
+];
+
+/** Todos los valores sueltos del envío, a cualquier nivel: `fields.utm_term.value` cuenta como `utm_term`. */
+function valoresSueltos(nodo, nombre = '', nivel = 0, out = []) {
+  if (nodo === null || nodo === undefined || nivel > 4) return out;
+  if (typeof nodo === 'object') {
+    if (Array.isArray(nodo)) return out;
+    for (const [k, v] of Object.entries(nodo)) {
+      const propio = normalizarNombre(k);
+      valoresSueltos(v, ['value', 'raw_value'].includes(propio) && nombre ? nombre : propio, nivel + 1, out);
+    }
+    return out;
+  }
+  const v = String(nodo).trim();
+  // «{{ad.id}}» sin sustituir no es un dato.
+  if (v && !/\{\{.*\}\}/.test(v)) out.push({ nombre, valor: v, nivel });
+  return out;
+}
+
+/**
+ * El origen que trae un envío, esté o no en su mapeo. Un mapeo hecho a mano suele tener
+ * el nombre, el correo y el curso, y todo lo demás se tiraba: el prospecto entraba como
+ * de Meta (porque el escenario pone el canal) y sin campaña, conjunto ni anuncio.
+ * Incluye la dirección que lleve UTM o clics, venga con el nombre de página que venga.
+ */
+export function origenDelEnvio(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return {};
+  const valores = valoresSueltos(payload).sort((a, b) => a.nivel - b.nivel);
+  const buscar = (nombres, vale = () => true) => {
+    for (const n of nombres) {
+      const hit = valores.find((x) => x.nombre === n && vale(x.valor));
+      if (hit) return hit.valor;
+    }
+    return null;
+  };
+  const out = {};
+  for (const c of CAMPOS_DE_ORIGEN) {
+    const v = buscar(NOMBRES_HABITUALES[c] || [c]);
+    if (v) out[c] = v;
+  }
+  // `form_id` a secas es el formulario de la web, salvo que venga con el envío de Meta.
+  if (!out.meta_form_id && out.meta_lead_id) {
+    const form = buscar(['form_id']);
+    if (form) out.meta_form_id = form;
+  }
+  const conRastro = buscar([...NOMBRES_HABITUALES.landing_url, ...NOMBRES_HABITUALES.referrer], traeRastro);
+  if (conRastro) out.entrada = conRastro;
+  return out;
 }
 
 /** ¿Parece una dirección web? («https://cl.fonoaprende.com/…» o «cl.fonoaprende.com/…»). */

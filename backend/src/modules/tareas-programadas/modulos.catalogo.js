@@ -6,6 +6,7 @@ import {
 } from '../../shared/config/soloEnPruebas.js';
 import { valorEnPantalla } from '../../shared/config/modulosPantalla.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
+import { horasActivas, borradoActivo } from '../horas/interruptor.js';
 import { githubTableroActivo } from '../tasks/tasks.github.js';
 import { avisoActivo as admisionAvisoActivo } from '../matriculas/admision.aviso.js';
 import { bloqueadosActivo } from '../../shared/services/brevo-bloqueados.service.js';
@@ -17,6 +18,7 @@ import { asociacionV2Activa } from '../stripe-payments/asociacion.config.js';
 import { compraDirectaActiva } from '../stripe-payments/compra-directa.service.js';
 import { correoSinAsociarActivo } from '../../jobs/stripeSinAsociarCorreo.js';
 import { asociarClarosActivo } from '../stripe-payments/asociar-claros.js';
+import { revisionActiva as revisionFormulariosActiva } from '../revision-formularios/revision-formularios.config.js';
 import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { nombreDelPermiso } from '../../shared/utils/faltaPermiso.js';
 
@@ -182,6 +184,16 @@ export const MODULOS = [
     encendido: () => monitaskActivo(),
   },
   {
+    clave: 'HORAS_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Control de horas',
+    frase: 'El contador de horas propio: la API del programa de escritorio y sus consultas. Apagado, todo /api/horas contesta «no encontrado».',
+    encendido: () => horasActivas(),
+  },
+  {
+    clave: 'HORAS_BORRADO_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Control de horas: borrar capturas pagadas',
+    frase: 'Una vez al día borra las imágenes de los meses ya pagados, pasado el plazo de los ajustes. Las horas se quedan. No tiene vuelta. Necesita el control de horas.',
+    encendido: () => borradoActivo(), requiere: 'HORAS_ACTIVO',
+  },
+  {
     clave: 'GITHUB_TABLERO_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Tablero ↔ GitHub',
     frase: 'Las issues del repositorio entran al tablero de tareas por su aviso de GitHub. Necesita además el tablero.',
     encendido: () => githubTableroActivo(), requiere: 'TAREAS_EN_PRODUCCION',
@@ -200,6 +212,11 @@ export const MODULOS = [
     clave: 'BREVO_BLOQUEADOS_ACTIVO', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Correos del equipo bloqueados en Brevo',
     frase: 'Cada 6 horas pregunta a Brevo qué direcciones del equipo tiene bloqueadas y avisa.',
     encendido: () => bloqueadosActivo(),
+  },
+  {
+    clave: 'REVISION_FORMULARIOS_ACTIVA', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Revisión diaria de los formularios',
+    frase: 'Cada mañana mira si algún envío de las webs se ha quedado sin entrar como prospecto y manda un correo solo si hay algo nuevo. Las exclusiones y el cruce con la web, en Conexión › Webhooks › Prospectos.',
+    encendido: () => revisionFormulariosActiva(),
   },
   {
     clave: 'DIPLOMA_CONFIRMACION_ACTIVA', grupo: 'otros', tipo: 'interruptor', deSerie: false, titulo: 'Confirmación de datos del diploma',

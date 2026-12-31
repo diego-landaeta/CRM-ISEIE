@@ -389,6 +389,29 @@ describe('#236 · el cotejo con las facturas de colaboradores', () => {
     expect(r.body.data.filas.find((f) => f.colaborador_id === COL_DANI)).toMatchObject({ sin_cotejo: true, fuera_de_margen: false });
   });
 
+  it('con el contador propio a la vez, cada día cuenta una sola vez: el mayor de los dos', async () => {
+    const { user_id: antes } = await one('SELECT user_id FROM colaboradores WHERE id = $1', [COL_ANA]);
+    const tramos = [
+      ['2026-10-05T08:00:00Z', '2026-10-05T10:00:00Z'], // Monitask tiene 5 h ese día: siguen siendo 5
+      ['2026-10-06T08:00:00Z', '2026-10-06T11:00:00Z'], // Monitask tiene 1 h: cuentan 3
+      ['2026-10-08T21:00:00Z', '2026-10-08T23:00:00Z'], // de 23:00 a 1:00 en Madrid: 1 h el 8 y 1 h el 9
+      ['2026-10-31T22:30:00Z', '2026-10-31T23:30:00Z'], // la segunda media hora ya es de noviembre
+    ].map(([inicio, fin], i) => ({ id: `${Date.now().toString(16)}${i}`.padStart(32, '0'), inicio, fin }));
+    try {
+      await query('UPDATE colaboradores SET user_id = $2 WHERE id = $1', [COL_ANA, GESTORA.id]);
+      for (const t of tramos) {
+        await query('INSERT INTO horas_tramos (id, user_id, inicio, fin) VALUES ($1, $2, $3, $4)', [t.id, GESTORA.id, t.inicio, t.fin]);
+      }
+      const { filas: [f] } = await servicio.cotejo({ periodo: '2026-10-01', ambito: null, colaboradorId: COL_ANA });
+      expect(f).toMatchObject({
+        con_contador: true, horas_monitask: 7, horas_contador: 7.5, horas_registradas: 11.5, diferencia_horas: -3.5, dias: 6,
+      });
+    } finally {
+      await query('DELETE FROM horas_tramos WHERE id = ANY($1::text[])', [tramos.map((t) => t.id)]);
+      await query('UPDATE colaboradores SET user_id = $2 WHERE id = $1', [COL_ANA, antes]);
+    }
+  });
+
   it('con un margen del 20 % ya no sale en rojo; el admin de otra empresa no ve a Ana', async () => {
     await api.put('/api/monitask/conexion').set(como(SUPER)).send({ client_id: CLIENT_ID, margen_pct: 20 });
     const r = await servicio.cotejo({ periodo: '2026-10-01', ambito: null, colaboradorId: COL_ANA });

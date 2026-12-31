@@ -47,6 +47,11 @@ export const webhookLeadSchema = z.object({
   campaign_id: z.coerce.string().max(50).optional(),
   adset_id: z.coerce.string().max(50).optional(),
   ad_id: z.coerce.string().max(50).optional(),
+  // El envío y el formulario de un Lead Ad. Sin declararlos, Zod los quitaba y el
+  // mismo envío repetido no se podía reconocer.
+  meta_lead_id: z.coerce.string().max(50).optional(),
+  leadgen_id: z.coerce.string().max(50).optional(),
+  meta_form_id: z.coerce.string().max(50).optional(),
   // Make puede decidir el canal directamente (override de la deteccion automatica)
   canal: z.enum(['meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'directo', 'referido', 'whatsapp', 'meta_whatsapp']).optional(),
   // Asignacion explicita desde Make (saltea round-robin si vienen).

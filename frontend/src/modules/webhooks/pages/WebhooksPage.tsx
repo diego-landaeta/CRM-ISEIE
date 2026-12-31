@@ -11,6 +11,7 @@ import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import WebhookCard from '../components/WebhookCard';
+import RevisionDiaria from '../components/RevisionDiaria';
 import type { Webhook } from '../lib/types';
 import { buttonVariants } from '@/shared/components/ui/button';
 
@@ -165,6 +166,8 @@ export default function WebhooksPage() {
           ))}
         </div>
       )}
+
+      {puedeEditar && !!activeProject?.id && !loading && <RevisionDiaria projectId={activeProject.id} formularios={webhooks} />}
 
       <Suspense fallback={null}>
         <ConfirmDialog

@@ -57,6 +57,28 @@ El mismo panel que MultiCRM (paridad). Certifex emite los diplomas; el CRM decid
 
 **Orden de despliegue:** Certifex primero (contrato `/api/crm/v1` completo); luego el CRM en staging con la 230 y las cuatro variables apuntando a un Certifex de pruebas; Diego lo aprueba; y solo entonces producción con `VITE_CERTIFEX_PANEL=1`. El candado de un centro en Certifex (`npm run crm:clave`) va el último: desde ese momento ISEIE no emite nada sin el OK del CRM.
 
+## Respuesta automática propia, en vez de Make (CRM#1714 · gemela CRM-ISEIE#1331)
+
+Pantalla: **Email**, encima de las secuencias (permisos `automatizaciones.view` y `.edit`, de serie solo admin). Módulo `automatizaciones`, migración 417. Sin reglas, el CRM hace lo de siempre.
+
+- **Qué hace:** cuando entra un prospecto por Make, por el webhook del campus, por un formulario o por un webhook con token, le contesta con una plantilla. Uno creado a mano no dispara nada.
+- **Modos:** apagada (así nace), ensayo (apunta lo que haría, sin enviar) y encendida. «Probar» lo enseña con los últimos 20 prospectos, sin enviar ni apuntar.
+- **Condiciones:** país de la web, origen, formación y gestora. Contesta una sola regla: la que tiene más condiciones y, a igualdad, la más antigua.
+- **Para que no salgan dos:** encender pide confirmar que Make ya no contesta en ese campus; no se enciende si una secuencia contesta al momento; una vez por prospecto; y la misma persona por la misma formación, una vez cada 24 h.
+- **Reintentos:** a 1, 5 y 15 minutos (`jobs/automatizacionesScheduler.js`; se apaga con `AUTOMATIZACIONES_DISABLED=1`). Si falla del todo, avisa en la campana a quien la encendió.
+- **Límite:** se mira la regla 3 segundos después del alta. Si el servidor se reinicia justo ahí, ese prospecto se queda sin respuesta.
+
+## Revisión diaria de los formularios de las webs
+
+Para no perder ningún prospecto: cada día, desde las 7:00 de Madrid, el CRM mira si algo no ha entrado y manda **un correo solo si hay algo nuevo**. Módulo `revision-formularios`, `jobs/revisionFormulariosJob.js`, migración 418. Apagada de serie: se enciende en Módulos y tareas programadas (`REVISION_FORMULARIOS_ACTIVA`); los destinatarios, en Avisos del sistema (vacío: los super admin); lo demás, al pie de **Conexión › Webhooks › Prospectos** (permiso `forms.edit`).
+
+- **Qué mira:** en cada webhook activo, envíos con error que no entraron después (ni en un reintento ni a mano); webhooks más de 24 h en modo escucha, y el envío que se quedó de muestra tras esa espera; altas del mismo correo en el mismo campus en 15 minutos; y el cruce con la web.
+- **Lo que no se ha podido mirar también se avisa**, incluida una pasada anterior que no se completó. Un día sin envíos no es un fallo.
+- **Sin repetir:** se guarda hasta dónde se avisó de cada cosa, y solo si el correo salió. Si no sale, se reintenta a la media hora. Errores y dobles se miran 7 días atrás.
+- **No avisar de:** una página, un formulario de la web (por su nombre) o un webhook entero. En el formato avanzado de Elementor no llega la página: se excluye por el nombre del formulario. No afecta a los dobles.
+- **Cruce con la web:** el CRM pregunta con una petición firmada (HMAC-SHA256, 5 minutos, un solo uso) y la web contesta el recuento y las huellas de los correos de las últimas 48 h, sin datos personales. El complemento de WordPress, con sus instrucciones, está en `docs/ejemplos/crm-revision-formularios.php`; **no está puesto en ninguna web**.
+- **En el correo:** campus, desde cuándo y cuántas. Nunca datos de alumnos ni el texto del error.
+
 ## Asignación de leads por actividad (#284 · gemela de diego-landaeta/CRM#513, 27/10/2026)
 
 Pedida por Carlos y definida con Diego. Pantalla: **Conexión › Asignación de leads** (super admin y admin; permisos `webhooks_salientes.*`). El paso a paso y su estado están en la issue diego-landaeta/CRM#513.

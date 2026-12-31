@@ -69,7 +69,8 @@
   "Sistema › Correos",
   "Tutores › Consultas",
   "Análisis › Pregunta a tus datos",
-  "Conexión › Moodle"
+  "Conexión › Moodle",
+  "Equipo de Desarrollo › Horas"
  ],
  "admin": [
   "Principal › Dashboard",
@@ -139,7 +140,8 @@
   "Sistema › Correos",
   "Tutores › Consultas",
   "Análisis › Pregunta a tus datos",
-  "Conexión › Moodle"
+  "Conexión › Moodle",
+  "Equipo de Desarrollo › Horas"
  ],
  "soporte": [
   "Principal › Dashboard",
@@ -270,7 +272,8 @@
  "colaborador": [
   "Equipo de Desarrollo › Tablero",
   "Equipo de Desarrollo › Mi factura",
-  "Sistema › Mis preferencias"
+  "Sistema › Mis preferencias",
+  "Equipo de Desarrollo › Horas"
  ],
  "gestora+admin": [
   "Principal › Dashboard",
@@ -339,7 +342,8 @@
   "Sistema › Correos",
   "Tutores › Consultas",
   "Análisis › Pregunta a tus datos",
-  "Conexión › Moodle"
+  "Conexión › Moodle",
+  "Equipo de Desarrollo › Horas"
  ],
  "gestora+tutor": [
   "Principal › Dashboard",

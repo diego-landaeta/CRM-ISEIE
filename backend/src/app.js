@@ -22,6 +22,7 @@ import tutoresModule from './modules/tutores/index.js';
 import consultasModule from './modules/consultas/index.js';
 import notificationsModule from './modules/notifications/index.js';
 import metaAdsModule from './modules/meta-ads/index.js';
+import campanasControlModule from './modules/campanas-control/index.js';
 // Google Analytics 4 y Search Console por campus (CRM-ISEIE#899, gemela de CRM#55 y CRM#36).
 import googleAnalyticsModule from './modules/google-analytics/index.js';
 import searchConsoleModule from './modules/search-console/index.js';
@@ -40,6 +41,9 @@ import facturasColaboradorModule from './modules/facturas-colaborador/index.js';
 // Registro automático de cobros: PayPal y extractos del banco (#766). Cada parte, con su interruptor.
 import cobrosExternosModule from './modules/cobros-externos/index.js';
 import monitaskModule from './modules/monitask/index.js';
+import horasModule from './modules/horas/index.js';
+import { startHorasBorradoScheduler } from './jobs/horasBorradoScheduler.js';
+import { cuerpoDeCaptura } from './modules/horas/horas.routes.js';
 import { startFacturasColaboradorScheduler } from './jobs/facturasColaboradorJob.js';
 import { startFacturasColaboradorAvisosScheduler } from './jobs/facturasColaboradorAvisosJob.js';
 import widgetModule from './modules/widget/index.js';
@@ -61,6 +65,8 @@ import connectorsModule from './modules/connectors/index.js';
 // Conexión → «Webhook de transferencias» (Diego, 15/10), como en MultiCRM. Migración 206.
 import webhooksSalientesModule from './modules/webhooks-salientes/index.js';
 import asignacionModule from './modules/asignacion/index.js';
+import automatizacionesModule from './modules/automatizaciones/index.js';
+import revisionFormulariosModule from './modules/revision-formularios/index.js';
 import { registrarActividad } from './shared/middleware/registrarActividad.js';
 import { senalDeLaPeticion } from './shared/services/moodle.limitador.js';
 import { startWebhooksSalientesScheduler } from './jobs/webhooksSalientesScheduler.js';
@@ -70,6 +76,8 @@ import { startInformeMensualScheduler } from './jobs/informeMensualJob.js';
 import { startBrevoBloqueadosScheduler } from './jobs/brevoBloqueadosScheduler.js';
 import { startApostillasScheduler } from './jobs/apostillasScheduler.js';
 import { startAsignacionScheduler } from './jobs/asignacionScheduler.js';
+import { startAutomatizacionesScheduler } from './jobs/automatizacionesScheduler.js';
+import { startRevisionFormulariosJob } from './jobs/revisionFormulariosJob.js';
 import projectChannelsModule from './modules/project-channels/index.js';
 import installationModule from './modules/installation/index.js';
 import credentialsModule from './modules/credentials/index.js';
@@ -140,6 +148,7 @@ import { startZadarmaAsignarScheduler } from './jobs/zadarmaAsignarScheduler.js'
 import { startStripeSinAsociarCorreo } from './jobs/stripeSinAsociarCorreo.js';
 import { startStripeDisputasScheduler } from './jobs/stripeDisputasScheduler.js';
 import { startImpagoScheduler } from './jobs/impagoScheduler.js';
+import { startComprasMetaScheduler } from './jobs/comprasMetaScheduler.js';
 import { startTutorCommissionsScheduler } from './jobs/tutorCommissionsScheduler.js';
 import { startTutoresCampusScheduler } from './jobs/tutoresCampusScheduler.js';
 import { startConsultasCampusScheduler } from './jobs/consultasCampusScheduler.js';
@@ -182,6 +191,7 @@ import { soloConModulo } from './shared/middleware/soloConModulo.js';
 import linksPagoModule from './modules/links-pago/index.js';
 // Impago: aviso del vencimiento, suspensión en Moodle y reactivación (#1028, gemela de CRM#1439).
 import impagosModule from './modules/impagos/index.js';
+import comprasMetaModule from './modules/compras-meta/index.js';
 import { porteroDelWebhook, topeDelEnvio, traducirTope } from './modules/webhook-tokens/portero.js';
 import { MAX_ENVIO_BYTES } from './modules/matriculas/admision.archivos.js';
 // La versión del CRM: la primera de Novedades, la misma que enseña el frontal (25/11).
@@ -250,6 +260,9 @@ app.use('/api/paypal-webhook', express.raw({ type: 'application/json', limit: '1
 // y sea del tipo que sea (un .json de un alumno no puede pasar por express.json).
 // 19 MB: por debajo de los 20 MB de Nginx, para que lo que no quepa lo diga la app.
 app.use('/api/whatsapp-app/app/adjunto', express.raw({ type: () => true, limit: '19mb' }));
+
+// Las capturas del contador de horas (#1329), en bruto.
+app.use('/api/horas/contador/captura', ...cuerpoDeCaptura);
 
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
@@ -399,6 +412,8 @@ const MODULES = [
   salesModule,
   notificationsModule,
   metaAdsModule,
+  // Pausar y activar campañas de Meta. Apagado hasta que se enciende por campus.
+  campanasControlModule,
   googleAnalyticsModule,
   searchConsoleModule,
   commissionsModule,
@@ -415,6 +430,8 @@ const MODULES = [
   cobrosExternosModule,
   // Monitask (#236): cada ruta contesta 404 con MONITASK_ACTIVO apagado.
   monitaskModule,
+  // Control de horas propio (#1329): cada ruta contesta 404 con HORAS_ACTIVO apagado.
+  horasModule,
   widgetModule,
   expensesModule,
   accountsPayableModule,
@@ -436,6 +453,10 @@ const MODULES = [
   webhooksSalientesModule,
   // Asignación de leads por actividad (CRM#513, 27/10/2026). Migración 243.
   asignacionModule,
+  // Automatizaciones propias, en vez de Make (CRM-ISEIE#1331). Migración 417.
+  automatizacionesModule,
+  // La revisión diaria de los formularios de las webs. Migración 418.
+  revisionFormulariosModule,
   projectChannelsModule,
   installationModule,
   credentialsModule,
@@ -490,6 +511,8 @@ const MODULES = [
   tareasProgramadasModule,
   // Impagos y suspensiones (#1028, gemela de CRM#1439). Cada campus empieza apagado.
   impagosModule,
+  // Las compras cobradas, a Meta (API de conversiones). Apagado hasta que se enciende por campus.
+  comprasMetaModule,
 ];
 
 for (const mod of MODULES) {
@@ -690,6 +713,8 @@ if (process.env.NODE_ENV !== 'test') {
     // Monitask (#236): cada noche, solo con MONITASK_ACTIVO=1.
     try {
       startMonitaskSyncScheduler();
+    // Control de horas (#1329): las capturas de meses pagados. Apagado de serie: HORAS_BORRADO_ACTIVO.
+    startHorasBorradoScheduler();
     // Zadarma: un correo al día a quien diga la tarjeta cuando queda poco saldo.
     startZadarmaSaldoScheduler();
     startZadarmaAsignarScheduler();
@@ -707,6 +732,7 @@ if (process.env.NODE_ENV !== 'test') {
     // Impago (#1028, gemela de CRM#1439): cada hora; cada campus decide en Finanzas › Impagos.
     try {
       startImpagoScheduler();
+    startComprasMetaScheduler();
     } catch (err) {
       logger.error({ err }, 'Impago: la vuelta falló al arrancar');
     }
@@ -845,6 +871,18 @@ if (process.env.NODE_ENV !== 'test') {
       startAsignacionScheduler();
     } catch (err) {
       logger.error({ err }, 'Asignación de leads: los reintentos fallaron al arrancar');
+    }
+    // Los reintentos de las automatizaciones (se apaga con AUTOMATIZACIONES_DISABLED=1).
+    try {
+      startAutomatizacionesScheduler();
+    } catch (err) {
+      logger.error({ err }, 'Automatizaciones: los reintentos fallaron al arrancar');
+    }
+    // La revisión diaria de los formularios (apagada: REVISION_FORMULARIOS_ACTIVA).
+    try {
+      startRevisionFormulariosJob();
+    } catch (err) {
+      logger.error({ err }, 'Revisión de formularios: falló al arrancar');
     }
     // Los adjuntos de WhatsApp que se quedaron a medias con el reinicio (como en MultiCRM).
     recuperarAdjuntosDeWhatsapp();

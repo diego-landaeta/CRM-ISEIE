@@ -385,7 +385,7 @@ function VistaCotejo({ mesInicial }: { mesInicial: string }) {
         <div className="grid grid-cols-1 border-b border-border md:grid-cols-2">
           <div className="bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground max-md:border-b max-md:border-border md:border-r md:border-border lg:px-6">
             <p className="font-semibold mb-1">Facturan más de lo que registra Monitask</p>
-            {deMas.length ? deMas.map((f) => <p key={f.colaborador_id}>{f.nombre}: {f.diferencia_horas! > 0 ? '+' : ''}{horasEscritas(f.diferencia_horas)} ({f.diferencia_pct === null ? 'Monitask sin horas' : pct(f.diferencia_pct)})</p>) : <p>Nadie.</p>}
+            {deMas.length ? deMas.map((f) => <p key={f.colaborador_id}>{f.nombre}: {f.diferencia_horas! > 0 ? '+' : ''}{horasEscritas(f.diferencia_horas)} ({f.diferencia_pct === null ? 'Sin horas registradas' : pct(f.diferencia_pct)})</p>) : <p>Nadie.</p>}
           </div>
           <div className="bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
             <p className="font-semibold mb-1">Facturan menos de lo que registra Monitask</p>
@@ -401,7 +401,7 @@ function VistaCotejo({ mesInicial }: { mesInicial: string }) {
             <tr>
               <Th>Colaborador</Th>
               <Th numero>Facturadas</Th>
-              <Th numero>Monitask</Th>
+              <Th numero>{filas.some((f) => f.con_contador) ? 'Registradas' : 'Monitask'}</Th>
               <Th numero>Diferencia</Th>
               <Th numero className="max-sm:hidden">Actividad</Th>
               <Th className="max-sm:hidden">Facturas</Th>
@@ -412,20 +412,27 @@ function VistaCotejo({ mesInicial }: { mesInicial: string }) {
               <Fila key={f.colaborador_id} className={f.fuera_de_margen ? 'bg-destructive-soft/60' : ''}>
                 <Td className="h-12 whitespace-normal">
                   <span className="font-medium">{f.nombre}</span>
-                  {!f.con_monitask && <span className="block text-xs text-muted-foreground">Sin persona de Monitask emparejada</span>}
-                  {f.sin_cotejo && f.con_monitask && <span className="block text-xs text-muted-foreground">No factura por horas: solo actividad</span>}
+                  {!f.con_monitask && !f.con_contador && <span className="block text-xs text-muted-foreground">Sin persona de Monitask emparejada</span>}
+                  {f.sin_cotejo && (f.con_monitask || f.con_contador) && <span className="block text-xs text-muted-foreground">No factura por horas: solo actividad</span>}
                 </Td>
                 <Td numero>
                   {horasEscritas(f.horas_facturadas)}
                   {f.horas_otras_empresas > 0 && <span className="block text-xs text-muted-foreground">{horasEscritas(f.horas_otras_empresas)} a otras empresas</span>}
                 </Td>
-                <Td numero>{horasEscritas(f.horas_monitask)}</Td>
+                <Td numero>
+                  {horasEscritas(f.horas_registradas)}
+                  {f.con_contador && (
+                    <span className="block text-xs text-muted-foreground">
+                      {f.con_monitask && <>Monitask {horasEscritas(f.horas_monitask)} · </>}Contador {horasEscritas(f.horas_contador ?? 0)}
+                    </span>
+                  )}
+                </Td>
                 <Td numero className={`font-medium ${f.fuera_de_margen ? 'text-destructive' : ''}`}>
                   {f.sin_cotejo ? '—' : (
                     <>
                       {(f.diferencia_horas ?? 0) > 0 ? '+' : ''}{horasEscritas(f.diferencia_horas)}
                       <span className="block text-xs font-normal">
-                        {f.diferencia_pct === null ? 'Monitask sin horas' : `${f.diferencia_pct > 0 ? '+' : ''}${pct(f.diferencia_pct)}`}
+                        {f.diferencia_pct === null ? 'Sin horas registradas' : `${f.diferencia_pct > 0 ? '+' : ''}${pct(f.diferencia_pct)}`}
                       </span>
                     </>
                   )}

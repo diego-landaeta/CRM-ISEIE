@@ -39,6 +39,7 @@ import DiplomaDelAlumno from '../components/DiplomaDelAlumno';
 import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import { useSuspensionesMoodle } from '../hooks/useSuspensionesMoodle';
 import SuspensionesMoodleBloque, { EtiquetaSuspendido } from '../components/SuspensionesMoodle';
+import SuspenderAlumno from '../components/SuspenderAlumno';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 import GenerarDiplomaDelCliente from '@/modules/certifex/components/GenerarDiplomaDelCliente';
 
@@ -122,6 +123,7 @@ export default function ClientDetailPage() {
   const avance = useAvanceMoodle(id);
   // Sus suspensiones en Moodle (gemela de CRM#531): solo lee el CRM; si está apagado, disponible: false.
   const suspensiones = useSuspensionesMoodle(id);
+  const [suspendidaAqui, setSuspendidaAqui] = useState(false);
 
   // El gestor puede gestionar sus propios clientes (registrar pagos, fraccionar,
   // devoluciones). Admin/superadmin siempre. Para el resto, lo decide el
@@ -347,7 +349,11 @@ export default function ClientDetailPage() {
             {tab === 'campus' && (
               <div className="space-y-4">
                 {/* Arriba, si está suspendido y por qué (CRM#531); debajo, su avance (#532). */}
-                <SuspensionesMoodleBloque datos={suspensiones.datos} cargando={suspensiones.cargando} error={suspensiones.error} />
+                {/* Suspendida desde aquí y Moodle aún no ha avisado: lo dice el bloque de debajo, no «Al día». */}
+                {!(suspendidaAqui && !suspensiones.datos?.suspendido) && (
+                  <SuspensionesMoodleBloque datos={suspensiones.datos} cargando={suspensiones.cargando} error={suspensiones.error} />
+                )}
+                {lead?.id && <SuspenderAlumno leadId={lead.id} onCambio={avance.actualizar} onSuspendida={setSuspendidaAqui} />}
                 {avance.datos?.disponible !== false && (
                   <AvanceMoodleBloque
                     datos={avance.datos}

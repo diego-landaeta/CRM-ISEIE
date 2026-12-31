@@ -19,7 +19,7 @@ export const BUNDLES = {
   leads: {
     label: 'Leads / Captacion',
     description: 'Pipeline + audiencias + forms + webhooks',
-    modules: ['leads', 'actividad', 'proceso', 'feedback', 'convocatorias', 'forms', 'webhook-tokens', 'audiences', 'make', 'meta-ads', 'google-analytics', 'search-console', 'widget', 'whatsapp', 'whatsapp-app', 'zadarma'],
+    modules: ['leads', 'actividad', 'proceso', 'feedback', 'convocatorias', 'forms', 'revision-formularios', 'webhook-tokens', 'audiences', 'make', 'meta-ads', 'campanas-control', 'compras-meta', 'google-analytics', 'search-console', 'widget', 'whatsapp', 'whatsapp-app', 'zadarma'],
     requires: ['core'],
   },
   comercial: {
@@ -31,7 +31,7 @@ export const BUNDLES = {
   accounting: {
     label: 'Contabilidad',
     description: 'Ingresos + egresos + cuentas por cobrar/pagar + integraciones (Stripe/Brevo)',
-    modules: ['accounting', 'expenses', 'accounts-payable', 'integrations', 'stripe-payments', 'invoices', 'facturacion-auditoria', 'facturacion-ajustes', 'conciliacion', 'facturas-colaborador', 'cobros-externos', 'factura-automatica', 'monitask', 'links-pago', 'impagos'],
+    modules: ['accounting', 'expenses', 'accounts-payable', 'integrations', 'stripe-payments', 'invoices', 'facturacion-auditoria', 'facturacion-ajustes', 'conciliacion', 'facturas-colaborador', 'cobros-externos', 'factura-automatica', 'monitask', 'horas', 'links-pago', 'impagos'],
     requires: ['core'],
   },
   payroll: {
@@ -49,7 +49,7 @@ export const BUNDLES = {
   marketing: {
     label: 'Marketing avanzado',
     description: 'Meta Ads, Google Ads, GSC organico, email seguimiento',
-    modules: ['email-sequences', 'email-templates'],  // meta-ads, google-ads, gsc pendientes implementar
+    modules: ['email-sequences', 'email-templates', 'automatizaciones'],  // meta-ads, google-ads, gsc pendientes implementar
     requires: ['core', 'leads'],
   },
   ecommerce: {

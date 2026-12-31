@@ -708,16 +708,20 @@ export async function cotejo({ periodo, ambito, colaboradorId = null }) {
     const porHoras = suyas.filter((f) => f.horas !== null && f.modalidad !== 'fijo');
     const horasFacturadas = porHoras.length ? suma(porHoras.map((f) => f.horas)) : null;
     const h = horasMonitask.find((x) => x.colaborador_id === col.id);
-    const enMonitask = h ? horas(h.segundos) : 0;
-    const r = datos.cotejar({ horasFacturadas, horasMonitask: enMonitask, margenPct: margen });
+    const registradas = h ? horas(h.segundos) : 0;
+    const r = datos.cotejar({ horasFacturadas, horasMonitask: registradas, margenPct: margen });
     return {
       colaborador_id: col.id,
       nombre: col.nombre,
       email: col.email,
       con_monitask: !!col.con_monitask,
+      con_contador: !!col.con_contador,
       horas_facturadas: horasFacturadas,
       horas_otras_empresas: suma(porHoras.filter((f) => !f.en_ambito).map((f) => f.horas)),
-      horas_monitask: enMonitask,
+      // Monitask y el contador propio, sin contar dos veces el mismo día: con esto se coteja.
+      horas_registradas: registradas,
+      horas_monitask: h ? horas(h.segundos_monitask) : 0,
+      horas_contador: h ? horas(h.segundos_contador) : 0,
       horas_activas: h && h.segundos_activos !== null ? horas(h.segundos_activos) : null,
       actividad_pct: h ? pct(h.segundos_activos, h.segundos_medidos) : null,
       dias: h ? h.dias : 0,
@@ -777,18 +781,18 @@ export async function avisarDescuadres({ ahora = new Date() } = {}) {
     for (const f of fila.facturas) {
       if (f.pagada || f.horas === null || f.modalidad === 'fijo') continue;
       const nuevo = await model.apuntarAviso({
-        facturaId: f.id, horasFacturadas: fila.horas_facturadas, horasMonitask: fila.horas_monitask,
+        facturaId: f.id, horasFacturadas: fila.horas_facturadas, horasMonitask: fila.horas_registradas,
         diferenciaPct: fila.diferencia_pct,
       });
       if (!nuevo) continue;
       const destinatarios = await avisarA(f.issuer_id);
       if (!destinatarios.length) continue;
-      const dif = fila.diferencia_pct === null ? 'Monitask no tiene horas' : `${fila.diferencia_pct > 0 ? '+' : ''}${fila.diferencia_pct} %`;
+      const dif = fila.diferencia_pct === null ? 'no hay horas registradas' : `${fila.diferencia_pct > 0 ? '+' : ''}${fila.diferencia_pct} %`;
       await notifyUsers({
         targetUserIds: destinatarios,
         type: 'monitask_descuadre',
         title: `Horas que no cuadran: ${fila.nombre}`,
-        message: `${mesEscrito(periodo)} · factura ${fila.horas_facturadas} h, Monitask ${fila.horas_monitask} h (${dif}; margen ${margen} %). Revísalo antes de pagarla.`,
+        message: `${mesEscrito(periodo)} · factura ${fila.horas_facturadas} h, ${fila.con_contador ? 'registradas' : 'Monitask'} ${fila.horas_registradas} h (${dif}; margen ${margen} %). Revísalo antes de pagarla.`,
         link_path: `/equipo/actividad?vista=cotejo&mes=${String(periodo).slice(0, 7)}`,
         metadata: { factura_id: f.id, colaborador_id: colaboradorId, periodo },
       });

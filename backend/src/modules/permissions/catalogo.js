@@ -200,6 +200,12 @@ export const SECCIONES = [
         ],
       },
       {
+        clave: 'automatizaciones', nombre: 'Respuesta automática', acciones: [
+          a('view', 'Ver la respuesta automática', 'Las reglas que contestan solas a un prospecto nuevo, su historial y la prueba en seco.', ADMIN),
+          a('edit', 'Cambiar la respuesta automática', 'Crear, cambiar, encender y apagar reglas, y reintentar un envío fallido.', ADMIN),
+        ],
+      },
+      {
         clave: 'email_templates', nombre: 'Plantillas de correo', acciones: [
           a('view', 'Ver plantillas', 'Las plantillas de correo y su vista previa.', TODOS),
           a('create', 'Crear plantillas', 'Una plantilla nueva.', ADMIN_SOPORTE),
@@ -249,10 +255,24 @@ export const SECCIONES = [
         ],
       },
       {
+        // Lo único del CRM que escribe en Meta Ads: gasto de verdad. De serie, solo el
+        // superadmin; se da a quien toque desde Roles.
+        clave: 'campanas_control', nombre: 'Pausar y activar campañas', acciones: [
+          a('cambiar', 'Pausar y activar campañas', 'Desde Meta Ads, pausar o activar una campaña de verdad en la plataforma. Solo donde esté encendido en el campus; queda apuntado quién y cuándo.', NADIE),
+          a('ajustes', 'Encender el control de campañas', 'Por campus, permitir (o no) que desde el CRM se pausen y activen campañas.', NADIE, { requiere: ['campanas_control.cambiar'] }),
+        ],
+      },
+      {
         // CRM-ISEIE#899 (gemela de CRM#55): lo que pasa antes del lead (visitas, canales, páginas de curso).
         clave: 'google_analytics', nombre: 'Google Analytics', acciones: [
           a('view', 'Ver Google Analytics', 'Visitas por canal y por página de curso, y cuántas acaban en prospecto y en venta.', yPM(ADMIN_SOPORTE)),
           a('edit', 'Sincronizar Google Analytics', 'Traer ya los datos de GA4 de un campus.', ADMIN_SOPORTE),
+        ],
+      },
+      {
+        // Manda datos de compradores (con hash) fuera del CRM y guarda un token: de serie, solo el superadmin.
+        clave: 'compras_meta', nombre: 'Enviar las compras a Meta', acciones: [
+          a('gestionar', 'Enviar las compras a Meta', 'Por campus, conectar el píxel, encender o apagar el envío de las compras cobradas, ver qué ha salido y reenviar las fallidas.', NADIE),
         ],
       },
       {
@@ -485,6 +505,16 @@ export const SECCIONES = [
         ],
       },
       {
+        // Control de horas propio (#1329). Las horas, las capturas y los ajustes,
+        // por separado: las capturas son lo más delicado.
+        clave: 'horas', nombre: 'Control de horas', acciones: [
+          a('view', 'Ver las horas', 'Las horas que mide el contador a cada persona (de sus empresas).', ADMIN),
+          a('capturas', 'Ver las capturas del contador', 'Las capturas de pantalla de cada persona (de sus empresas).', ADMIN, { requiere: ['horas.view'] }),
+          a('configurar', 'Configurar el control de horas', 'Los ajustes del contador, generales y de cada persona.', ADMIN, { independiente: true }),
+          a('fichar', 'Usar el contador de horas', 'Registrar sus horas con el programa, llevar sus tareas y ver sus capturas.', ['admin', 'colaborador', 'tutor_redactor'], { propia: true, independiente: true }),
+        ],
+      },
+      {
         clave: 'integrations', nombre: 'Integraciones', acciones: [
           a('view', 'Ver integraciones', 'Los servicios conectados (Stripe, Brevo…).', yPM(ADMIN_SOPORTE)),
           a('edit', 'Configurar integraciones', 'Conectarlos, probarlos y desconectarlos.', ADMIN_SOPORTE),
@@ -628,6 +658,9 @@ export const SECCIONES = [
           // Cursos, alumnos y recursos del Moodle de cada campus (#335). Antes: soloRoles('superadmin', 'admin').
           a('view', 'Ver el Moodle de los campus', 'Los cursos, alumnos y recursos del Moodle de cada campus. Solo lectura.', yPM(ADMIN)),
           // Conectar un Moodle es guardar una credencial: antes soloRoles('superadmin'); NADIE = solo superadmin.
+          // Por algo que no es una cuota (eso es `impagos`). Nunca desmatricula ni borra.
+          a('suspender', 'Suspender y reactivar a un alumno', 'Desde su ficha, suspender la cuenta de un alumno en el Moodle de su campus, con un motivo, y volver a activarla. No borra nada. Solo donde esté encendido en el campus.', ADMIN_SOPORTE, { independiente: true }),
+          a('suspender_ajustes', 'Encender la suspensión a mano', 'Por campus, permitir (o no) que se suspenda a un alumno desde su ficha.', NADIE, { independiente: true }),
           a('conectar', 'Conectar un Moodle', 'Guardar o quitar el token de un campus.', NADIE),
           // CRM#957: qué curso de Moodle es cada producto del catálogo, para la matrícula
           // automática (#767). Otra pantalla (Académico › Cursos de Moodle): no pide `moodle.view`.

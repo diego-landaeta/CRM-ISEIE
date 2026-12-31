@@ -87,7 +87,8 @@ export async function incrementSubmissions(id) {
 
 export async function setListenMode(id, awaiting) {
   const sets = ['awaiting_sample = $2'];
-  if (awaiting) sets.push('sample_payload = NULL', 'sample_received_at = NULL');
+  // Desde cuándo escucha (la revisión diaria avisa a las 24 h). Volver a pulsar no reinicia la cuenta.
+  if (awaiting) sets.push('sample_payload = NULL', 'sample_received_at = NULL', 'awaiting_since = CASE WHEN awaiting_sample THEN awaiting_since ELSE NOW() END');
   const { rows } = await query(`UPDATE form_templates SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $1 RETURNING *`, [id, awaiting]);
   return rows[0];
 }

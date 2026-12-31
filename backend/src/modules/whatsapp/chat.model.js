@@ -1,5 +1,6 @@
 import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query } from '../../shared/config/db.js';
+import { completarConjuntoYCampana } from '../leads/origen-meta.js';
 import { seAceptanGrupos } from './politica.js';
 // Las plazas se cuentan en UN solo sitio, el mismo que el catalogo y la cola
 // del dia: si cada pantalla las calcula a su manera, se le acaba mandando al
@@ -1632,5 +1633,13 @@ export async function anuncioAlProspecto(conversacionId) {
        meta_ad_id = COALESCE(NULLIF(lead_utms.meta_ad_id, ''), EXCLUDED.meta_ad_id)`,
     [c.lead_id, c.anuncio_ctwa_clid, c.anuncio_id, c.anuncio_at]);
   await query('UPDATE wa_conversaciones SET anuncio_lead_id = lead_id WHERE id = $1', [conversacionId]);
+  // Meta solo dice el anuncio: su conjunto y su campaña salen de lo ya sincronizado.
+  // Si el anuncio aún no está, lo completa la siguiente sincronización. Aparte: si
+  // falla, el anuncio ya está apuntado.
+  try {
+    await completarConjuntoYCampana({ leadId: c.lead_id });
+  } catch (err) {
+    logger.warn({ err: err.message, leadId: c.lead_id }, 'WhatsApp: no se pudo completar el conjunto del anuncio');
+  }
   return true;
 }

@@ -60,6 +60,10 @@ export const TIPOS = {
     clase: ACCION, etiqueta: 'Prospecto reasignado', agrupa: false,
     descripcion: 'Cuando una ficha cambia de responsable, a quien la recibe y a quien la pierde',
   },
+  automatizacion_fallida: {
+    clase: ACCION, etiqueta: 'Respuesta automática fallida', agrupa: false,
+    descripcion: 'Una regla tuya no ha podido contestar a un prospecto nuevo',
+  },
   lead_sin_tocar: {
     clase: ACCION, etiqueta: 'Prospecto sin tocar', agrupa: false,
     descripcion: 'Lleva demasiados días sin una interacción',
