@@ -6,10 +6,11 @@ import { tienePermiso } from '../../shared/middleware/permissions.js';
 import { alcanceDeLider } from '../../shared/utils/roles.js';
 import { apuntarConsentimiento } from '../whatsapp/chat.model.js';
 import { instanciaDe } from '../whatsapp/evolution.client.js';
+import { firmaDelInstalador, firmaDelInstaladorValida } from './instalador.firma.js';
 import * as model from './whatsapp-app.model.js';
 import * as servicio from './whatsapp-app.service.js';
 import {
-  adjuntoQuerySchema, finEnvioSchema, generarClaveSchema, latidoSchema, loteSchema, sinArchivoSchema,
+  adjuntoQuerySchema, entrarSchema, finEnvioSchema, generarClaveSchema, latidoSchema, loteSchema, sinArchivoSchema,
 } from './whatsapp-app.validation.js';
 
 /**
@@ -73,6 +74,25 @@ export async function equipo(req, res, next) {
   } catch (err) { next(err); }
 }
 
+/** La dirección firmada con la que el navegador baja el instalador por su cuenta. */
+export async function enlaceDescarga(req, res, next) {
+  try {
+    const ruta = rutaDelInstalador();
+    if (!fs.existsSync(ruta)) {
+      throw new AppError('El instalador aún no está en el servidor. Avisa a soporte.', 404, 'SIN_INSTALADOR');
+    }
+    ok(res, { firma: firmaDelInstalador(), mb: Math.round(fs.statSync(ruta).size / 1e6) });
+  } catch (err) { next(err); }
+}
+
+/** El instalador, con la firma de la dirección en vez de la sesión. */
+export async function instalador(req, res, next) {
+  if (!firmaDelInstaladorValida(req.query)) {
+    return next(new AppError('El enlace ha caducado. Vuelve a pulsar «Descargar para Windows».', 403, 'ENLACE_CADUCADO'));
+  }
+  return descargar(req, res, next);
+}
+
 export async function descargar(req, res, next) {
   try {
     const ruta = rutaDelInstalador();
@@ -84,6 +104,22 @@ export async function descargar(req, res, next) {
 }
 
 // ── La app ──────────────────────────────────────────────────────────────────
+
+/** Entrar con el correo y la contraseña del CRM: devuelve la clave de esta app. */
+export async function entrar(req, res, next) {
+  try {
+    const d = entrarSchema.safeParse(req.body || {});
+    if (!d.success) throw new AppError(d.error.issues[0]?.message || 'Faltan datos', 400, 'VALIDATION_ERROR');
+    ok(res, await servicio.entrar({ ...d.data, ip: req.ip }), 201);
+  } catch (err) { next(err); }
+}
+
+/** Cerrar la sesión de la app. El WhatsApp sigue conectado en el servidor. */
+export async function salir(req, res, next) {
+  try {
+    ok(res, { cerrada: await model.revocarClave(req.appWhatsapp.usuario.id) });
+  } catch (err) { next(err); }
+}
 
 export function yo(req, res) {
   const u = req.appWhatsapp.usuario;

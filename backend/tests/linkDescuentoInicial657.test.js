@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
+import { diaDeMadrid } from '../src/shared/utils/diaDeMadrid.js';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
@@ -232,7 +233,7 @@ afterAll(async () => {
   for (const [sql, lista] of [
     ['DELETE FROM projects WHERE id = ANY($1)', ids.projects],
     ['DELETE FROM user_activity_log WHERE user_id = ANY($1)', ids.users],
-    ['DELETE FROM admin_notifications WHERE target_user_ids && $1::int[]', ids.users],
+    ['DELETE FROM admin_notifications WHERE cardinality(target_user_ids) > 0 AND target_user_ids <@ $1::int[]', ids.users],
     ['DELETE FROM user_projects WHERE user_id = ANY($1)', ids.users],
     ['DELETE FROM users WHERE id = ANY($1)', ids.users],
   ]) {
@@ -317,7 +318,7 @@ describe('recorrido 2 · inicial más cuotas, contra la base', { timeout: 60_000
     const cus = `cus_${MARCA}_inicial`;
     llamadas = [];
     const cargo = await pagar(link, { email, nombre: `${MARCA} Alumna Inicial`, telefono: '+34611000222', importe: 300.01, cus, pm: `pm_${MARCA}_inicial` });
-    const fechas = fechasMensuales(new Date(cargo.created * 1000).toISOString().slice(0, 10), 4);
+    const fechas = fechasMensuales(diaDeMadrid(cargo.created, { segundos: true }), 4);
 
     const lead = await one('SELECT id FROM leads WHERE project_id = $1 AND LOWER(email) = $2', [A, email]);
     const venta = await one(

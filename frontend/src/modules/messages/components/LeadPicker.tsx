@@ -68,7 +68,7 @@ export default function LeadPicker({ open, onSelect, onClose }: Props) {
             autoFocus
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Buscar por nombre, email..."
+            placeholder="Buscar por nombre, email o ID de ficha…"
             className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-muted/50 border-0 text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
           />
         </div>
@@ -90,7 +90,7 @@ export default function LeadPicker({ open, onSelect, onClose }: Props) {
                 <span className="text-xs font-medium truncate">{l.nombre}</span>
                 <StatusBadge status={l.estado} />
               </div>
-              <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                 <span className="truncate">{l.email}</span>
                 {l.producto_nombre && <span className="truncate">· {l.producto_nombre}</span>}
                 {l.valor_estimado != null && l.valor_estimado > 0 && (

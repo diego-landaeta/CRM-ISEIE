@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
+import SeccionPlegable from '@/shared/components/ui/SeccionPlegable';
 import { Link } from 'react-router-dom';
-import { CheckCircle, Circle, WarningCircle, CaretRight, ListChecks, CircleNotch, Plus } from '@phosphor-icons/react';
+import { CheckCircle, Circle, WarningCircle, CaretRight, CircleNotch, Plus } from '@phosphor-icons/react';
 import { traerPasosDeLead, ajustarPaso, anadirSeguimiento, type PasoDeLead } from '../api/agenda.api';
 import { toast } from '@/shared/hooks/useToast';
 import { iconoDeCanal, nombreDeCanal } from '../lib/canales';
@@ -51,8 +53,12 @@ export default function AgendaDelProspecto({
   alCopiar,
   alCorreo,
   alCambiar,
+  enSeccion = false,
+  contactos,
 }: {
   leadId: number;
+  /** En la columna de la ficha: sección plegable, sin tarjeta alrededor. */
+  enSeccion?: boolean;
   /** De qué proyecto es: sus plantillas son las que valen. */
   projectId?: number | null;
   /** Lo que hace falta para rellenar el mensaje. Sin esto no se ofrece. */
@@ -68,6 +74,8 @@ export default function AgendaDelProspecto({
    * refresca, la cabecera sigue enseñando el de antes.
    */
   alCambiar?: () => void;
+  /** Cuántas interacciones tiene: al registrar una se vuelve a pedir la agenda. */
+  contactos?: number;
 }) {
   const [pasos, setPasos] = useState<PasoDeLead[] | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -80,7 +88,7 @@ export default function AgendaDelProspecto({
       .catch(() => { if (vivo) setPasos([]); })
       .finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
-  }, [leadId]);
+  }, [leadId, contactos]);
 
   async function alternar(p: PasoDeLead) {
     if (guardando) return;
@@ -147,20 +155,12 @@ export default function AgendaDelProspecto({
 
   // El que ya cubrio un contacto no cuenta (13/10): es el mismo paso que la cola.
   const siguiente = pasos.find((p) => !p.hecho && p.estado === 'pendiente' && !p.con_contacto) || null;
-  const hechos = pasos.filter((p) => p.hecho).length;
+  // Los que ya cubrió un contacto de antes salen tachados igual que los marcados.
+  const hechos = pasos.filter((p) => p.hecho || p.con_contacto).length;
 
   return (
     // `data-recorrido`: el paso «El proceso comercial» del recorrido de la ficha (#619).
-    <div data-recorrido="ficha-proceso" className="bg-card border border-border rounded-xl p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <ListChecks size={16} weight="duotone" className="text-info" />
-          Proceso comercial
-        </h3>
-        <span className="text-[11px] text-muted-foreground tabular-nums">
-          {hechos} de {pasos.length}
-        </span>
-      </div>
+    <Envoltorio enSeccion={enSeccion} hechos={hechos} total={pasos.length}>
 
       {siguiente ? (
         <div className={
@@ -169,13 +169,13 @@ export default function AgendaDelProspecto({
            ? 'border-destructive/30 bg-destructive-soft'
             : 'border-info/30 bg-info-soft')
         }>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             Ahora le toca
           </p>
           <p className="mt-0.5 text-sm font-semibold">
             {siguiente.nombre || siguiente.clave}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {siguiente.vencido
               ? `Se le debía haber escrito hace ${siguiente.dias_de_retraso} ${siguiente.dias_de_retraso === 1 ? 'día' : 'días'}`
               : siguiente.dias_de_retraso === 0
@@ -207,13 +207,13 @@ export default function AgendaDelProspecto({
             </p>
           )}
           {siguiente.nota_del_paso && (
-            <p className="mt-1.5 text-[11px] text-muted-foreground">{siguiente.nota_del_paso}</p>
+            <p className="mt-1.5 text-xs text-muted-foreground">{siguiente.nota_del_paso}</p>
           )}
 
           {/* Aplazar o saltar ESTE paso. La fecha se cuenta desde hoy, no desde
               la que tenía: un paso atrasado aplazado «a mañana» cae mañana. */}
           <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Aplazar o saltar este paso">
-            <span className="text-[11px] text-muted-foreground">Aplazar:</span>
+            <span className="text-xs text-muted-foreground">Aplazar:</span>
             {APLAZAMIENTOS.map(({ dias, texto }) => (
               <button
                 key={dias}
@@ -256,9 +256,9 @@ export default function AgendaDelProspecto({
           )}
         </div>
       ) : (
-        <p className="mb-3 text-[11px] text-muted-foreground">
+        <p className="mb-3 text-xs text-muted-foreground">
           {pasos.some((p) => !p.hecho && p.estado === 'pendiente')
-            ? 'Al día: los pasos que quedan ya tienen un contacto apuntado. Táchalos cuando estén dados.'
+            ? 'Al día: todos los pasos tienen ya su contacto.'
             : 'No queda ningún paso pendiente con esta persona.'}
         </p>
       )}
@@ -280,11 +280,11 @@ export default function AgendaDelProspecto({
                   p.a_mano
                     ? `Lo marcó ${p.hecho_por_nombre || 'alguien'}. Púlsalo para desmarcarlo.`
                     : conContacto
-                      ? 'Ya hay un contacto apuntado para este paso. Márcalo cuando lo hayas dado.'
+                      ? 'Ya cubierto por un contacto apuntado.'
                       : 'Marcar este paso como hecho'
                 }
                 className={
-                  'flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left text-[12px] '
+                  'flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left text-xs '
                   + 'transition-colors hover:bg-muted/60 disabled:opacity-60'
                 }
               >
@@ -293,20 +293,22 @@ export default function AgendaDelProspecto({
                     ? <CircleNotch size={14} className="animate-spin text-muted-foreground" />
                     : p.hecho
                       ? <CheckCircle size={14} weight="fill" className="text-success" />
+                      : conContacto
+                       ? <CheckCircle size={14} weight="regular" className="text-success" />
                       : p.vencido
                        ? <WarningCircle size={14} weight="fill" className="text-destructive" />
                         : <Circle size={14} className="text-muted-foreground/40" />}
                 </span>
-                <span className={`min-w-0 flex-1 truncate ${p.hecho ? 'text-muted-foreground line-through' : esSiguiente ? 'font-semibold' : ''}`}>
+                <span className={`min-w-0 flex-1 truncate ${p.hecho || conContacto ? 'text-muted-foreground line-through' : esSiguiente ? 'font-semibold' : ''}`}>
                   {p.nombre || p.clave}
                 </span>
                 {conContacto && (
-                  <span className="flex-shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground" title="Hay un contacto apuntado">
-                    contactado
+                  <span className="flex-shrink-0 rounded bg-muted px-1 text-[11px] text-muted-foreground" title="Hay un contacto apuntado">
+                    Contactado
                   </span>
                 )}
-                <span className="flex-shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                  {p.estado === 'saltado' ? 'saltado' : fecha(p.fecha_prevista)}
+                <span className="flex-shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {p.estado === 'saltado' ? 'Saltado' : fecha(p.fecha_prevista)}
                 </span>
               </button>
             </li>
@@ -326,17 +328,45 @@ export default function AgendaDelProspecto({
       </button>
 
       {/* Que se sepa sin preguntar: la casilla no manda nada, solo apunta. */}
-      <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
-        Marca cada paso cuando lo hayas dado: apuntar el contacto no lo marca solo.
+      <p className="mt-2 text-xs leading-snug text-muted-foreground">
+        Al registrar un contacto se tacha solo el paso que toca, uno por día. También
+        puedes marcarlo o desmarcarlo aquí.
         La casilla no envía nada.
       </p>
 
       <Link
         to="/leads/cola"
-        className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+        className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
       >
         Ver la cola del día <CaretRight size={10} weight="bold" />
       </Link>
+    </Envoltorio>
+  );
+}
+
+/**
+ * La caja del proceso: tarjeta con su título (el cajón de Prospectos) o sección
+ * plegable de la columna de la ficha. Lo de dentro es lo mismo.
+ */
+function Envoltorio({ enSeccion, hechos, total, children }: { enSeccion: boolean; hechos: number; total: number; children: ReactNode }) {
+  const cuenta = <span className="text-xs font-normal text-tenue tabular-nums">{hechos} de {total}</span>;
+  if (enSeccion) {
+    return (
+      <SeccionPlegable titulo="Proceso comercial" data-recorrido="ficha-proceso" accion={cuenta}>
+        {children}
+      </SeccionPlegable>
+    );
+  }
+  return (
+    <div data-recorrido="ficha-proceso" className="bg-card border border-border rounded-xl p-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          
+          Proceso comercial
+        </h3>
+        {cuenta}
+      </div>
+      {children}
     </div>
   );
 }

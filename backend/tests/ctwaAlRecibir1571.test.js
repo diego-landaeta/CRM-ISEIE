@@ -99,6 +99,11 @@ describe('al recibir un mensaje desde un anuncio', () => {
     await servicio.recibir(deEvolution({ contextInfo: { externalAdReply: AD } }));
     expect(llamadas.alProspecto).toEqual([1]);
   });
+  it('y también si el anuncio llegó sin el clic', async () => {
+    conversacion = { id: 1, lead_id: 77, anuncio_ctwa_clid: null, anuncio_at: new Date(), anuncio_lead_id: null };
+    await servicio.recibir(deEvolution());
+    expect(llamadas.alProspecto).toEqual([1]);
+  });
   it('un prospecto que aparece después lo recibe con el siguiente mensaje, aunque no traiga anuncio', async () => {
     conversacion = { id: 1, lead_id: 77, anuncio_ctwa_clid: 'Afd_PRUEBA_ctwa_1571', anuncio_lead_id: null };
     await servicio.recibir(deEvolution());

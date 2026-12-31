@@ -556,11 +556,11 @@ async function testSupabase(accessToken, projectRef) {
   const r = await fetch('https://api.supabase.com/v1/projects', {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  if (r.status === 401) return { ok: false, message: 'Access token invalido (401 Unauthorized)' };
+  if (r.status === 401) return { ok: false, message: 'Access token no válido (401 Unauthorized)' };
   if (!r.ok) return { ok: false, message: `Supabase HTTP ${r.status}` };
   const proyectos = await r.json().catch(() => []);
   if (!projectRef) {
-    return { ok: false, message: `Token valido (${proyectos.length} proyectos), pero falta la referencia del proyecto.` };
+    return { ok: false, message: `Token válido (${proyectos.length} proyectos), pero falta la referencia del proyecto.` };
   }
   const suyo = proyectos.find((x) => x.id === projectRef);
   if (!suyo) {
@@ -569,11 +569,11 @@ async function testSupabase(accessToken, projectRef) {
       message: `El token no alcanza el proyecto ${projectRef}. Alcanza: ${proyectos.map((x) => x.name).join(', ') || 'ninguno'}.`,
     };
   }
-  return { ok: true, message: `Conexion OK con «${suyo.name}» (${suyo.region}).`, projectRef };
+  return { ok: true, message: `Conexión OK con «${suyo.name}» (${suyo.region}).`, projectRef };
 }
 
 /** ¿Es una zona horaria IANA que existe? (`Europe/Madrid` sí; `Europe/Madird`, no). */
-function zonaHorariaValida(zona) {
+export function zonaHorariaValida(zona) {
   if (!/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(zona)) return false;
   try {
     new Intl.DateTimeFormat('en', { timeZone: zona });
@@ -604,7 +604,7 @@ async function testZadarma(clave, config) {
     return { ok: false, message: err.status === 401 ? 'Clave o secreto no válidos (401).' : err.message };
   }
 }
-export { testZadarma as testZadarmaParaPruebas };
+export { testZadarma as testZadarmaParaPruebas, testZadarma as probarZadarma };
 
 async function testBrevo(apiKey) {
   // /v3/account es read-only. Devuelve 401 si la key es mala.

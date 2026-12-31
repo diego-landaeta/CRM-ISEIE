@@ -64,7 +64,7 @@ export const RECORRIDOS_IMPAGOS: Record<IdRecorridoImpagos, RecorridoImpagos> = 
       },
       {
         titulo: 'Desde la ficha del alumno',
-        texto: 'En la ficha, la tarjeta «Pagos y acceso al campus» enseña sus cuotas vencidas, si está suspendido y el historial. Ahí se acuerda otra fecha cuando el alumno promete pagar más tarde.',
+        texto: 'En la ficha, la tarjeta «Pagos y acceso al campus» enseña sus cuotas vencidas, si está suspendido y el historial. Ahí se acuerda otra fecha y, si tienes permiso, se suspende una cuota vencida de antes con «Suspender ahora».',
       },
       { titulo: 'Y listo', texto: FINAL },
     ],
@@ -85,6 +85,12 @@ export const RECORRIDOS_IMPAGOS: Record<IdRecorridoImpagos, RecorridoImpagos> = 
         donde: anclaje('impago-cuota'),
         titulo: 'Cada cuota',
         texto: 'Cuánto es, de qué formación, cuándo vencía y cuántos días lleva vencida. Si el campus suspende, dice qué día se suspende si no paga.',
+      },
+      {
+        donde: anclaje('impago-suspender'),
+        titulo: 'Suspender ahora',
+        texto: 'Para las cuotas vencidas de antes. Te pide confirmar: no se le da de baja ni se borra nada, y al pagar vuelve a entrar.',
+        permiso: 'impagos.gestionar',
       },
       {
         donde: anclaje('impago-acordar'),

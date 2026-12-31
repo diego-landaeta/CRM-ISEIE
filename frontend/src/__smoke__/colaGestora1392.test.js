@@ -6,17 +6,19 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const fuente = readFileSync(resolve(process.cwd(), 'src/modules/proceso/pages/ColaDelDiaPage.tsx'), 'utf8');
+const leer = (f) => readFileSync(resolve(process.cwd(), 'src/modules/proceso', f), 'utf8');
+const pagina = leer('pages/ColaDelDiaPage.tsx');
+// La fila es una pieza aparte desde #1030.
+const fila = leer('components/FilaDeCola.tsx');
 
 describe('Cola del día · de quién es cada fila (#1392)', () => {
   it('el nombre de la gestora no depende de ser admin ni del filtro', () => {
-    const lineas = fuente.split(/\r?\n/).filter((l) => /\bp\.gestora\b/.test(l) && l.includes('&&'));
-    expect(lineas.length).toBeGreaterThan(0);
-    for (const l of lineas) expect(l).not.toMatch(/esAdmin|gestoraId/);
+    expect(pagina).toMatch(/gestora=\{p\.gestora\}/);
+    expect(fila).not.toMatch(/esAdmin|gestoraId/);
   });
   it('va destacado, no en gris como el resto de la columna', () => {
-    const i = fuente.indexOf('{p.gestora && (');
+    const i = fila.indexOf('{gestora && <span');
     expect(i).toBeGreaterThan(-1);
-    expect(fuente.slice(i, i + 200)).toMatch(/font-medium text-foreground/);
+    expect(fila.slice(i, i + 200)).toMatch(/font-medium text-foreground/);
   });
 });

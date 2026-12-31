@@ -328,6 +328,7 @@ export async function actividadPorPersona({ desde, hasta, ambito, monitaskId = n
     `SELECT mp.monitask_id, mp.nombre, mp.correo,
             mp.colaborador_id, c.nombre AS colaborador_nombre,
             mp.user_id, u.nombre AS usuario_nombre,
+            mp.conexion_id, COALESCE(mc.nombre, ii.razon_social) AS empresa,
             COALESCE(SUM(d.segundos), 0)::int AS segundos,
             SUM(d.segundos_activos)::int AS segundos_activos,
             COALESCE(SUM(d.segundos) FILTER (WHERE d.segundos_activos IS NOT NULL), 0)::int AS segundos_medidos,
@@ -336,6 +337,8 @@ export async function actividadPorPersona({ desde, hasta, ambito, monitaskId = n
        LEFT JOIN monitask_dias d ON d.monitask_id = mp.monitask_id AND d.dia BETWEEN $1::date AND $2::date
        LEFT JOIN colaboradores c ON c.id = mp.colaborador_id
        LEFT JOIN users u ON u.id = mp.user_id
+       LEFT JOIN monitask_conexion mc ON mc.id = mp.conexion_id
+       LEFT JOIN invoice_issuers ii ON ii.id = mc.issuer_id
       WHERE ${EN_AMBITO('$3')}
         AND ($4::bigint IS NULL OR mp.monitask_id = $4)
         AND ($5::text IS NULL OR EXISTS (
@@ -343,7 +346,7 @@ export async function actividadPorPersona({ desde, hasta, ambito, monitaskId = n
                WHERE d2.monitask_id = mp.monitask_id AND d2.dia BETWEEN $1::date AND $2::date
                  AND p->>'nombre' ILIKE $5))
         AND COALESCE(mp.emparejado, '') <> 'ninguno'
-      GROUP BY mp.monitask_id, c.nombre, u.nombre
+      GROUP BY mp.monitask_id, c.nombre, u.nombre, mc.nombre, ii.razon_social
       ORDER BY segundos DESC, mp.nombre`,
     [desde, hasta, ambito, monitaskId, filtroProyecto]
   );
@@ -378,7 +381,7 @@ export async function diasDe({ monitaskId, desde, hasta }) {
 /** ¿Esta persona está en el ámbito de quien pide? */
 export async function personaEnAmbito(monitaskId, ambito) {
   const { rows } = await query(
-    `SELECT mp.monitask_id, mp.nombre FROM monitask_personas mp
+    `SELECT mp.monitask_id, mp.nombre, mp.conexion_id FROM monitask_personas mp
       WHERE mp.monitask_id = $1 AND ${EN_AMBITO('$2')}`,
     [monitaskId, ambito]
   );
@@ -387,20 +390,30 @@ export async function personaEnAmbito(monitaskId, ambito) {
 
 // ─── El cotejo con las facturas (#202) ──────────────────────────────────────
 
+// ¿Tiene ese mes (de Madrid, $1) horas del contador propio?
+const CON_CONTADOR = `EXISTS (SELECT 1 FROM horas_tramos t
+                     WHERE t.user_id = c.user_id
+                       AND t.fin > $1::date::timestamp AT TIME ZONE 'Europe/Madrid'
+                       AND t.inicio < ($1::date + interval '1 month') AT TIME ZONE 'Europe/Madrid')`;
+
 /**
  * Los colaboradores del ámbito que ese mes tienen factura o persona de Monitask,
  * con sus facturas del mes (todas las vivas: el total de horas cuenta las de todas
- * las empresas, aunque solo se enseñen las del ámbito) y sus horas de Monitask.
+ * las empresas, aunque solo se enseñen las del ámbito) y sus horas registradas:
+ * las de Monitask y las del contador propio (horas_tramos). Mientras conviven, un
+ * mismo día puede estar en los dos: ese día cuenta el que más tenga, nunca la suma.
  */
 export async function datosDelCotejo({ periodo, ambito, colaboradorId = null }) {
   const colaboradores = (await query(
     `SELECT c.id, c.nombre, c.email,
-            EXISTS (SELECT 1 FROM monitask_personas mp WHERE mp.colaborador_id = c.id) AS con_monitask
+            EXISTS (SELECT 1 FROM monitask_personas mp WHERE mp.colaborador_id = c.id) AS con_monitask,
+            ${CON_CONTADOR} AS con_contador
        FROM colaboradores c
       WHERE ($2::int IS NULL OR c.id = $2)
         AND ($3::int[] IS NULL OR EXISTS (SELECT 1 FROM colaborador_empresas ce
                                            WHERE ce.colaborador_id = c.id AND ce.issuer_id = ANY($3::int[])))
         AND (EXISTS (SELECT 1 FROM monitask_personas mp WHERE mp.colaborador_id = c.id)
+             OR ${CON_CONTADOR}
              OR EXISTS (SELECT 1 FROM facturas_colaborador f
                          WHERE f.colaborador_id = c.id AND f.periodo = $1::date AND f.anulada_at IS NULL
                            AND f.subida_at IS NOT NULL))
@@ -425,16 +438,38 @@ export async function datosDelCotejo({ periodo, ambito, colaboradorId = null }) 
       [ids, periodo, ambito]
     ),
     query(
-      `SELECT mp.colaborador_id,
-              COALESCE(SUM(d.segundos), 0)::int AS segundos,
-              SUM(d.segundos_activos)::int AS segundos_activos,
-              COALESCE(SUM(d.segundos) FILTER (WHERE d.segundos_activos IS NOT NULL), 0)::int AS segundos_medidos,
-              COUNT(DISTINCT d.dia) FILTER (WHERE d.segundos > 0)::int AS dias
-         FROM monitask_personas mp
-         JOIN monitask_dias d ON d.monitask_id = mp.monitask_id
-        WHERE mp.colaborador_id = ANY($1::int[])
-          AND d.dia >= $2::date AND d.dia < ($2::date + interval '1 month')
-        GROUP BY mp.colaborador_id`,
+      `WITH monitask AS (
+         SELECT mp.colaborador_id, d.dia, SUM(d.segundos) AS segundos, SUM(d.segundos_activos) AS activos,
+                SUM(d.segundos) FILTER (WHERE d.segundos_activos IS NOT NULL) AS medidos
+           FROM monitask_personas mp
+           JOIN monitask_dias d ON d.monitask_id = mp.monitask_id
+          WHERE mp.colaborador_id = ANY($1::int[])
+            AND d.dia >= $2::date AND d.dia < ($2::date + interval '1 month')
+          GROUP BY mp.colaborador_id, d.dia
+       ), propio AS (
+         -- Un tramo que cruza la medianoche de Madrid se reparte entre sus días.
+         SELECT c.id AS colaborador_id, g.dia::date AS dia,
+                SUM(EXTRACT(EPOCH FROM LEAST(t.fin, (g.dia + interval '1 day') AT TIME ZONE 'Europe/Madrid')
+                                     - GREATEST(t.inicio, g.dia AT TIME ZONE 'Europe/Madrid'))) AS segundos
+           FROM colaboradores c
+           JOIN horas_tramos t ON t.user_id = c.user_id
+          CROSS JOIN LATERAL generate_series(date_trunc('day', t.inicio AT TIME ZONE 'Europe/Madrid'),
+                                             t.fin AT TIME ZONE 'Europe/Madrid', interval '1 day') AS g(dia)
+          WHERE c.id = ANY($1::int[])
+            AND t.fin > $2::date::timestamp AT TIME ZONE 'Europe/Madrid'
+            AND t.inicio < ($2::date + interval '1 month') AT TIME ZONE 'Europe/Madrid'
+            AND g.dia >= $2::date AND g.dia < ($2::date + interval '1 month')
+          GROUP BY c.id, g.dia
+       )
+       SELECT colaborador_id,
+              SUM(GREATEST(COALESCE(m.segundos, 0), COALESCE(p.segundos, 0)))::int AS segundos,
+              COALESCE(SUM(m.segundos), 0)::int AS segundos_monitask,
+              COALESCE(SUM(p.segundos), 0)::int AS segundos_contador,
+              SUM(m.activos)::int AS segundos_activos,
+              COALESCE(SUM(m.medidos), 0)::int AS segundos_medidos,
+              COUNT(*) FILTER (WHERE COALESCE(m.segundos, 0) > 0 OR COALESCE(p.segundos, 0) > 0)::int AS dias
+         FROM monitask m FULL JOIN propio p USING (colaborador_id, dia)
+        GROUP BY colaborador_id`,
       [ids, periodo]
     ),
   ]);

@@ -120,14 +120,15 @@ describe('Contabilidad › Ingresos (/accounting/income) · los filtros en la di
 
   it('al recargar salen los mismos filtros: reparto, gestora, curso y fechas', async () => {
     const primera = abrir(IncomePage, INGRESOS, INGRESOS);
+    fireEvent.click(await screen.findByRole('button', { name: /^Filtros/ }, ESPERA));
     await waitFor(() => expect(screen.getByRole('option', { name: /Bea/ })).toBeInTheDocument(), ESPERA);
     fireEvent.change(screen.getByLabelText('Reparto:'), { target: { value: 'solo' } });
     await waitFor(() => expect(primera.busqueda().get('reparto')).toBe('solo'));
-    fireEvent.change(screen.getByDisplayValue('— Todas (vista general) —'), { target: { value: '9' } });
+    fireEvent.change(screen.getByDisplayValue('Todas las gestoras'), { target: { value: '9' } });
     await waitFor(() => expect(primera.busqueda().get('gestora')).toBe('9'));
-    fireEvent.change(await screen.findByDisplayValue('— Todos los cursos —'), { target: { value: 'Curso de Coaching' } });
+    fireEvent.change(await screen.findByDisplayValue('Todos los cursos'), { target: { value: 'Curso de Coaching' } });
     await waitFor(() => expect(primera.busqueda().get('curso')).toBe('Curso de Coaching'));
-    fireEvent.click(screen.getByRole('button', { name: 'Mes pasado' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Periodo' }), { target: { value: 'pasado' } });
     await waitFor(() => expect(primera.busqueda().get('desde')).not.toBeNull());
     const { desde, hasta } = Object.fromEntries(primera.busqueda());
     const direccion = primera.router.state.location.pathname + primera.router.state.location.search;
@@ -157,8 +158,8 @@ describe('Contabilidad › Ingresos (/accounting/income) · los filtros en la di
   it('borrar una fecha a mano se conserva como «sin fecha», no vuelve la del mes', async () => {
     const { busqueda } = abrir(IncomePage, INGRESOS, INGRESOS);
     await waitFor(() => expect(ultima('/conversions')).toMatchObject({ from: MES }), ESPERA);
-    const [desde] = screen.getAllByDisplayValue(MES);
-    fireEvent.change(desde, { target: { value: '' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Periodo' }), { target: { value: 'fechas' } });
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '' } });
     await waitFor(() => expect(busqueda().get('desde')).toBe('no'));
     await waitFor(() => expect(ultima('/conversions')).not.toHaveProperty('from'), ESPERA);
   }, 30000);
@@ -175,6 +176,7 @@ describe('Contabilidad › Ingresos (/accounting/income) · los filtros en la di
 
   it('una gestora que no está en su lista se ignora; a quien no ve el equipo, ni se manda', async () => {
     abrir(IncomePage, INGRESOS, `${INGRESOS}?gestora=55`);
+    fireEvent.click(await screen.findByRole('button', { name: /^Filtros/ }, ESPERA));
     await waitFor(() => expect(screen.getByRole('option', { name: /Bea/ })).toBeInTheDocument(), ESPERA);
     await waitFor(() => expect(ultima('/conversions')).not.toHaveProperty('responsableId'), ESPERA);
     limpiar();
@@ -219,6 +221,8 @@ describe('Ventas · los filtros en la dirección', () => {
     await waitFor(() => expect(primera.busqueda().get('gestora')).toBe('9'));
     fireEvent.change(screen.getByLabelText('País de entrada'), { target: { value: 'MX' } });
     await waitFor(() => expect(primera.busqueda().get('pais')).toBe('MX'));
+    fireEvent.change(screen.getByLabelText('Periodo'), { target: { value: 'fechas' } });
+    await screen.findByLabelText('Desde');
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-03-01' } });
     await waitFor(() => expect(primera.busqueda().get('desde')).toBe('2026-03-01'));
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-03-31' } });
@@ -292,7 +296,7 @@ describe('Análisis de ventas · los filtros en la dirección', () => {
       compartidas: 'solo', search: 'ana', page: 2, from: '2026-01-01', to: '2026-06-30',
     }));
     expect(screen.getByLabelText('Reparto')).toHaveValue('solo');
-    expect(screen.getByPlaceholderText('Cliente, email o programa…')).toHaveValue('ana');
+    expect(screen.getByPlaceholderText('Cliente, email, programa o ID de ficha…')).toHaveValue('ana');
   });
 
   it('cambiar el filtro cambia la dirección y vuelve a la primera página', async () => {
@@ -308,7 +312,7 @@ describe('Análisis de ventas · los filtros en la dirección', () => {
 
   it('buscar y cambiar de vista también van a la dirección', async () => {
     const { busqueda } = abrir(SalesAnalysisPage, ANALISIS, ANALISIS);
-    fireEvent.change(screen.getByPlaceholderText('Cliente, email o programa…'), { target: { value: ' Luis ' } });
+    fireEvent.change(screen.getByPlaceholderText('Cliente, email, programa o ID de ficha…'), { target: { value: ' Luis ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
     await waitFor(() => expect(busqueda().get('q')).toBe('Luis'));
     fireEvent.click(screen.getByRole('button', { name: /Por asesora/ }));
@@ -331,7 +335,7 @@ describe('Análisis de ventas · los filtros en la dirección', () => {
     await waitFor(() => expect(busqueda().get('reparto')).toBeNull());
     expect(busqueda().get('q')).toBeNull();
     expect(busqueda().get('desde')).toBeNull();
-    expect(screen.getByPlaceholderText('Cliente, email o programa…')).toHaveValue('');
+    expect(screen.getByPlaceholderText('Cliente, email, programa o ID de ficha…')).toHaveValue('');
     await waitFor(() => expect(ultima('/ventas/resumen')).not.toHaveProperty('compartidas'));
   });
 });

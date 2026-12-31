@@ -1,5 +1,7 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query, getClient } from '../../shared/config/db.js';
 import { PASO_CERRADO } from '../../shared/utils/pasoCerrado.js';
+import { pasoQueToca, tacharPaso } from '../../shared/utils/tacharPaso.js';
 import { EN_EL_PROCESO } from '../../shared/utils/enElProceso.js';
 import { recolocarPasos } from '../../shared/utils/recolocarPasos.js';
 import { logger } from '../../shared/utils/logger.js';
@@ -9,6 +11,7 @@ import { deducirFormacion, notaDeLaFormacion } from './formacion-deducida.js';
 import { gestoresDelReparto } from './reparto.js';
 import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
 import { SUSPENDIDO_EN_MOODLE, suspensionesListas } from './suspensiones-moodle.js';
+import { VENTA_VENCIDA } from '../conversions/venta-vencida.js';
 
 // ============================================================
 // WEBHOOK + ROUND-ROBIN
@@ -233,7 +236,7 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
       const ll = await c.query(`SELECT id, project_id, deleted_at, nombre FROM leads WHERE id = $1`, [id]);
       if (!ll.rows[0]) throw new Error(`Lead #${id} no encontrado`);
       if (ll.rows[0].project_id !== lw.rows[0].project_id) throw new Error(`El lead #${id} es de otro proyecto`);
-      if (ll.rows[0].deleted_at) throw new Error(`El lead #${id} ya esta eliminado`);
+      if (ll.rows[0].deleted_at) throw new Error(`El lead #${id} ya está eliminado`);
       fichas[id] = ll.rows[0];
     }
 
@@ -650,15 +653,15 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
     if (
       utms && (
         utms.utm_source || utms.utm_medium || utms.utm_campaign ||
-        utms.canal_detectado || utms.landing_url || utms.referrer || utms.gclid || utms.ttclid ||
+        utms.canal_detectado || utms.landing_url || utms.referrer || utms.gclid || utms.ttclid || utms.ctwa_clid ||
         utms.fbc || utms.fbp || utms.client_ip || utms.user_agent
       )
     ) {
       await client.query(
-        `INSERT INTO lead_utms (lead_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, landing_url, canal_detectado, referrer, fbc, fbp, client_ip, user_agent, gclid, ttclid)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+        `INSERT INTO lead_utms (lead_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, landing_url, canal_detectado, referrer, fbc, fbp, client_ip, user_agent, gclid, ttclid, ctwa_clid)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
         [lead.id, utms.utm_source, utms.utm_medium, utms.utm_campaign, utms.utm_content, utms.utm_term, utms.landing_url, utms.canal_detectado, utms.referrer || null,
-         utms.fbc || null, utms.fbp || null, utms.client_ip || null, utms.user_agent || null, utms.gclid || null, utms.ttclid || null]
+         utms.fbc || null, utms.fbp || null, utms.client_ip || null, utms.user_agent || null, utms.gclid || null, utms.ttclid || null, utms.ctwa_clid || null]
       );
     }
 
@@ -689,7 +692,31 @@ export async function findUserByEmail(email) {
       WHERE LOWER(email) = LOWER($1) AND NOT ya_no_trabaja_aqui LIMIT 1`,
     [email]
   );
-  return rows[0] || null;
+  if (rows[0]) return rows[0];
+  return usuariaPorCorreoAnterior(email);
+}
+
+// El correo ANTERIOR de una gestora (30/12/2026). Make asigna por correo y a
+// veces sigue mandando el viejo después de cambiarlo aquí: el prospecto se iba
+// a otra sin avisar. Se busca en el Registro, donde queda cada cambio.
+//   · Si alguien tiene hoy ese correo, es de esa persona: aquí no se mira.
+//   · Si lo tuvieron varias, vale el cambio más reciente.
+// Solo sirve para asignar prospectos: con el correo viejo no se entra.
+async function usuariaPorCorreoAnterior(email) {
+  const { rows } = await query(
+    `SELECT u.id, u.email, u.nombre, u.role, u.active
+       FROM user_activity_log r
+       JOIN users u ON u.id::text = r.details->>'usuario_id'
+      WHERE r.action = 'usuario.cambiar_correo'
+        AND LOWER(r.details->>'de') = LOWER($1)
+        AND NOT EXISTS (SELECT 1 FROM users x WHERE LOWER(x.email) = LOWER($1))
+        AND u.active AND NOT u.ya_no_trabaja_aqui
+      ORDER BY r.id DESC LIMIT 1`,
+    [email]
+  );
+  if (!rows[0]) return null;
+  logger.warn({ userId: rows[0].id }, 'Prospecto asignado por el correo anterior de la gestora: falta cambiarlo en Make');
+  return rows[0];
 }
 
 // Buscar user por NOMBRE dentro de un proyecto. Útil para que Make pase
@@ -822,6 +849,9 @@ export function condicionDeBusqueda(search, { col = '', idx, conNif = false }) {
     params.push(`%${soloDigitos}%`);
     siguiente += 1;
   }
+  // Por el número de la ficha (Diego, 22/12): exacto, «1234» o «#1234».
+  const ficha = idDeFicha(termino);
+  if (ficha) conds.push(`${col}id = ${ficha}`);
   return { sql: `(${conds.join(' OR ')})`, params, siguiente };
 }
 
@@ -1219,7 +1249,7 @@ export async function findAll({ projectId, projectIds, status, pasoProceso, resp
      LEFT JOIN products prod ON prod.id = l.producto_interes_id
      ${clientStatsJoin}
      ${where}
-     ORDER BY ${buildOrderBy(sort, dir)}
+     ORDER BY ${idDeFicha(search) ? `(l.id = ${idDeFicha(search)}) DESC, ` : ''}${buildOrderBy(sort, dir)}
      LIMIT $${paramIdx++} OFFSET $${paramIdx++}`,
     [...params, limit, offset]
   );
@@ -1353,13 +1383,21 @@ export async function updateStatus(leadId, statusNuevo, statusAnterior, changedB
   }
 }
 
-export async function createInteraction(leadId, tipo, nota, createdBy, fecha) {
+/**
+ * @param {{ tachar?: boolean }} [opciones] `tachar: false` si quien llama ya marca
+ *   él el paso (el botón de la cola).
+ */
+export async function createInteraction(leadId, tipo, nota, createdBy, fecha, { tachar = true } = {}) {
+  // Antes de apuntarlo: después, la regla ya contaría este contacto (tacharPaso.js).
+  const paso = tachar && tipo !== 'nota' ? await pasoQueToca(leadId) : null;
   const { rows } = await query(
     `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha)
      VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, NOW()))
      RETURNING id, lead_id, tipo, nota, fecha, created_by`,
     [leadId, tipo, nota, createdBy, fecha || null]
   );
+  // El contacto tacha el paso que tocaba, uno por persona y día (Diego, 22/12).
+  if (paso) await tacharPaso(paso, rows[0]?.id);
   // Un contacto puede cerrar el paso que toca: los que quedan se cuentan desde
   // él, no desde la entrada (Diego, 10/10; ver recolocarPasos.js).
   if (tipo !== 'nota') await recolocarSinRomper(leadId);
@@ -1630,8 +1668,8 @@ export async function getTodaySummary({ userId, role, soloSuyo, personas, projec
      FROM conversions c
      LEFT JOIN leads l ON l.id = c.lead_id
      WHERE c.importe_pagado < c.importe_total
-       AND c.fecha_compromiso_pago IS NOT NULL
-       AND c.fecha_compromiso_pago < CURRENT_DATE
+       -- Con plan, por sus cuotas; sin plan, por el compromiso, salvo suscripción activa (CRM#1570).
+       AND ${VENTA_VENCIDA('c')}
        AND ($1::int[] IS NULL OR l.responsable_id = ANY($1::int[]))
        AND ($2::int[] IS NULL OR c.project_id = ANY($2::int[]))`,
     [userIdParam, pidParam]

@@ -10,6 +10,7 @@ import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import ConPermiso from '@/shared/components/layout/ConPermiso';
 import RedirigeA from '@/shared/components/RedirigeA';
 import { MARCA } from '@/shared/config/marca';
+import { EsqueletoDeLaApp } from '@/shared/components/ui/EsqueletoDePantalla';
 
 // Layout y guardas
 const AppLayout = lazy(() => import('./shared/components/layout/AppLayout'));
@@ -23,6 +24,8 @@ const SetPasswordPage = lazy(() => import('./shared/pages/SetPasswordPage'));
 const DashboardPage = lazy(() => import('./shared/pages/DashboardPage'));
 const NotFoundPage = lazy(() => import('./shared/pages/NotFoundPage'));
 const LeadsPage = lazy(() => import('./modules/leads/pages/LeadsPage'));
+// Una sola fila de pestañas en la lista: Lista · Equipo · Proceso comercial… (CRM-ISEIE#1141).
+const ProspectosLayout = lazy(() => import('./modules/leads/pages/ProspectosLayout'));
 const LeadsPipelinePage = lazy(() => import('./modules/leads/pages/LeadsPipelinePage'));
 const LeadDetailPage = lazy(() => import('./modules/leads/pages/LeadDetailPage'));
 const LeadsArchivedPage = lazy(() => import('./modules/leads/pages/LeadsArchivedPage'));
@@ -42,6 +45,8 @@ const PendienteFacturarPage = lazy(() => import('./modules/accounting/pages/Pend
 const StripePaymentsPage = lazy(() => import('./modules/accounting/pages/StripePaymentsPage'));
 // Cobros de PayPal y extractos del banco (#766).
 const CobrosExternosPage = lazy(() => import('./modules/accounting/pages/CobrosExternosPage'));
+// Horas (#1329): el control de horas propio.
+const HorasPage = lazy(() => import('./modules/horas/pages/HorasPage'));
 // Equipo › Actividad (#236): lo que registra Monitask y el cotejo con las facturas.
 const MonitaskActividadPage = lazy(() => import('./modules/monitask/pages/MonitaskActividadPage'));
 const DisputasStripePage = lazy(() => import('./modules/accounting/pages/DisputasStripePage'));
@@ -62,7 +67,7 @@ const ConexionWhatsappPage = lazy(() => import('./modules/whatsapp/pages/Conexio
 const PlantillasWhatsappPage = lazy(() => import('./modules/whatsapp/pages/PlantillasPage'));
 const BancoWhatsappPage = lazy(() => import('./modules/whatsapp/pages/BancoPage'));
 const ActividadWhatsappPage = lazy(() => import('./modules/whatsapp/pages/ActividadWhatsappPage'));
-// La app de escritorio que manda los chats cada noche (gemela de CRM#1572).
+// La app de escritorio con la que cada comercial conecta su WhatsApp (CRM#1572).
 const AppEscritorioWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AppEscritorioPage'));
 // La guia para quien usa el chat, dentro del CRM: docs/10-whatsapp.md esta
 // bien para nosotros, pero a una gestora no se le manda a un repositorio.
@@ -151,6 +156,7 @@ const FieldDefinitionsPage = lazy(() => import('./modules/field-definitions/page
 const CategoriesTreePage = lazy(() => import('./modules/product-categories/pages/CategoriesTreePage'));
 const MatriculasPage = lazy(() => import('./modules/matriculas/pages/MatriculasPage'));
 const TareasProgramadasPage = lazy(() => import('./modules/tareas-programadas/pages/TareasProgramadasPage'));
+const LecturaMensajesPage = lazy(() => import('./modules/lectura-mensajes/pages/LecturaMensajesPage'));
 const McpPage = lazy(() => import('./modules/mcp/pages/McpPage'));
 // Conexión → Moodle (#335): cursos, alumnos y recursos de cada campus, como en MultiCRM.
 const MoodlePage = lazy(() => import('./modules/moodle/pages/MoodlePage'));
@@ -226,15 +232,9 @@ function RootRedirect() {
   return <Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />;
 }
 
-const Spinner = () => (
-  <div className="flex h-screen items-center justify-center text-muted-foreground">
-    Cargando…
-  </div>
-);
-
 function App() {
   return (
-    <Suspense fallback={<Spinner />}>
+    <Suspense fallback={<EsqueletoDeLaApp />}>
       <ScrollToTop />
       <DocumentTitle />
       <Routes>
@@ -257,7 +257,7 @@ function App() {
         {/* Privadas (con layout) */}
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/leads" element={<LeadsPage />} />
+          <Route path="/leads" element={<ProspectosLayout><LeadsPage /></ProspectosLayout>} />
           <Route path="/leads/pipeline" element={<LeadsPipelinePage />} />
           <Route path="/leads/archived" element={<LeadsArchivedPage />} />
           {/* Antes que `:id`, para que «cola» y «proceso» no se lean como ids. */}
@@ -299,7 +299,11 @@ function App() {
           <Route path="/accounting/integrations" element={<IntegrationsPage />} />
           <Route path="/accounting/pendiente-facturar" element={<PendienteFacturarPage />} />
           <Route path="/accounting/pagos-stripe" element={<StripePaymentsPage />} />
-          <Route path="/accounting/cobros-externos" element={<CobrosExternosPage />} />
+          {/* «PayPal y banco» tras su permiso, como en el menú (QA de ISEIE#813 / CRM#1168): al
+              entrar por la dirección, mientras llegan los permisos la pantalla se montaba y
+              pedía /cobros-externos/estado, y el servidor daba 403. Así no se monta, y sin
+              `cobros_externos.view` sale «No tienes acceso» (AppLayout). */}
+          <Route path="/accounting/cobros-externos" element={<ConPermiso permiso="cobros_externos.view"><CobrosExternosPage /></ConPermiso>} />
           {/* Disputas de Stripe (#396): solo lectura, por empresa y por campus. */}
           <Route path="/accounting/disputas" element={<DisputasStripePage />} />
           {/* Conciliación (CRM#905): lo cobrado y facturado sin enlazar, una pestaña por
@@ -318,6 +322,8 @@ function App() {
           <Route path="/accounting/facturas-colaboradores"
             element={<FacturasColaboradoresPage />} />
           <Route path="/mi-factura" element={<MiFacturaPage />} />
+          {/* Horas (#1329): la pantalla dice si el servidor lo tiene apagado (HORAS_ACTIVO). */}
+          <Route path="/horas" element={<ConPermiso permiso={['horas.fichar', 'horas.view', 'horas.configurar']}><HorasPage /></ConPermiso>} />
           {/* Monitask (#236): la pantalla dice si el servidor lo tiene apagado (MONITASK_ACTIVO). */}
           <Route path="/equipo/actividad" element={<ConPermiso permiso="monitask.view"><MonitaskActividadPage /></ConPermiso>} />
           <Route path="/revenue" element={<RevenuePage />} />
@@ -339,6 +345,8 @@ function App() {
           <Route path="/matriculas" element={<MatriculasPage />} />
           {/* Conexión → MCP y Conectores, como en MultiCRM. Quién puede usar el MCP lo decide el servidor. */}
           <Route path="/conexion/mcp" element={<McpPage />} />
+          {/* Conexión → Lectura de mensajes con IA: el Claude que lee los chats de una empresa cada mañana. */}
+          <Route path="/conexion/lectura-mensajes" element={<LecturaMensajesPage />} />
           {/* Conexión → Moodle (#335). Solo super admin y admin: lo corta el servidor. */}
           <Route path="/conexion/moodle" element={<MoodlePage />} />
           <Route path="/conexion/moodle/:campusId" element={<MoodleCampusPage />} />
@@ -379,9 +387,13 @@ function App() {
           <Route path="/whatsapp/actividad" element={<ActividadWhatsappPage />} />
           <Route path="/whatsapp/app-escritorio" element={<AppEscritorioWhatsappPage />} />
           <Route path="/whatsapp/ayuda" element={<AyudaWhatsappPage />} />
-          <Route path="/tutores" element={<TutoresPage />} />
-          <Route path="/tutores/comisiones" element={<ComisionesTutoresPage />} />
-          <Route path="/tutores/sin-tutor" element={<FormacionesSinTutorPage />} />
+          <Route path="/tutores" element={<ConPermiso permiso="tutores.gestionar"><TutoresPage /></ConPermiso>} />
+          <Route path="/tutores/comisiones" element={<ConPermiso permiso="tutores.gestionar"><ComisionesTutoresPage /></ConPermiso>} />
+          {/* «Sin tutor» tras su permiso, como en el menú (QA de ISEIE#808 / CRM#1160): al
+              entrar por la dirección, mientras llegan los permisos la pantalla se montaba y
+              pedía /tutores/formaciones-sin-tutor, y el servidor daba 403. Así no se monta, y
+              sin `tutores.gestionar` sale «No tienes acceso» (AppLayout). */}
+          <Route path="/tutores/sin-tutor" element={<ConPermiso permiso="tutores.gestionar"><FormacionesSinTutorPage /></ConPermiso>} />
           {/* «Mis cursos» es una pestaña de «Mi campus» (#1392, como en el 360). La dirección
               vieja sigue viva para los enlaces de los correos. */}
           <Route path="/mis-cursos" element={<Navigate to="/mis-cursos/campus?vista=cursos" replace />} />
@@ -452,9 +464,15 @@ function App() {
           <Route path="/perfil" element={<ProfilePage />} />
           <Route path="/configuracion" element={<SettingsPage />} />
           {/* Equipo de Desarrollo (#210): sin aprobar para producción, solo en /staging. */}
-          <Route path="/tareas" element={<TasksPage />} />
+          {/* «Mi tablero» tras `tasks.view_own`, como en el menú y como el historial (QA de ISEIE#808 /
+              CRM#1160): sus efectos pedían /tasks, /tasks/teams, /tasks/columns… antes de su propio
+              «Tu rol no tiene acceso», y a la gestora que entraba por la dirección el servidor le daba 403. */}
+          <Route path="/tareas" element={<ConPermiso permiso="tasks.view_own"><TasksPage /></ConPermiso>} />
           {/* «Por revisar» pasó a «Historial de tareas» (CRM-ISEIE#419): el enlace viejo lleva al nuevo. */}
-          <Route path="/tareas/historial" element={<TasksHistoryPage />} />
+          {/* Tras `tasks.view_own`, como en el menú (QA de ISEIE#813 / CRM#1168): todo /api/tasks
+              pide tablero (view_own o view_all) y, al entrar por la dirección mientras llegaban los
+              permisos, la pantalla pedía /tasks/teams y /tasks/historial y el servidor daba 403. */}
+          <Route path="/tareas/historial" element={<ConPermiso permiso="tasks.view_own"><TasksHistoryPage /></ConPermiso>} />
           <Route path="/tareas/revisar" element={<Navigate to="/tareas/historial" replace />} />
           <Route path="/tareas/configurar" element={<TaskBoardConfigPage />} />
         </Route>
