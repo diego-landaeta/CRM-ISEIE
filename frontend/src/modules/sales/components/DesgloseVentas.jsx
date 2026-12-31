@@ -3,6 +3,8 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import client from '@/shared/api/client';
 
 import { formatCurrencyShort } from '@/shared/lib/format';
+import { useTemaOscuro } from '@/shared/hooks/useTemaOscuro';
+
 // De qué se compone lo vendido, en dos repartos: qué se vende (máster, curso,
 // diplomado, servicio) y de dónde viene el dinero (matrícula o cuota del plan).
 //
@@ -13,14 +15,6 @@ import { formatCurrencyShort } from '@/shared/lib/format';
 
 const CLARO = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#4a3aa7', '#8a8a8a'];
 const OSCURO = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#9085e9', '#9a9a9a'];
-
-function usaTemaOscuro() {
-  if (typeof document === 'undefined') return false;
-  const t = document.documentElement.getAttribute('data-theme');
-  if (t === 'dark') return true;
-  if (t === 'light') return false;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-}
 
 const eur = (n) => formatCurrencyShort(Number(n) || 0);
 
@@ -44,7 +38,7 @@ function Tarta({ titulo, datos, colores, campoN }) {
     return (
       <div className="flex-1 min-w-[260px]">
         <h4 className="text-xs font-semibold text-muted-foreground mb-2">{titulo}</h4>
-        <p className="text-xs text-muted-foreground/70 py-8 text-center">Sin datos en este periodo.</p>
+        <p className="text-xs text-tenue py-8 text-center">Sin datos en este periodo.</p>
       </div>
     );
   }
@@ -93,13 +87,7 @@ function Tarta({ titulo, datos, colores, campoN }) {
 export default function DesgloseVentas({ projectId, from, to, responsableId = null, paisEntrada = null, compartidas = null }) {
   const [data, setData] = useState(null);
   const [cargando, setCargando] = useState(true);
-  const [oscuro, setOscuro] = useState(usaTemaOscuro);
-
-  useEffect(() => {
-    const ob = new MutationObserver(() => setOscuro(usaTemaOscuro()));
-    ob.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => ob.disconnect();
-  }, []);
+  const oscuro = useTemaOscuro();
 
   useEffect(() => {
     if (!projectId) return undefined;
