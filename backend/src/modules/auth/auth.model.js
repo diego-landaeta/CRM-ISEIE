@@ -116,6 +116,36 @@ export async function revokeRefreshToken(tokenHash) {
   );
 }
 
+// Al renovar, el token viejo no se corta en el acto: le quedan 30 segundos.
+// Sin ese margen, dos pestañas que renuevan a la vez, una recarga doble o un
+// corte de red cerraban la sesión (#1216). LEAST: usarlo otra vez dentro del
+// margen no lo alarga.
+export const MARGEN_ROTACION_SEGUNDOS = 30;
+
+export async function caducarTrasRotacion(tokenHash) {
+  await query(
+    `UPDATE user_refresh_tokens
+        SET expires_at = LEAST(expires_at, NOW() + make_interval(secs => $2))
+      WHERE token_hash = $1 AND revoked = false`,
+    [tokenHash, MARGEN_ROTACION_SEGUNDOS]
+  );
+}
+
+// Cerrar sesión corta el token de la cookie y los de esa persona que estén en
+// su margen de rotación: el que se acaba de cambiar no puede reabrirla.
+export async function revocarAlCerrarSesion(tokenHash) {
+  await query(
+    `UPDATE user_refresh_tokens t
+        SET revoked = true
+       FROM user_refresh_tokens actual
+      WHERE actual.token_hash = $1
+        AND t.user_id = actual.user_id
+        AND t.revoked = false
+        AND (t.id = actual.id OR t.expires_at <= NOW() + make_interval(secs => $2))`,
+    [tokenHash, MARGEN_ROTACION_SEGUNDOS]
+  );
+}
+
 export async function revokeAllUserTokens(userId) {
   await query(
     `UPDATE user_refresh_tokens SET revoked = true WHERE user_id = $1 AND revoked = false`,

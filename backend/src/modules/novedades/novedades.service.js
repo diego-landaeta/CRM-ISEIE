@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { logger } from '../../shared/utils/logger.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { query } from '../../shared/config/db.js';
@@ -46,6 +47,21 @@ export function listar(roles = null) {
 }
 
 /**
+ * La presentación de una versión grande, ya maquetada (`pdf/<versión>-<perfil>.pdf`),
+ * si la hay para estos roles; si no, null y el PDF se hace con la lista de novedades.
+ */
+export function presentacion(version, roles) {
+  const tiene = (...r) => roles.some((x) => r.includes(x));
+  const perfil = !roles ? 'todo'
+    : tiene('admin') ? 'admin'
+      : tiene('gestor', 'lider_equipo') ? 'gestor'
+        : tiene('tutor_redactor') ? 'tutor_redactor' : null;
+  if (!perfil || !/^\d+\.\d+\.\d+$/.test(version)) return null;
+  const fichero = new URL(`./pdf/${version}-${perfil}.pdf`, import.meta.url);
+  return existsSync(fichero) ? readFileSync(fichero) : null;
+}
+
+/**
  * El PDF de una versión para quien tiene estos `roles` (solo lo suyo y con las
  * capturas); `roles` null = la versión entera.
  */
@@ -56,7 +72,7 @@ export async function pdf(version, roles = null) {
   const sufijo = v.para ? `-${claveDeRoles(v.para).replace(/\+/g, '-').replace(/_/g, '-')}` : '';
   return {
     nombre: `novedades-${CRM.nombre.toLowerCase().replace(/\s+/g, '-')}-${v.version}${sufijo}.pdf`,
-    buffer: await pdfDeVersion(v, { crm: CRM, baseUrl: base() }),
+    buffer: presentacion(v.version, v.para) || await pdfDeVersion(v, { crm: CRM, baseUrl: base() }),
   };
 }
 
@@ -70,12 +86,12 @@ export function correoDe(v, nombre) {
         ${g.items.map((i) => `<li>${escapar(i.titulo)}</li>`).join('')}
       </ul>`).join('');
   const enlace = `${base()}/novedades`;
-  const asunto = `Novedades de ${CRM.nombre}: versión ${v.version}`;
+  const asunto = `Novedades de ${CRM.nombre}: versión ${v.version}${v.lema ? `, ${v.lema}` : ''}`;
   const html = `<!doctype html><html><body style="margin:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#1d2530">
   <div style="max-width:600px;margin:0 auto;padding:28px 16px">
     <div style="background:${CRM.color};border-radius:10px 10px 0 0;padding:22px 26px;color:#ffffff">
       <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.85">${escapar(CRM.nombre)}</div>
-      <div style="font-size:26px;font-weight:bold;margin-top:4px">Novedades · versión ${escapar(v.version)}</div>
+      <div style="font-size:26px;font-weight:bold;margin-top:4px">${v.lema ? `Versión ${escapar(v.version)}, ${escapar(v.lema)}` : `Novedades · versión ${escapar(v.version)}`}</div>
       <div style="font-size:13px;margin-top:4px;opacity:.9">${escapar(fechaLarga(v.fecha))}</div>
     </div>
     <div style="background:#ffffff;border-radius:0 0 10px 10px;padding:24px 26px 28px">
@@ -143,9 +159,14 @@ async function mandarCorreo(v, persona, adjunto, clave) {
 /** Los roles de una persona (el principal y los añadidos). */
 const rolesDeFila = (u) => [...new Set([u?.role, ...(Array.isArray(u?.roles_extra) ? u.roles_extra : [])].filter(Boolean))];
 
-/** «Administradores y gestoras» o todo el equipo. */
+/** Administradores y gestoras (y los tutores redactores, si la versión trae algo para ellos) o todo el equipo. */
 const GESTION = ['superadmin', 'admin', 'gestor', 'lider_equipo'];
-const leToca = (p, aQuien) => aQuien !== 'gestion' || rolesDeFila(p).some((r) => GESTION.includes(r));
+const leToca = (p, aQuien, v) => {
+  if (aQuien !== 'gestion') return true;
+  const roles = rolesDeFila(p);
+  return roles.some((r) => GESTION.includes(r))
+    || (roles.includes('tutor_redactor') && versionPara(v, ['tutor_redactor']).grupos.length > 0);
+};
 
 /** El adjunto del PDF para unos roles, hecho una sola vez por combinación. */
 function adjuntos(version) {
@@ -190,7 +211,7 @@ export async function enviar(version, { alcance, userId = null, correo = null, p
       WHERE active AND email IS NOT NULL AND email <> '' AND role <> 'tutor'
       ORDER BY id`);
   // A quien no le toca nada de esta versión no se le escribe: sería un correo vacío.
-  const equipo = todos.filter((p) => leToca(p, aQuien) && traeAlgo(versionPara(v, rolesDeFila(p))));
+  const equipo = todos.filter((p) => leToca(p, aQuien, v) && traeAlgo(versionPara(v, rolesDeFila(p))));
   // Primero se reserva la fila: si dos arranques llegan a la vez, el índice
   // único deja pasar a uno y el otro recibe el error (y no manda nada).
   let fila;
@@ -252,7 +273,7 @@ export async function destinatarios(version, aQuien) {
     `SELECT id, nombre, role::text AS role, roles_extra::text[] AS roles_extra FROM users
       WHERE active AND email IS NOT NULL AND email <> '' AND role <> 'tutor'
       ORDER BY nombre`);
-  return rows.filter((p) => leToca(p, aQuien) && traeAlgo(versionPara(v, rolesDeFila(p)))).map(({ id, nombre }) => ({ id, nombre }));
+  return rows.filter((p) => leToca(p, aQuien, v) && traeAlgo(versionPara(v, rolesDeFila(p)))).map(({ id, nombre }) => ({ id, nombre }));
 }
 
 /** La nota programada de una versión, o null. */
