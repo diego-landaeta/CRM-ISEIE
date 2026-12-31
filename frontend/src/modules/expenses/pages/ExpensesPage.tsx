@@ -417,7 +417,7 @@ export default function ExpensesPage() {
                           className="inline-flex items-center justify-center h-7 w-7 rounded hover:bg-muted text-primary">
                           <Paperclip size={14} weight="bold" />
                         </button>
-                      ) : <span className="text-muted-foreground/40 text-xs">—</span>}
+                      ) : <span className="text-tenue text-xs">—</span>}
                     </td>
                     <td className="px-5 py-3 text-right font-medium">{fmt(e.importe)}</td>
                     <td className="pl-5 pr-6 py-3 text-right">

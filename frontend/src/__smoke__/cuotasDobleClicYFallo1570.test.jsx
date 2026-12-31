@@ -39,6 +39,23 @@ describe('Guardar cuotas', () => {
     await waitFor(() => expect(api.listInstallments).toHaveBeenCalledTimes(2));
     expect(api.generateInstallments).toHaveBeenCalledTimes(1);
   });
+  it('el botón no sale antes que las cuotas: pulsado nada más pintarse, manda el plan', async () => {
+    api.generateInstallments.mockResolvedValue({ success: true });
+    const pulsado = new Promise((listo) => {
+      const mira = new MutationObserver(() => {
+        const b = [...document.querySelectorAll('button')].find((x) => /Guardar cuotas/.test(x.textContent));
+        if (!b) return;
+        mira.disconnect();
+        b.click(); b.click();
+        listo();
+      });
+      mira.observe(document.body, { childList: true, subtree: true });
+    });
+    render(<InstallmentsDialog conversion={conversion} onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pulsado;
+    await waitFor(() => expect(api.generateInstallments).toHaveBeenCalledTimes(1));
+    expect(api.generateInstallments.mock.calls[0][1].installments).toHaveLength(3);
+  });
   it('si falla, se puede volver a intentar', async () => {
     api.generateInstallments.mockRejectedValueOnce(new Error('caído')).mockResolvedValue({ success: true });
     render(<InstallmentsDialog conversion={conversion} onClose={vi.fn()} onSaved={vi.fn()} />);
