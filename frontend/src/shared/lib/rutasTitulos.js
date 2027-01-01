@@ -37,6 +37,7 @@ export const ROUTE_TITLES = {
   '/accounting/facturas/configuracion':'Configuración de facturación',
   '/accounting/facturas-colaboradores': 'Facturas de colaboradores',
   '/mi-factura':                      'Mi factura',
+  '/horas':                           'Horas',
   '/equipo/actividad':                'Actividad del equipo',
   '/payroll':                         'Nóminas',
   '/matriculas':                      'Solicitud de admisión',

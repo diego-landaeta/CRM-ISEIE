@@ -1,0 +1,29 @@
+{
+  "name": "contador-horas",
+  "productName": "Contador de horas",
+  "version": "0.1.0",
+  "description": "El contador de escritorio del control de horas del CRM: elegir tarea, iniciar y parar (Windows y Linux).",
+  "type": "module",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js"
+  },
+  "build": {
+    "appId": "tech.360crm.horas",
+    "productName": "Contador de horas",
+    "files": ["src/**/*", "package.json"],
+    "directories": { "output": "dist" },
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Contador-de-horas-Setup.exe" },
+    "linux": { "target": "AppImage", "category": "Office", "artifactName": "Contador-de-horas.AppImage" }
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "author": { "name": "360 CRM" },
+  "license": "UNLICENSED"
+}

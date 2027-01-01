@@ -11,6 +11,8 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import FacturacionAlDiaCard from '../components/FacturacionAlDiaCard';
 import { colasQueSeVen } from '../lib/colasDeFacturacion';
 import AvisoHuecosFacturas from '../components/AvisoHuecosFacturas';
+import AnoFacturacion from '../components/AnoFacturacion';
+import { anoDelPeriodo, anosDeFacturacion } from '../lib/anoFacturacion';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import Pestanas from '@/shared/components/ui/Pestanas';
@@ -614,7 +616,10 @@ export default function InvoicesPage() {
       />
 
       {/* Si la serie tiene agujeros, se dice aqui: es donde se factura. */}
-      <AvisoHuecosFacturas projectId={activeProject?.id} />
+      {/* Cada año lleva su serie: la del año elegido o, sin elegir, las dos. */}
+      {(anoDelPeriodo(filters) ? [anoDelPeriodo(filters)] : anosDeFacturacion()).map((a) => (
+        <AvisoHuecosFacturas key={a} projectId={activeProject?.id} ano={a} />
+      ))}
 
       {/* Solo sale en el listado normal: es el estado de la facturacion, no de las proformas. */}
       {/* Con una empresa elegida arriba no hay un proyecto en la cabecera: una cola por campus
@@ -643,6 +648,10 @@ export default function InvoicesPage() {
           pestanas={[{ clave: 'facturas', texto: 'Facturas' }, { clave: 'proformas', texto: 'Proformas' }, { clave: 'abonos', texto: 'Abonos' }]}
         />
       </div>
+
+      <AnoFacturacion periodo={filters} refresco={totalFacturas}
+        projectId={porSociedad ? (Number(filterProject) || sociedadProjects[0]?.id) : pid}
+        alElegir={(r) => setFilters((f) => ({ ...f, ...r }))} />
 
       {!esProformas && stats && puedeFacturar && (
         <FranjaCifras etiqueta="Totales de las facturas">

@@ -97,7 +97,7 @@ describe('un solo tablero', () => {
   it('la tarjeta dice cuándo se creó, y cuándo se terminó solo si está hecha', async () => {
     abrir();
     await screen.findByText('Maquetar la home');
-    expect(screen.getAllByText(/^Creada 20 oct$/)).toHaveLength(4);
+    expect(screen.getAllByText(/^Creada 20 oct( 2026)?$/)).toHaveLength(4);
     expect(screen.getAllByText(/Terminada 22 oct/)).toHaveLength(1);
   });
 
