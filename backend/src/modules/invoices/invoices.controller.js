@@ -972,6 +972,8 @@ export async function generarDeCola(req, res, next) {
         confirmarDuplicada: req.body?.confirmar_duplicada === true,
         // «Facturación 2026» o «Facturación 2027»: solo en los cobros del 30 y 31 de diciembre.
         ano: req.body?.ano ? Number(req.body.ano) : null,
+        // El número que haya elegido quien factura. Sin él, el siguiente libre.
+        numero: req.body?.numero != null && req.body?.numero !== '' ? Number(req.body.numero) : null,
       });
     res.json({ success: true, data: inv });
   } catch (err) { next(err); }

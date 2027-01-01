@@ -39,7 +39,8 @@ const LISTA = [
       }
     ],
     "arreglos": [
-      "Los cobros de diciembre sin facturar ya no frenan las facturas de enero, ni desaparecen de la cola al salir la primera de 2027."
+      "Los cobros de diciembre sin facturar ya no frenan las facturas de enero, ni desaparecen de la cola al salir la primera de 2027.",
+      "Al emitir la factura de un cobro, el número que se escribe a mano se respeta: antes salía siempre el siguiente."
     ]
   },
   {

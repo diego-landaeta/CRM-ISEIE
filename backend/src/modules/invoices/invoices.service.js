@@ -980,7 +980,7 @@ export function avisosDeOrden(p, cola) {
 
 // Genera la factura de UN cobro concreto de la cola. Solo si no queda nada mas
 // antiguo pendiente, para que la numeracion salga en orden. forzar lo salta.
-export async function generarFacturaDePago(projectId, paymentId, userId, { forzar = false, personas = null, confirmarDuplicada = false, ano = null } = {}) {
+export async function generarFacturaDePago(projectId, paymentId, userId, { forzar = false, numero = null, personas = null, confirmarDuplicada = false, ano = null } = {}) {
   const cola = await model.listPagosSinFactura(projectId);
   const pg = cola.find((x) => Number(x.payment_id) === Number(paymentId));
   if (!pg) {
@@ -1004,7 +1004,7 @@ export async function generarFacturaDePago(projectId, paymentId, userId, { forza
       409, 'HAY_ANTERIORES', anterior ? { anterior: datosDelCobro(anterior) } : undefined);
   }
   const inv = await model.emitirFacturaDePago(
-    pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe), saltarTotal: forzar, confirmarDuplicada, ano }, userId
+    pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe), saltarTotal: forzar, numero, confirmarDuplicada, ano }, userId
   );
   // Que no diga "generada" si no se genero nada.
   //

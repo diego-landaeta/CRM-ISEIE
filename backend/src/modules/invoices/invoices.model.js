@@ -320,7 +320,12 @@ export async function create(data, userId) {
     // numero nuevo. Un borrador si se guarda: no es documento fiscal.
     if (!isBorrador) await exigirFacturacionActiva({ paymentId: data.paymentId || null });
     // Borrador: NO consume correlativo. numero/codigo quedan NULL hasta emitir.
-    const numero = isBorrador ? null : await nextNumero(client, data.projectId, iss?.id || null, ano, serie);
+    // El número: el que elija quien emite, o el siguiente libre si no dice nada.
+    const numero = isBorrador
+      ? null
+      : (data.numero != null && data.numero !== ''
+          ? await reservarNumero(client, data.projectId, iss?.id || null, ano, serie, data.numero)
+          : await nextNumero(client, data.projectId, iss?.id || null, ano, serie));
     const codigo = isBorrador ? null : `${ano}/${String(numero).padStart(4, '0')}`;
 
     // La factura de un cobro lleva la fecha del cobro si cabe en la serie
@@ -1822,7 +1827,7 @@ export async function esProformaDe(userId, invoiceId) {
 // con la que sale sola la factura automatica. Con ella, los datos del cliente son
 // los que dio el alumno (o los de su ficha ya validados) y la factura queda
 // marcada con `datos_fiscales_id`. Sin ella, todo como siempre.
-export async function emitirFacturaDePago(conversionId, { paymentId, importe, saltarTotal = false, datosFiscales = null, confirmarDuplicada = false, fechaDelCobro = true, ano = null }, userId = null) {
+export async function emitirFacturaDePago(conversionId, { paymentId, importe, saltarTotal = false, numero = null, datosFiscales = null, confirmarDuplicada = false, fechaDelCobro = true, ano = null }, userId = null) {
   if (!conversionId || !paymentId) return null;
   const monto = Number(importe) || 0;
   if (monto <= 0) return null;
@@ -2000,6 +2005,9 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     // «Facturación 2026» o «Facturación 2027»: solo se elige en los cobros del
     // 30 y 31 de diciembre; los demás, el año de hoy (ano-factura.js).
     ano: anoDeLaFactura(fechaPago, ano),
+    // El número que eligió quien factura desde la cola. Si no dijo nada, va null y
+    // `create` coge el siguiente libre, como siempre.
+    numero,
     // El aviso de posible duplicada (CRM-ISEIE#500) vale tambien aqui. Desde la
     // cola, quien factura lo confirma; la emision automatica no confirma nunca,
     // asi que no emite y el cobro se queda en la cola con ese motivo.
