@@ -1,4 +1,6 @@
-// Los atajos: buscar, nuevo prospecto, nueva venta y nueva matrícula.
+// Los atajos: los que cada campus elige en Configuración › Atajos rápidos y, mientras
+// no elija ninguno, los cuatro de serie (buscar, nuevo prospecto, nueva venta y nueva
+// matrícula).
 //
 // Dónde viven (gemela de CRM#1441, QA ronda 5): eran un botón redondo fijo abajo a
 // la derecha que tapaba lo que hubiera en esa esquina (en Hoy, la última línea o un
@@ -8,26 +10,45 @@
 //     y la ayuda, y abre la lista hacia arriba y a la derecha (este componente);
 //   · en el móvil, «Atajos» es una fila del «Más», en «Cuenta», como «Ayuda y
 //     manual» (`useAtajos`, desde Sidebar).
-// Qué hace cada atajo no ha cambiado: está en `ATAJOS` y `useAtajos`.
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Users, Receipt, MagnifyingGlass, GraduationCap, Lightning,
+  UserPlus, Receipt, MagnifyingGlass, GraduationCap, Lightning,
+  Package, FileText, PlugsConnected, ChartBar,
 } from '@phosphor-icons/react';
+import { useAuth } from '@/contexts/AuthContext';
 import Portal from '@/shared/components/ui/portal';
 import { cn } from '@/shared/lib/utils';
 
-export const ATAJOS = [
-  {
-    label: 'Buscar (Ctrl K)',
-    icon: MagnifyingGlass,
-    action: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true })),
-  },
-  { label: 'Nuevo prospecto', icon: Users,        to: '/leads' },
-  { label: 'Nueva venta',     icon: Receipt,      to: '/ventas' },
-  { label: 'Nueva matrícula', icon: GraduationCap, to: '/matriculas' },
+// Los nombres de icono que manda el catálogo del servidor
+// (backend/src/modules/projects/shortcuts.controller.js).
+const ICONOS = {
+  MagnifyingGlass, UserPlus, Receipt, GraduationCap, Package, FileText,
+  Webhook: PlugsConnected, ChartBar,
+};
+export const iconoDelAtajo = (nombre) => ICONOS[nombre] || Lightning;
+
+export const ATAJOS_DE_SERIE = [
+  { id: 'search',         label: 'Buscar (Ctrl K)', icon: 'MagnifyingGlass', action: 'buscar' },
+  { id: 'new_lead',       label: 'Nuevo prospecto', icon: 'UserPlus',        route: '/leads?new=1' },
+  { id: 'new_sale',       label: 'Nueva venta',     icon: 'Receipt',         route: '/ventas' },
+  { id: 'new_enrollment', label: 'Nueva matrícula', icon: 'GraduationCap',   route: '/matriculas' },
 ];
+
+// Lo que hace un atajo que no lleva a otra pantalla.
+const ACCIONES = {
+  buscar: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true })),
+};
+
+/** Los atajos de un campus para un rol: los suyos o, si no le toca ninguno, los de serie. */
+export function atajosDelCampus(elegidos, rol) {
+  const suyos = (Array.isArray(elegidos) ? elegidos : [])
+    // Uno guardado con una acción que aquí no existe no se enseña: no haría nada.
+    .filter((a) => a?.route || ACCIONES[a?.action])
+    .filter((a) => !a.roles?.length || a.roles.includes(rol));
+  return suyos.length ? suyos : ATAJOS_DE_SERIE;
+}
 
 /**
  * Los atajos y lo que hace cada uno. Lo comparten el rayo del pie del menú (PC) y
@@ -35,18 +56,22 @@ export const ATAJOS = [
  */
 export function useAtajos() {
   const navigate = useNavigate();
+  const { user, activeProject } = useAuth();
+  const elegidos = activeProject?.shortcuts;
+  const rol = user?.role;
+  const atajos = useMemo(() => atajosDelCampus(elegidos, rol), [elegidos, rol]);
   const ejecutar = useCallback((a) => {
-    if (a.action) a.action();
-    else if (a.to) navigate(a.to);
+    if (a.route) navigate(a.route);
+    else ACCIONES[a.action]?.();
   }, [navigate]);
-  return { atajos: ATAJOS, ejecutar };
+  return { atajos, ejecutar };
 }
 
 const ANCHO_LISTA = 224; // w-56
 
 /**
  * El rayo del pie del menú lateral (PC). Mismo tamaño y estilo que la rueda de
- * Ajustes. Sin atajos, no se pinta.
+ * Ajustes.
  */
 export default function BotonAtajos() {
   const { atajos, ejecutar } = useAtajos();
@@ -84,8 +109,6 @@ export default function BotonAtajos() {
 
   // Al cambiar de pantalla, se cierra.
   useEffect(() => { setOpen(false); }, [pathname]);
-
-  if (atajos.length === 0) return null;
 
   function alTeclear(e) {
     const items = Array.from(lista.current?.querySelectorAll('[role="menuitem"]') || []);
@@ -131,19 +154,22 @@ export default function BotonAtajos() {
             className="w-56 space-y-0.5 overflow-y-auto rounded-lg border border-border bg-card p-1.5 shadow-dialog ring-1 ring-black/5 dark:ring-white/5 z-[60] animate-in fade-in zoom-in-95 slide-in-from-bottom-1 duration-150"
           >
             <p className="px-2 pb-1 pt-1 text-xs font-medium text-tenue">Atajos</p>
-            {atajos.map((a) => (
+            {atajos.map((a) => {
+              const Icono = iconoDelAtajo(a.icon);
+              return (
               <button
-                key={a.label}
+                key={a.id}
                 type="button"
                 role="menuitem"
                 tabIndex={-1}
                 onClick={() => { setOpen(false); ejecutar(a); }}
                 className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted focus:bg-muted focus:outline-none"
               >
-                <a.icon size={15} weight="regular" aria-hidden="true" className="flex-shrink-0 text-muted-foreground" />
+                <Icono size={15} weight="regular" aria-hidden="true" className="flex-shrink-0 text-muted-foreground" />
                 <span className="min-w-0 truncate">{a.label}</span>
               </button>
-            ))}
+              );
+            })}
           </div>
         </Portal>
       )}

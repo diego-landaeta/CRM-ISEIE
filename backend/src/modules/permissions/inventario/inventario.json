@@ -16718,6 +16718,28 @@
   "puertas": []
  },
  {
+  "id": "PUT /api/projects/:id/shortcuts",
+  "tipo": "ruta",
+  "modulo": "projects",
+  "metodo": "PUT",
+  "ruta": "/api/projects/:id/shortcuts",
+  "relativa": "PUT /:id/shortcuts",
+  "controlador": "saveShortcuts",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "projects.personalizar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/projects/:id/ultimo-lead",
   "tipo": "ruta",
   "modulo": "projects",

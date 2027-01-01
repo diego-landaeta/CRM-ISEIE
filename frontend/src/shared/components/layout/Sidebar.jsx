@@ -49,7 +49,7 @@ import { reagruparMenu } from './bloquesDelMenu';
 import { MARCA } from '@/shared/config/marca';
 import BotonRecorrido from './BotonRecorrido';
 import { BotonFijar, FilaDelMenu, nombreDeLaEntrada, nombreFijada, resolverFijadas, useMenuFijado } from './MenuFijado';
-import BotonAtajos, { useAtajos } from './BotonAtajos';
+import BotonAtajos, { useAtajos, iconoDelAtajo } from './BotonAtajos';
 import Portal from '@/shared/components/ui/portal';
 import useEsPC from '@/shared/hooks/useEsPC';
 import { publicarCuenta, useCuentaDelMenu } from '@/shared/lib/cuentasDelMenu';
@@ -1439,7 +1439,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
                 {atajosAbiertos && (
                   <div id="mas-atajos" role="group" aria-label="Atajos" className="ml-6 border-l border-border">
                     {atajos.map((a) => (
-                      <FilaCuenta key={a.label} icon={a.icon} label={a.label} onClick={cerrarY(() => ejecutarAtajo(a))} />
+                      <FilaCuenta key={a.id} icon={iconoDelAtajo(a.icon)} label={a.label} onClick={cerrarY(() => ejecutarAtajo(a))} />
                     ))}
                   </div>
                 )}

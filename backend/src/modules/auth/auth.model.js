@@ -52,7 +52,7 @@ export async function getUserProjects(userId, role) {
   if (role === 'superadmin') {
     const { rows } = await query(
       `SELECT p.id, p.nombre, p.slug, p.emoji, p.type, p.webhook_api_key,
-              p.modules, p.sidebar_labels, p.theme_color,
+              p.modules, p.shortcuts, p.sidebar_labels, p.theme_color,
               p.sociedad_emisora_id, s.razon_social AS sociedad_nombre,
               -- La marca de la EMPRESA, para el menú con una empresa elegida (11/11).
               s.alias AS sociedad_alias, s.logo_url AS sociedad_logo_url,
@@ -68,7 +68,7 @@ export async function getUserProjects(userId, role) {
   }
   const { rows } = await query(
     `SELECT p.id, p.nombre, p.slug, p.emoji, p.type, p.webhook_api_key,
-            p.modules, p.sidebar_labels, p.theme_color,
+            p.modules, p.shortcuts, p.sidebar_labels, p.theme_color,
             p.sociedad_emisora_id, s.razon_social AS sociedad_nombre,
               -- La marca de la EMPRESA, para el menú con una empresa elegida (11/11).
               s.alias AS sociedad_alias, s.logo_url AS sociedad_logo_url,
