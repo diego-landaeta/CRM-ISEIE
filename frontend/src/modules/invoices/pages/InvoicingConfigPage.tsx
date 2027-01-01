@@ -22,6 +22,7 @@ export default function InvoicingConfigPage() {
   const [piePagoDefault, setPiePagoDefault] = useState('');
   const [serieDefault, setSerieDefault] = useState('A');
   const [metodoDefault, setMetodoDefault] = useState('transferencia');
+  const [facturaFuera, setFacturaFuera] = useState(false);
   const [sequences, setSequences] = useState<InvoiceSequence[]>([]);
   const [saving, setSaving] = useState(false);
   const [issuers, setIssuers] = useState<Issuer[]>([]);
@@ -51,6 +52,7 @@ export default function InvoicingConfigPage() {
       setPiePagoDefault(cfg.data.factura_pie_default || '');
       setSerieDefault(cfg.data.factura_serie_default || 'A');
       setMetodoDefault(cfg.data.factura_metodo_default || 'transferencia');
+      setFacturaFuera(cfg.data.factura_fuera_crm === true);
     }
     if (seqs.success) setSequences(seqs.data || []);
     if (iss.success) setIssuers(iss.data || []);
@@ -140,7 +142,7 @@ export default function InvoicingConfigPage() {
     setSaving(true);
     try {
       const res = await invoicesApi.updateConfig({
-        projectId: pid, piePagoDefault, serieDefault, metodoDefault,
+        projectId: pid, piePagoDefault, serieDefault, metodoDefault, facturaFueraCrm: facturaFuera,
       });
       if (res.success) {
         toast({ title: '✓ Configuración guardada' });
@@ -232,6 +234,14 @@ export default function InvoicingConfigPage() {
             className="w-full px-3 py-2 rounded-md border border-border bg-background text-sm mt-1 font-mono" />
           <p className="text-xs text-muted-foreground mt-1">Aparece al pie del PDF. Editable por factura.</p>
         </div>
+
+        <label className="flex max-w-2xl items-start gap-2 text-sm">
+          <input type="checkbox" checked={facturaFuera} onChange={(e) => setFacturaFuera(e.target.checked)} className="mt-0.5 h-4 w-4 flex-none" />
+          <span>
+            Este campus no factura desde el CRM
+            <span className="block text-xs text-muted-foreground">Sus facturas se hacen en otro programa. Las ventas y los cobros se registran igual, pero aquí no se emite ninguna factura ni salen como pendientes. Las que ya existen no se tocan.</span>
+          </span>
+        </label>
 
         <button onClick={saveConfig} disabled={saving}
           className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">

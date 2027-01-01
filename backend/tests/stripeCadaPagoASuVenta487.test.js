@@ -227,6 +227,15 @@ describe('la compra directa en la web crea su venta', { timeout: 60000 }, () => 
     expect(suyo.producto).toBe(`${MARCA} Formación FC`);
   });
 
+  it('la venta y su ficha nueva llevan la marca «Cliente automático por WordPress»', async () => {
+    const sp = await cargo(`ch_${MARCA}_web`);
+    const v = await uno(
+      `SELECT c.alta_automatica AS venta, l.alta_automatica AS ficha, c.notas_pago
+         FROM conversions c JOIN leads l ON l.id = c.lead_id WHERE c.id = $1`, [sp.conversion_id]);
+    expect(v).toMatchObject({ venta: 'wordpress', ficha: 'wordpress' });
+    expect(v.notas_pago).toContain('Cliente automático por WordPress, sin gestor');
+  });
+
   it('otra pasada no crea otra venta ni otro cobro', async () => {
     await servicio.comprasDirectasSinVenta(ids.PA, { env: ENCENDIDO });
     const { rows } = await query(
@@ -244,6 +253,9 @@ describe('la compra directa en la web crea su venta', { timeout: 60000 }, () => 
     const sp = await cargo(`ch_${MARCA}_ficha`);
     expect(sp.link_method).toBe('auto_compra_directa');
     expect(sp.lead_id).toBe(ids.Lficha);
+    // La venta la creó el CRM; la ficha no, que ya estaba.
+    expect(await uno(`SELECT c.alta_automatica AS venta, l.alta_automatica AS ficha FROM conversions c JOIN leads l ON l.id = c.lead_id WHERE c.id = $1`, [sp.conversion_id]))
+      .toEqual({ venta: 'wordpress', ficha: null });
     expect((await uno(`SELECT lead_id, producto_contratado_id FROM conversions WHERE id = $1`, [sp.conversion_id])))
       .toEqual({ lead_id: ids.Lficha, producto_contratado_id: ids.FA });
   });

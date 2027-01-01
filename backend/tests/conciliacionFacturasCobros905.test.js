@@ -196,7 +196,11 @@ describe('#905 · facturas emitidas sin cobro y cobros sin factura', () => {
       expect(r.facturas.find((x) => x.id === f.id).candidatos).toEqual([]);
     }
     expect(r.facturas.some((x) => x.id === fuera.id)).toBe(false);
-    expect(r.cobros.find((x) => x.id === c.id)).toMatchObject({ candidatas: [], en_cola: true });
+    expect(r.cobros.find((x) => x.id === c.id)).toMatchObject({
+      candidatas: [],
+      // En la cola solo mientras se factura su año: desde 2027, un cobro de octubre de 2026 ya no está.
+      en_cola: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }).startsWith('2026'),
+    });
 
     await expect(service.enlazar({ invoiceId: otroImporte.id, paymentId: c.id, campus: null }))
       .rejects.toMatchObject({ statusCode: 409, code: 'IMPORTE_DISTINTO' });

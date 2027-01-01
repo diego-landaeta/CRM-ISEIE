@@ -1,6 +1,8 @@
 import { query } from '../../shared/config/db.js';
+import { FACTURA_FUERA } from '../../shared/utils/facturaFuera.js';
 import { NOMBRE_NORMALIZADO, NIF_NORMALIZADO } from '../invoices/posible-duplicada.js';
 import { VENTA_YA_FACTURADA_LO_CUBRE } from '../invoices/invoices.model.js';
+import { DESDE_EJERCICIO_SQL } from '../invoices/ano-factura.js';
 
 /*
   CONCILIACIÓN · FACTURAS Y COBROS (CRM#905).
@@ -110,9 +112,7 @@ export async function cobrosSinFactura({ campus, rango, limite = 500 }) {
               WHEN cp.fecha <= COALESCE((SELECT st.al_dia_hasta FROM invoicing_status st
                                           WHERE st.project_id = c.project_id), DATE '1900-01-01')
                 THEN 'al_dia'
-              WHEN cp.fecha < make_date(
-                     (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM CURRENT_DATE)::int)
-                        FROM invoice_sequences sq WHERE sq.project_id = c.project_id), 1, 1)
+              WHEN cp.fecha < ${DESDE_EJERCICIO_SQL('c.project_id')}
                 THEN 'ejercicio_anterior'
               ELSE NULL
             END AS fuera_de_cola
@@ -121,6 +121,7 @@ export async function cobrosSinFactura({ campus, rango, limite = 500 }) {
        JOIN projects p ON p.id = c.project_id
        LEFT JOIN leads l ON l.id = c.lead_id
       WHERE ${COBRO_SIN_FACTURA}
+        AND NOT ${FACTURA_FUERA('c')}
         ${VENTA_YA_FACTURADA_LO_CUBRE}
         AND ($1::int[] IS NULL OR c.project_id = ANY($1::int[]))
         AND ($2::date IS NULL OR cp.fecha >= $2::date)

@@ -21,6 +21,7 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { invoicesApi } from '../api/invoices.api';
+import { ElegirAno } from './AnoFacturacion';
 import { posibleDuplicada, preguntarSiEmitirDuplicada, type OtraFactura } from '../lib/posibleDuplicada';
 import { NUMERO_LO_DA_EL_CRM, avisoHuecoAntes, huecoQueRellenar, type SerieConHuecos } from '../lib/numeroLoDaElCrm';
 
@@ -31,6 +32,8 @@ type CobroEnCola = {
   origen?: 'stripe' | 'manual';
   es_el_siguiente?: boolean;
   posible_duplicada?: OtraFactura | null;
+  /** Dos si es del 30 o 31 de diciembre pasado: se elige en qué año se factura. */
+  anos_factura?: number[];
 };
 type FacturaDeVenta = { id: number; codigo: string | null; payment_id: number | null; tipo: string; estado: string };
 type Respuesta = { project_id: number; cobros: CobroEnCola[]; facturas: FacturaDeVenta[]; puede_emitir?: boolean };
@@ -82,8 +85,17 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
   const [numero, setNumero] = useState('');
   const [sugerido, setSugerido] = useState('');
   const [serie, setSerie] = useState<SerieConHuecos | null>(null);
+  const [ano, setAno] = useState<number | null>(null);
   const [emitiendo, setEmitiendo] = useState(false);
   const [emitida, setEmitida] = useState<{ id?: number; codigo?: string; aviso_fecha?: string } | null>(null);
+
+  const pedirNumero = useCallback(async (campus: number, elAno: number | null) => {
+    try {
+      const s = await client.get<{ siguiente: number } & SerieConHuecos>(
+        `/invoices/siguiente-numero?projectId=${campus}${elAno ? `&ano=${elAno}` : ''}`);
+      if (s?.success) { setSugerido(String(s.data.siguiente)); setNumero(String(s.data.siguiente)); setSerie(s.data); }
+    } catch { /* se escribe a mano */ }
+  }, []);
 
   const cargar = useCallback(async () => {
     if (!puedeCola || !conversionId) return;
@@ -100,17 +112,16 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
       setFallo(false);
       if (enCola) {
         // El siguiente número, como en la cola: se enseña y se puede cambiar.
-        try {
-          const s = await client.get<{ siguiente: number } & SerieConHuecos>(`/invoices/siguiente-numero?projectId=${d.project_id}`);
-          if (s?.success) { setSugerido(String(s.data.siguiente)); setNumero(String(s.data.siguiente)); setSerie(s.data); }
-        } catch { /* se escribe a mano */ }
+        const suAno = (enCola.anos_factura?.length || 0) > 1 ? enCola.anos_factura![0] : null;
+        setAno(suAno);
+        await pedirNumero(d.project_id, suAno);
       }
     } catch {
       setFallo(true);
     } finally {
       setCargando(false);
     }
-  }, [puedeCola, conversionId, paymentId]);
+  }, [puedeCola, conversionId, paymentId, pedirNumero]);
 
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -126,6 +137,7 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
         ...(forzar ? { forzar: true } : {}),
         ...(numero ? { numero: Number(numero) } : {}),
         ...(confirmarDuplicada ? { confirmar_duplicada: true } : {}),
+        ...(ano ? { ano } : {}),
       });
       if (r?.success) {
         setEmitida(r.data || {});
@@ -218,6 +230,12 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
         Ya se ha cobrado <b>{euros(cobro.importe)}</b>{fechaCorta(cobro.fecha) ? ` el ${fechaCorta(cobro.fecha)}` : ''}.
         {' '}Su factura espera en la <b>cola de facturación</b>; puedes emitirla ya, con su número.
       </p>
+      {ano && (
+        <div className="mt-2">
+          <ElegirAno id={`ano-cobro-${cobro.payment_id}`} anos={cobro.anos_factura} valor={ano}
+            onCambiar={(a) => { setAno(a); if (projectId) pedirNumero(projectId, a); }} />
+        </div>
+      )}
       <label className="mt-2 block text-xs font-medium text-muted-foreground" htmlFor={`numero-cobro-${cobro.payment_id}`}>
         Número de la factura
       </label>

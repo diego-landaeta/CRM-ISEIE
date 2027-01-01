@@ -1,6 +1,7 @@
 // Detalle de una venta: cabecera con el cliente y la asesora, el estado de cobro,
 // el plan de cuotas y cada pago con su factura. Todo lo que hay que mirar cuando
 // alguien pregunta "¿esta persona qué debe?".
+import { esAltaAutomatica, sinGestor } from '@/shared/lib/altaAutomatica';
 import { useEffect, useState } from 'react';
 import { incidenciaDe } from '@/modules/conversions/lib/incidenciaCuota';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -74,6 +75,8 @@ type Pago = {
 };
 type Venta = {
   id: number; lead_id: number; producto_contratado: string;
+  /** 'wordpress' si la creó el CRM al cobrarse una compra de la web. */
+  alta_automatica?: string | null;
   project_id?: number; producto_contratado_id?: number | null;
   importe_total: string | number; importe_pagado: string | number; importe_pendiente: string | number;
   // #692: `importe_pagado` ya es la suma de los pagos; el guardado en la venta
@@ -302,6 +305,12 @@ export default function SaleDetailPage() {
         </div>
 
         {/* Quien vendio, y si la venta esta repartida entre dos gestoras. */}
+        {esAltaAutomatica(venta) && (
+          <p className="border-b border-border px-4 py-3 text-sm lg:px-6">
+            <span className="font-semibold">{sinGestor(venta)}</span>
+            <span className="block text-xs text-muted-foreground">La creó el CRM al cobrarse la compra de la web.</span>
+          </p>
+        )}
         <RepartoVentaCard conversionId={venta.id} />
         <FacturaAutomaticaVentaCard conversionId={venta.id} />
         {/* La baja o el desistimiento del alumno (25/11): no toca facturas, cobros ni Moodle. */}

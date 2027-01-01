@@ -48,6 +48,7 @@ import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 import { reagruparMenu } from './bloquesDelMenu';
 import { MARCA } from '@/shared/config/marca';
 import BotonRecorrido from './BotonRecorrido';
+import { BotonFijar, FilaDelMenu, nombreDeLaEntrada, nombreFijada, resolverFijadas, useMenuFijado } from './MenuFijado';
 import BotonAtajos, { useAtajos } from './BotonAtajos';
 import Portal from '@/shared/components/ui/portal';
 import useEsPC from '@/shared/hooks/useEsPC';
@@ -180,6 +181,9 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
       // (`oPermiso`), sin perder lo que ve como gestora. `conFicha`: solo quien tiene ficha viva;
       // un super admin (que lo puede todo) no la ve si no factura.
       { to: '/mi-factura', label: 'Mi factura', icon: Receipt, roles: ['colaborador', 'tutor_redactor'], permiso: 'facturas_colaborador.subir', oPermiso: 'facturas_colaborador.subir', conFicha: true },
+      // Horas (#1329): el control de horas propio, una sola entrada. Con HORAS_ACTIVO en el
+      // servidor y alguno de sus permisos; las gestoras no lo traen.
+      { to: '/horas', label: 'Horas', icon: Clock, roles: ['admin', 'superadmin', 'colaborador', 'tutor_redactor'], permiso: ['horas.fichar', 'horas.view', 'horas.configurar'], oPermiso: ['horas.fichar', 'horas.view', 'horas.configurar'], colaboradorConPermiso: 'horas.fichar', funcion: 'horas' },
       // Monitask (#236): qué hace cada colaborador y el cotejo con sus facturas. Solo en
       // /staging y local hasta que Diego lo apruebe; además, con MONITASK_ACTIVO en el servidor.
       // Sale cuando el SERVIDOR lo tiene encendido (MONITASK_ACTIVO → `/auth/me` →
@@ -481,6 +485,8 @@ export const BLOQUES_PLEGADOS = ['Captación', 'Más'];
 export const BLOQUE_SIN_ROTULO = 'Hoy';
 /** Hasta cuántas entradas (fuera de las de arriba) van juntas bajo «Registros». */
 export const MAXIMO_PARA_REGISTROS = 6;
+/** Con tantas pantallas o menos, las de dentro de cada entrada salen abiertas de serie. */
+export const PANTALLAS_A_LA_VISTA = 14;
 /** La portada de ISEIE: «Hoy» (en el 360 es «/»). */
 export const RUTA_HOY = '/dashboard';
 /** La lista de prospectos (en el 360, «/prospectos»). */
@@ -882,7 +888,7 @@ export function EntradaProximamente({ label, icon: Icon, collapsed = false, comp
       {!collapsed && (
         <>
           <span className="truncate">{label}</span>
-          <span className="ml-auto text-[11px] bg-muted/60 text-muted-foreground/70 px-1.5 py-0.5 rounded">Próximamente</span>
+          <span className="ml-auto text-[11px] bg-muted/60 text-tenue px-1.5 py-0.5 rounded">Próximamente</span>
         </>
       )}
     </div>
@@ -1033,6 +1039,9 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
   const entradasMenu = entradasDelMenu(ctxMenu);
   const entradaEncendida = entradaDeLaRuta(location.pathname, entradasMenu);
   const bloqueEncendido = entradaEncendida?.seccion.label;
+  // Con pocas pantallas (los tutores redactores), el menú las enseña todas ya abiertas.
+  const todoALaVista = entradasMenu.reduce((t, e) => t + e.paginas.length, 0) <= PANTALLAS_A_LA_VISTA;
+  const { fijadas, alternar: alternarFijada } = useMenuFijado();
   const initials = user?.nombre?.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) || '??';
   // Quien lleva las colaboraciones no es una gestora: se la llama por su trabajo,
   // que es dar de alta profesores y ajustarles el porcentaje.
@@ -1138,12 +1147,12 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
     const unica = !e.item.children ? e.item : null;
     // Consultas por contestar (gemela de CRM#1082): el contador lo pide él solo.
     const conConsultas = e.paginas.some((p) => p.to === '/consultas');
-    return (
+    const fila = (
       <NavItem
         key={`${e.seccion.label}›${e.item.label}`}
         to={destino}
         icon={e.item.icon || e.paginas[0]?.icon}
-        label={e.item.label}
+        label={nombreDeLaEntrada(e)}
         comingSoon={unica ? (unica.comingSoon || !isBetaAllowed(unica.to)) : false}
         badge={n > 0 ? n : undefined}
         cuentaDeAccion={accion}
@@ -1154,6 +1163,21 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
         movil={movil}
         flecha={flecha}
       />
+    );
+    // En el PC, abierto: la flecha con sus pantallas o la chincheta (MenuFijado.jsx).
+    if (movil || collapsed) return fila;
+    return (
+      <FilaDelMenu
+        key={`${e.seccion.label}›${e.item.label}`}
+        entrada={e}
+        pathname={location.pathname}
+        fijadas={fijadas}
+        alternar={alternarFijada}
+        abiertaDeSerie={todoALaVista}
+        onNavigate={onNavigate}
+      >
+        {fila}
+      </FilaDelMenu>
     );
   };
 
@@ -1287,6 +1311,40 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
     );
   };
 
+  // Lo que esta persona ha fijado (Diego, 30/12): lo primero del menú, sin quitarlo de su sitio.
+  const loFijado = resolverFijadas(fijadas, entradasMenu);
+  const bloqueFijado = loFijado.length > 0 && (
+    <div key="fijado" className={movil ? 'border-b border-border py-2' : 'space-y-0.5'} data-testid="menu-fijado">
+      {!collapsed && (
+        <p className={movil ? 'px-4 pb-0.5 pt-2 text-xs font-medium leading-[1.45] text-tenue' : 'px-2 pb-1 text-xs font-medium text-tenue'}>Fijado</p>
+      )}
+      {loFijado.map((f) => {
+        const nombre = nombreFijada(f);
+        const fila = (
+          <NavItem
+            key={f.pagina.to}
+            to={f.pagina.irA || f.pagina.to}
+            icon={f.pagina.icon || f.entrada.item.icon}
+            label={nombre}
+            activa={location.pathname === f.pagina.to || location.pathname === f.pagina.irA}
+            onClick={onNavigate}
+            collapsed={collapsed}
+            movil={movil}
+          />
+        );
+        if (collapsed || movil) return fila;
+        return (
+          <div key={f.pagina.to} className="group/fila relative [&>a]:pr-9">
+            {fila}
+            <span className="absolute right-1.5 top-1">
+              <BotonFijar nombre={nombre} fijada onClick={() => alternarFijada(f.pagina.to)} />
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   const contenidoDelMenu = (() => {
     if (movil) return gruposDelMas();
     if (!enRegistros) {
@@ -1368,7 +1426,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
           <Suspense fallback={null}>
             <BotonTelefono claseFila={FILA_MOVIL} onAbrir={onNavigate} />
           </Suspense>
-          {contenidoDelMenu}
+          {bloqueFijado}{contenidoDelMenu}
           <div className="py-2" role="group" aria-labelledby="mas-cuenta">
             <p id="mas-cuenta" className={ROTULO_MAS}>Cuenta</p>
             {/* Avisos: la entrada de la campana, con lo que hay sin leer. */}
@@ -1519,7 +1577,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
         'flex-1 overflow-y-auto min-h-0 sidebar-scroll',
         collapsed ? 'space-y-1.5 -mr-1 pr-1' : 'space-y-3 -mr-2 pr-2'
       )}>
-        {contenidoDelMenu}
+        {bloqueFijado}{contenidoDelMenu}
       </nav>
 
       {/* El pie: tú, y a la derecha los recorridos, los ajustes y la ayuda. Pulsando tu

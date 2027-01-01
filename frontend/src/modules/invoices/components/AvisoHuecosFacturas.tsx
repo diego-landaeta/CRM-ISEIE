@@ -23,7 +23,11 @@ import usePermission from '@/shared/hooks/usePermission';
 type Anulada = { numero: number; codigo: string | null; motivo: string | null; fecha: string | null };
 type Respuesta = { ano: number; serie: string; siguiente: number; codigo: string; huecos: number[]; anuladas?: Anulada[] };
 
-export default function AvisoHuecosFacturas({ projectId }: { projectId?: number | null }) {
+export default function AvisoHuecosFacturas({ projectId, ano = null }: {
+  projectId?: number | null;
+  /** El año de la serie que se mira; sin él, el de ahora. */
+  ano?: number | null;
+}) {
   const { can } = usePermission();
   // La ruta pide `facturas.view`: sin él, nada que enseñar y nada que pedir (QA ronda 10).
   const puede = can('facturas.view');
@@ -38,12 +42,12 @@ export default function AvisoHuecosFacturas({ projectId }: { projectId?: number 
     if (!puede || !projectId || projectId === -1) { setDatos(null); return; }
     let vivo = true;
     setMirando(true);
-    client.get<Respuesta>(`/invoices/siguiente-numero?projectId=${projectId}`)
+    client.get<Respuesta>(`/invoices/siguiente-numero?projectId=${projectId}${ano ? `&ano=${ano}` : ''}`)
       .then((r) => { if (vivo && r?.success) setDatos(r.data); })
       .catch(() => { /* sin aviso es mejor que un aviso equivocado */ })
       .finally(() => { if (vivo) setMirando(false); });
     return () => { vivo = false; };
-  }, [puede, projectId, vuelta]);
+  }, [puede, projectId, ano, vuelta]);
 
   // Las ANULADAS (CRM#793) no son un hueco: siguen en la serie con su abono.
   // Se dicen con su motivo para que el número quede explicado.
