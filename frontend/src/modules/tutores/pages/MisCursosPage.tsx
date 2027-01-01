@@ -11,7 +11,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { Pantalla, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
-import LoQueFactura from '../components/LoQueFactura';
+import LoQueFactura, { cuentaDelMes } from '../components/LoQueFactura';
 import EmptyState from '@/shared/components/ui/EmptyState';
 // El recorrido guiado de la pantalla (#619, tanda I).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -257,8 +257,9 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           tutor debe ver ese cuadro de él y sus recaudos». */}
       {/* Con el mes ya pagado dice «Todo pagado» en vez de no enseñar nada,
           que parecia un fallo: le paso a Sara en septiembre (Diego, 13/10). */}
+      {/* La cuenta, la del servidor para ese mes (CRM#164): la misma del correo. */}
       <div data-recorrido="miscursos-facturar" className={`${BLOQUES_PLANOS} [&>*:empty]:hidden`}>
-        <LoQueFactura base={pendiente} titulo="Lo que tienes que facturar" comisiones={comisiones} />
+        <LoQueFactura cuenta={cuentaDelMes(historico, periodo)} titulo="Lo que tienes que facturar" comisiones={comisiones} />
       </div>
 
       {/* Las dos gráficas lado a lado, sin cajas, separadas por una línea. */}
