@@ -18,6 +18,8 @@ vi.mock('../src/shared/config/db.js', () => ({
       return { rows: estado.filas.yaEnRevisar ? [] : [{ id: 1 }] };
     }
     if (/SET suscripcion_estado = 'error'/.test(sql)) return { rows: [{ error_antes: estado.filas.errorAntes || null }] };
+    if (/AS compartida/.test(sql)) return { rows: estado.filas.sobrantes || [] };
+    if (/INSERT INTO suscripciones_sobrantes .*'cerrando'/s.test(sql)) return { rows: estado.filas.sobranteOcupada ? [] : [{ error: estado.filas.errorSobrante || null }] };
     if (/FROM project_webhook_tokens/.test(sql)) return { rows: estado.filas.webhooks || [] };
     return { rows: [] };
   }),
@@ -173,7 +175,86 @@ describe('cerrar la suscripción', () => {
   });
 });
 
+describe('#1015 · las otras suscripciones de la venta', () => {
+  const otra = (y = {}) => ({ sub: 'sub_otra', project_id: 1, compartida: false, ...y });
+  const guardado = () => estado.sql.filter((q) => /UPDATE suscripciones_sobrantes/.test(q.sql)).map((q) => q.params[2]);
+
+  it('al completarse el pago se cierran las dos', async () => {
+    estado.venta = venta();
+    estado.filas.sobrantes = [otra()];
+    const { llamar, llamadas } = stripeDeMentira();
+    const d = deps({ llamar });
+    expect(await S.revisarVenta(70, d)).toEqual({ resultado: 'cancelada', sobrantes: [{ sub: 'sub_otra', resultado: 'cancelada' }] });
+    expect(llamadas.filter((l) => l.startsWith('DELETE'))).toEqual(['DELETE /v1/subscriptions/sub_123', 'DELETE /v1/subscriptions/sub_otra']);
+    expect(d.avisar).toHaveBeenCalledWith(expect.objectContaining({ otra: 'sub_otra' }), 'sobrante');
+    expect(guardado()).toEqual(['cancelada']);
+  });
+
+  it('con la principal ya cerrada, la otra también se cierra', async () => {
+    estado.venta = venta({ suscripcion_cerrada_at: new Date() });
+    estado.filas.sobrantes = [otra()];
+    const { llamar, llamadas } = stripeDeMentira();
+    await S.revisarVenta(70, deps({ llamar }));
+    expect(llamadas).toEqual(['GET /v1/subscriptions/sub_otra', 'DELETE /v1/subscriptions/sub_otra']);
+  });
+
+  it('no toca ninguna si falta por pagar, si quedan cuotas o con el interruptor apagado', async () => {
+    for (const [v, activo] of [[venta({ cobrado: '200.00' }), true], [venta({ cobrado: '200.00', suscripcion_cerrada_at: new Date() }), true],
+      [venta({ cuotas_pendientes: 1 }), true], [venta(), false]]) {
+      estado.venta = v;
+      estado.filas.sobrantes = [otra()];
+      const { llamar } = stripeDeMentira();
+      await S.revisarVenta(70, deps({ llamar, activo: () => activo }));
+      expect(llamar).not.toHaveBeenCalled();
+    }
+  });
+
+  it('la que también cobra en otra venta no se cancela: se avisa una vez', async () => {
+    estado.venta = venta({ suscripcion_cerrada_at: new Date() });
+    estado.filas.sobrantes = [otra({ compartida: true })];
+    const { llamar } = stripeDeMentira();
+    const d = deps({ llamar });
+    await S.revisarVenta(70, d);
+    estado.filas.errorSobrante = 'también cobra en otra venta';
+    await S.revisarVenta(70, d);
+    expect(llamar).not.toHaveBeenCalled();
+    expect(d.avisar).toHaveBeenCalledTimes(1);
+    expect(d.avisar).toHaveBeenCalledWith(expect.anything(), 'compartida', expect.any(String));
+  });
+
+  it('si Stripe no deja, lo dice para cancelarla a mano; si otro la está cerrando, no la toca', async () => {
+    estado.venta = venta({ suscripcion_cerrada_at: new Date() });
+    estado.filas.sobrantes = [otra()];
+    const { llamar } = stripeDeMentira({ borrarFalla: 'HTTP 403' });
+    const d = deps({ llamar });
+    expect((await S.revisarVenta(70, d)).sobrantes).toEqual([{ sub: 'sub_otra', resultado: 'error' }]);
+    expect(d.avisar).toHaveBeenCalledWith(expect.anything(), 'sobrante_error', 'HTTP 403');
+    estado.filas.sobranteOcupada = true;
+    llamar.mockClear();
+    await S.revisarVenta(70, d);
+    expect(llamar).not.toHaveBeenCalled();
+  });
+
+  it('«no pagará más» cancela todas, aunque falte por pagar', async () => {
+    estado.venta = venta({ cobrado: '100.00' });
+    estado.filas.sobrantes = [otra()];
+    const { llamar, llamadas } = stripeDeMentira();
+    expect((await S.cancelarPorBaja(70, deps({ llamar }))).resultado).toBe('cancelada');
+    expect(llamadas.filter((l) => l.startsWith('DELETE'))).toHaveLength(2);
+    estado.filas.sobrantes = [otra({ compartida: true })];
+    expect((await S.cancelarPorBaja(70, deps({ llamar }))).resultado).toBe('error');
+  });
+});
+
 describe('el aviso', () => {
+  it('los de la otra suscripción llevan su identificador', () => {
+    for (const tipo of ['segunda', 'sobrante', 'sobrante_error', 'compartida']) {
+      const c = S.armarAviso(venta({ otra: 'sub_otra' }), tipo);
+      expect(c.htmlContent).toContain('sub_otra');
+      expect(c.asunto).toContain('Campus de prueba');
+    }
+  });
+
   it('a admisión del campus y a SUSCRIPCION_AVISO_PARA, sin repetir', async () => {
     estado.filas.webhooks = [{ aviso_emails: ['Admision@campus.test', 'info@campus.test'] }];
     const para = await S.destinatarios(1, { SUSCRIPCION_AVISO_PARA: 'direccion@empresa.test, admision@campus.test' });
