@@ -300,7 +300,7 @@ export async function noEnviar(leadId, userId) {
 }
 
 export async function deUnLead(leadId) {
-  return model.porLead(leadId);
+  return model.porLeadParaFicha(leadId);
 }
 
 /** La encuesta pública: lo justo para pintarla, sin datos de nadie más. */
