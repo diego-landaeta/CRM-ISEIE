@@ -8,6 +8,7 @@ import { decrypt } from '../../shared/utils/crypto.js';
 import { getLocal } from '../../shared/services/localStorage.service.js';
 import * as integrationsModel from '../integrations/integrations.model.js';
 import * as model from './invoices.model.js';
+import { anosDelCobro, primerosDeCadaAno } from './ano-factura.js';
 import { duplicadasDeLaCola, MOTIVO_EN_COLA } from './posible-duplicada.js';
 import { query } from '../../shared/config/db.js';
 import { alcanceDeFacturas } from './invoices.alcance.js';
@@ -816,7 +817,7 @@ export async function getFacturacionAlDia(projectId, { personas = null } = {}) {
   const estado = await model.getFacturacionAlDia(projectId);
   // La cola: todo cobro posterior a lo ya hecho que aun no tiene factura.
   const entera = await model.listPagosSinFactura(projectId);
-  const primero = entera[0]?.payment_id;
+  const primeros = primerosDeCadaAno(entera);
   const cola = entera.filter(cobroDelEquipo(personas));
   // Los que se pararian por posible duplicada si se emitieran ahora (CRM#819):
   // la emision automatica no los emite, y aqui se dice por que siguen.
@@ -871,7 +872,9 @@ export async function getFacturacionAlDia(projectId, { personas = null } = {}) {
       hora: horaDeMadrid(p.momento),
       ...avisosDeOrden(p, entera),
       // El primero es el que toca; los demas esperan a que salgan los anteriores.
-      es_el_siguiente: p.payment_id === primero,
+      es_el_siguiente: primeros.has(p.payment_id),
+      // En qué años se puede facturar: dos si es del 30 o 31 de diciembre pasado.
+      anos_factura: anosDelCobro(p.fecha),
       motivo: duplicadas.has(Number(p.payment_id)) ? MOTIVO_EN_COLA : null,
       posible_duplicada: duplicadas.get(Number(p.payment_id)) || null,
       // Si sale sola o no, y por qué (CRM#764, 18/11: decía «sale sola» de una
@@ -923,7 +926,8 @@ export function vaAntes(x, y) {
  * el que lo para.
  */
 export function primeroAnterior(cola, pg) {
-  return (cola || []).find((x) => Number(x.payment_id) !== Number(pg.payment_id) && vaAntes(x, pg)) || null;
+  return (cola || []).find((x) => Number(x.payment_id) !== Number(pg.payment_id)
+    && diaDe(x.fecha).slice(0, 4) === diaDe(pg.fecha).slice(0, 4) && vaAntes(x, pg)) || null;
 }
 
 export function datosDelCobro(p) {
@@ -976,7 +980,7 @@ export function avisosDeOrden(p, cola) {
 
 // Genera la factura de UN cobro concreto de la cola. Solo si no queda nada mas
 // antiguo pendiente, para que la numeracion salga en orden. forzar lo salta.
-export async function generarFacturaDePago(projectId, paymentId, userId, { forzar = false, personas = null, confirmarDuplicada = false } = {}) {
+export async function generarFacturaDePago(projectId, paymentId, userId, { forzar = false, personas = null, confirmarDuplicada = false, ano = null } = {}) {
   const cola = await model.listPagosSinFactura(projectId);
   const pg = cola.find((x) => Number(x.payment_id) === Number(paymentId));
   if (!pg) {
@@ -1000,7 +1004,7 @@ export async function generarFacturaDePago(projectId, paymentId, userId, { forza
       409, 'HAY_ANTERIORES', anterior ? { anterior: datosDelCobro(anterior) } : undefined);
   }
   const inv = await model.emitirFacturaDePago(
-    pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe), saltarTotal: forzar, confirmarDuplicada }, userId
+    pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe), saltarTotal: forzar, confirmarDuplicada, ano }, userId
   );
   // Que no diga "generada" si no se genero nada.
   //
@@ -1038,7 +1042,7 @@ export async function cobrosDeVentaEnCola(conversionId, { personas = null } = {}
   const { rows: [venta] } = await query('SELECT project_id FROM conversions WHERE id = $1', [conversionId]);
   if (!venta) throw new AppError('Esa venta no existe', 404, 'NOT_FOUND');
   const entera = await model.listPagosSinFactura(venta.project_id);
-  const primero = entera[0]?.payment_id;
+  const primeros = primerosDeCadaAno(entera);
   const deLaVenta = entera
     .filter((p) => Number(p.conversion_id) === Number(conversionId))
     .filter(cobroDelEquipo(personas));
@@ -1062,7 +1066,9 @@ export async function cobrosDeVentaEnCola(conversionId, { personas = null } = {}
       fecha: p.fecha,
       importe: Number(p.importe || 0),
       origen: p.de_stripe ? 'stripe' : 'manual',
-      es_el_siguiente: p.payment_id === primero,
+      es_el_siguiente: primeros.has(p.payment_id),
+      // En qué años se puede facturar: dos si es del 30 o 31 de diciembre pasado.
+      anos_factura: anosDelCobro(p.fecha),
       posible_duplicada: duplicadas.get(Number(p.payment_id)) || null,
     })),
     facturas,
