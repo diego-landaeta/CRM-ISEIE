@@ -15,6 +15,7 @@ import { CreditCard, User } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { posibleDuplicada, preguntarSiEmitirDuplicada, textoDuplicada, type OtraFactura } from '../lib/posibleDuplicada';
 import { textoDatosFiscales, necesitaPersona, type DatosFiscalesEnCola } from '../lib/datosFiscalesCola';
+import { ElegirAno } from './AnoFacturacion';
 import EnvioFacturaDialog from '@/modules/factura-automatica/components/EnvioFacturaDialog';
 
 type ColaItem = {
@@ -34,6 +35,8 @@ type ColaItem = {
   se_adelanta?: { payment_id: number; texto: string } | null;
   /** Cuando llegó ya había factura de un cobro posterior: no se renumera. */
   factura_posterior?: { numero: string; texto: string } | null;
+  /** Dos si es del 30 o 31 de diciembre pasado: se elige en qué año se factura. */
+  anos_factura?: number[];
 };
 /**
  * Los cobros de la cola que cambiaron de sitio por la hora de Stripe o que
@@ -151,6 +154,9 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
   const [envioDe, setEnvioDe] = useState<ColaItem | null>(null);
   const [estado, setEstado] = useState<Estado | null>(null);
   const [generando, setGenerando] = useState<number | null>(null);
+  // El año elegido en cada cobro del 30 y 31 de diciembre; sin tocar, el suyo.
+  const [anoDe, setAnoDe] = useState<Record<number, number>>({});
+  const anoDeLaFila = (c: ColaItem) => ((c.anos_factura?.length || 0) > 1 ? anoDe[c.payment_id] ?? c.anos_factura![0] : undefined);
   const [aprobando, setAprobando] = useState<number | null>(null);
 
   const cargar = useCallback(async () => {
@@ -200,21 +206,21 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
     `confirmar_duplicada`. Si no se sabía y el servidor la para, se pregunta
     igual al volver (más abajo, en `generar`).
   */
-  async function generarDeLaFila(paymentId: number, otra: OtraFactura | null) {
+  async function generarDeLaFila(paymentId: number, otra: OtraFactura | null, ano?: number) {
     if (otra) {
       if (!(await preguntarSiEmitirDuplicada(otra))) return;
-      return generar(paymentId, false, true);
+      return generar(paymentId, false, true, ano);
     }
-    return generar(paymentId);
+    return generar(paymentId, false, false, ano);
   }
 
-  async function generar(paymentId: number, forzar = false, confirmarDuplicada = false) {
+  async function generar(paymentId: number, forzar = false, confirmarDuplicada = false, ano?: number) {
     if (!projectId) return;
     setGenerando(paymentId);
     try {
       const r = await client.post<{ codigo?: string; aviso_fecha?: string }>('/invoices/cola/generar',
         { projectId, paymentId, ...(forzar ? { forzar: true } : {}),
-          ...(confirmarDuplicada ? { confirmar_duplicada: true } : {}) });
+          ...(confirmarDuplicada ? { confirmar_duplicada: true } : {}), ...(ano ? { ano } : {}) });
       if (r.success) {
         // Sale con la fecha del pago; si la serie obliga a otra, se dice sin
         // bloquear: «El pago es del 06/12, pero la última… sale con fecha 07/12» (09/12/2026).
@@ -228,14 +234,14 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
         if (window.confirm(`${e.data.error}\n\n¿Emitirla igualmente, fuera de orden?`)) {
           setGenerando(null);
           // La confirmación de la duplicada que ya se dio sigue valiendo.
-          return generar(paymentId, true, confirmarDuplicada);
+          return generar(paymentId, true, confirmarDuplicada, ano);
         }
       } else if (!confirmarDuplicada && posibleDuplicada(err)) {
         // Ya hay una factura de este cliente por el mismo importe esa semana
         // (CRM#819): se pregunta; con «Emitir igualmente» se manda confirmada.
         if (await preguntarSiEmitirDuplicada(posibleDuplicada(err) as OtraFactura)) {
           setGenerando(null);
-          return generar(paymentId, forzar, true);
+          return generar(paymentId, forzar, true, ano);
         }
       } else {
         toast({
@@ -413,9 +419,12 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                     <td className="px-2 py-1.5 text-right tabular-nums font-semibold max-sm:order-2 max-sm:p-0">{fmt(c.importe)}</td>
                     <td className="px-2 py-1.5 text-right max-sm:order-4 max-sm:p-0">
                       {puedeFacturar ? (
+                        <span className="inline-flex items-center justify-end gap-1.5 max-sm:flex-col max-sm:items-end">
+                        <ElegirAno id={`ano-cobro-${c.payment_id}`} anos={c.anos_factura} valor={anoDeLaFila(c) ?? null}
+                          onCambiar={(a) => setAnoDe((m) => ({ ...m, [c.payment_id]: a }))} />
                         <button
                           type="button"
-                          onClick={() => generarDeLaFila(c.payment_id, c.posible_duplicada || null)}
+                          onClick={() => generarDeLaFila(c.payment_id, c.posible_duplicada || null, anoDeLaFila(c))}
                           data-recorrido="cola-generar"
                           disabled={generando === c.payment_id}
                           className={`h-7 px-2.5 rounded-md text-xs font-medium whitespace-nowrap disabled:opacity-40 ${
@@ -426,6 +435,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                         >
                           {generando === c.payment_id ? 'Generando…' : 'Generar factura'}
                         </button>
+                        </span>
                       ) : (
                         <span className="text-muted-foreground">Por generar</span>
                       )}

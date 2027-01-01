@@ -149,10 +149,11 @@ describe('auditoría de facturación contra la base (#765)', { timeout: 60000 },
       [elDeAyer, 'emitida'], [elDeHoy, 'emitida'],
     ]);
     const [a, b] = await q(
-      `SELECT payment_id, numero FROM invoices WHERE payment_id = ANY($1::int[]) ORDER BY numero`,
+      `SELECT payment_id, numero FROM invoices WHERE payment_id = ANY($1::int[]) ORDER BY ano, numero`,
       [[elDeHoy, elDeAyer]]);
     expect([a.payment_id, b.payment_id]).toEqual([elDeAyer, elDeHoy]);
-    expect(b.numero).toBe(a.numero + 1);
+    // El 1 de enero, el de ayer va en la serie del año pasado: no son correlativas.
+    if (HOY.slice(0, 4) === AYER.slice(0, 4)) expect(b.numero).toBe(a.numero + 1);
     expect((await servicio.estado()).pausada).toBe(false);
   });
 });

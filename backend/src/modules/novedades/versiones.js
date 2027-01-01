@@ -13,6 +13,37 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "4.0.3",
+    "fecha": "2027-01-01",
+    "titulo": "Versión 4.0.3",
+    "intro": "Empieza la numeración de 2027 y los cobros del 30 y 31 de diciembre aún se pueden facturar en 2026.",
+    "grupos": [
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "Facturación 2026 y Facturación 2027",
+            "texto": "Dos botones encima de la lista enseñan las facturas y los totales de cada año, con el número que toca en cada uno.",
+            "roles": ["superadmin", "admin", "gestor", "soporte"],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          },
+          {
+            "titulo": "Los cobros del 30 y 31 de diciembre",
+            "texto": "En la cola, cada cobro de esos dos días, de Stripe o manual, sale en Facturación 2026 con su número y su fecha de diciembre. Si toca en el año nuevo, se cambia ahí mismo antes de generar la factura.",
+            "roles": ["superadmin", "admin", "soporte"],
+            "ruta": "/accounting/facturas",
+            "boton": "Ver la cola"
+          }
+        ]
+      }
+    ],
+    "arreglos": [
+      "Los cobros de diciembre sin facturar ya no frenan las facturas de enero, ni desaparecen de la cola al salir la primera de 2027.",
+      "Al emitir la factura de un cobro, el número que se escribe a mano se respeta: antes salía siempre el siguiente."
+    ]
+  },
+  {
     "version": "4.0.2",
     "fecha": "2026-12-31",
     "titulo": "Versión 4.0.2",

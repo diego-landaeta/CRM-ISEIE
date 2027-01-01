@@ -2,6 +2,7 @@ import { query } from '../../shared/config/db.js';
 import { FACTURA_FUERA } from '../../shared/utils/facturaFuera.js';
 import { NOMBRE_NORMALIZADO, NIF_NORMALIZADO } from '../invoices/posible-duplicada.js';
 import { VENTA_YA_FACTURADA_LO_CUBRE } from '../invoices/invoices.model.js';
+import { DESDE_EJERCICIO_SQL } from '../invoices/ano-factura.js';
 
 /*
   CONCILIACIÓN · FACTURAS Y COBROS (CRM#905).
@@ -111,9 +112,7 @@ export async function cobrosSinFactura({ campus, rango, limite = 500 }) {
               WHEN cp.fecha <= COALESCE((SELECT st.al_dia_hasta FROM invoicing_status st
                                           WHERE st.project_id = c.project_id), DATE '1900-01-01')
                 THEN 'al_dia'
-              WHEN cp.fecha < make_date(
-                     (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM CURRENT_DATE)::int)
-                        FROM invoice_sequences sq WHERE sq.project_id = c.project_id), 1, 1)
+              WHEN cp.fecha < ${DESDE_EJERCICIO_SQL('c.project_id')}
                 THEN 'ejercicio_anterior'
               ELSE NULL
             END AS fuera_de_cola
