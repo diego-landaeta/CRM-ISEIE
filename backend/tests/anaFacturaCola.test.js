@@ -45,6 +45,10 @@ let SUPER;
 const como = (u) => ({ Authorization: `Bearer ${jwt.sign({ userId: u.id, role: u.role }, process.env.JWT_SECRET, { expiresIn: '10m' })}` });
 const dia = async (n) => (await one(`SELECT ((NOW() AT TIME ZONE 'Europe/Madrid')::date + $1::int)::text AS d`, [n])).d;
 
+// Hace n días, sin salir del año: en los primeros días de enero, hoy. Cada año es
+// otra serie y otra cola (facturacionPorAno.test.js), y aquí se prueba dentro de una.
+const haceEnEsteAno = async (n) => { const [d, h] = [await dia(-n), await dia(0)]; return d.slice(0, 4) === h.slice(0, 4) ? d : h; };
+
 let campus = 0;
 async function nuevoCampus() {
   campus += 1;
@@ -120,6 +124,8 @@ describe('1 · la factura hecha a mano va con su cobro (las 0311 y 0312 del 23/1
   });
 
   it('dos cobros del mismo importe (como la 720: el manual y el de Stripe): va con el de fecha más cercana y el otro sigue en la cola', async () => {
+    // «El más cercano» necesita dos días distintos del mismo año.
+    if (await haceEnEsteAno(5) === await dia(0)) return;
     const V = await venta(P, 'Como la 720', {
       total: 790, cobros: [{ importe: 395, fecha: await dia(-5) }, { importe: 395, fecha: await dia(0) }],
     });
@@ -141,7 +147,7 @@ describe('1 · la factura hecha a mano va con su cobro (las 0311 y 0312 del 23/1
 describe('2 · HAY_ANTERIORES dice qué cobro para el turno', () => {
   it('emitir el cobro de hoy con uno de anteayer esperando: 409 con el de anteayer', async () => {
     const P = await nuevoCampus();
-    const A = await venta(P, 'Anterior', { total: 500, cobros: [{ importe: 120, fecha: await dia(-2) }] });
+    const A = await venta(P, 'Anterior', { total: 500, cobros: [{ importe: 120, fecha: await haceEnEsteAno(2) }] });
     const B = await venta(P, 'Ahora', { total: 500, cobros: [{ importe: 91.66, fecha: await dia(0) }] });
     const r = await request.post('/api/invoices/cola/generar').set(como(SUPER))
       .send({ projectId: P, paymentId: B.cobros[0] });
@@ -168,7 +174,7 @@ describe('3 · con la automática encendida, una venta que ya se facturaba', () 
     try {
       // Como la 540: dos cuotas ya facturadas a mano y una nueva.
       const V = await venta(P, 'Como la 540', {
-        total: 850, cobros: [{ importe: 150, fecha: await dia(-3) }, { importe: 91.66, fecha: await dia(0) }],
+        total: 850, cobros: [{ importe: 150, fecha: await haceEnEsteAno(3) }, { importe: 91.66, fecha: await dia(0) }],
       });
       const r = await request.post('/api/invoices/cola/generar').set(como(SUPER))
         .send({ projectId: P, paymentId: V.cobros[0], forzar: true });

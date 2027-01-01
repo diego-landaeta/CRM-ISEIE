@@ -23,6 +23,7 @@ import { exigirFacturacionActiva } from '../facturacion-auditoria/facturacion-au
 import { esFacturaEmitida, exigirNoEmitida } from './invoices.inmutable.js';
 // La fecha va en el orden del número dentro de la serie (CRM#764 / ISEIE#452, 24/11).
 import { exigirFechaEnOrden, fechaParaNumeroNuevo, fechaQueCabe } from './fecha-en-orden.js';
+import { anoDeLaFactura, DESDE_EJERCICIO_SQL } from './ano-factura.js';
 import { phoneToCountryName } from '../../shared/utils/countryPrefix.js';
 // Una proforma con número cuenta como facturado, igual que en Reportes y el
 // Dashboard: una sola definición (CRM#1324 / CRM-ISEIE#938, 15/12).
@@ -319,7 +320,12 @@ export async function create(data, userId) {
     // numero nuevo. Un borrador si se guarda: no es documento fiscal.
     if (!isBorrador) await exigirFacturacionActiva({ paymentId: data.paymentId || null });
     // Borrador: NO consume correlativo. numero/codigo quedan NULL hasta emitir.
-    const numero = isBorrador ? null : await nextNumero(client, data.projectId, iss?.id || null, ano, serie);
+    // El número: el que elija quien emite, o el siguiente libre si no dice nada.
+    const numero = isBorrador
+      ? null
+      : (data.numero != null && data.numero !== ''
+          ? await reservarNumero(client, data.projectId, iss?.id || null, ano, serie, data.numero)
+          : await nextNumero(client, data.projectId, iss?.id || null, ano, serie));
     const codigo = isBorrador ? null : `${ano}/${String(numero).padStart(4, '0')}`;
 
     // La factura de un cobro lleva la fecha del cobro si cabe en la serie
@@ -1821,7 +1827,7 @@ export async function esProformaDe(userId, invoiceId) {
 // con la que sale sola la factura automatica. Con ella, los datos del cliente son
 // los que dio el alumno (o los de su ficha ya validados) y la factura queda
 // marcada con `datos_fiscales_id`. Sin ella, todo como siempre.
-export async function emitirFacturaDePago(conversionId, { paymentId, importe, saltarTotal = false, datosFiscales = null, confirmarDuplicada = false, fechaDelCobro = true }, userId = null) {
+export async function emitirFacturaDePago(conversionId, { paymentId, importe, saltarTotal = false, numero = null, datosFiscales = null, confirmarDuplicada = false, fechaDelCobro = true, ano = null }, userId = null) {
   if (!conversionId || !paymentId) return null;
   const monto = Number(importe) || 0;
   if (monto <= 0) return null;
@@ -1996,6 +2002,12 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     projectId: conv.project_id,
     conversionId,
     paymentId,
+    // «Facturación 2026» o «Facturación 2027»: solo se elige en los cobros del
+    // 30 y 31 de diciembre; los demás, el año de hoy (ano-factura.js).
+    ano: anoDeLaFactura(fechaPago, ano),
+    // El número que eligió quien factura desde la cola. Si no dijo nada, va null y
+    // `create` coge el siguiente libre, como siempre.
+    numero,
     // El aviso de posible duplicada (CRM-ISEIE#500) vale tambien aqui. Desde la
     // cola, quien factura lo confirma; la emision automatica no confirma nunca,
     // asi que no emite y el cobro se queda en la cola con ese motivo.
@@ -3060,9 +3072,8 @@ export async function listPagosSinFactura(projectId, hasta = null) {
   if (hasta) { params.push(hasta); filtroFecha = 'AND cp.fecha <= $2'; }
   // Los cobros anteriores al ejercicio que se esta facturando no entran en la
   // cola: son de la facturacion anterior y aqui no van a llevar factura nunca.
-  const desdeEjercicio = `AND cp.fecha >= make_date(
-      (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM ${DIA_DE_HOY_SQL})::int)
-         FROM invoice_sequences sq WHERE sq.project_id = $1), 1, 1)`;
+  // Salvo los del 30 y 31 de diciembre, que aún van con el año anterior (ano-factura.js).
+  const desdeEjercicio = `AND cp.fecha >= ${DESDE_EJERCICIO_SQL('$1')}`;
   // Y tampoco los que ya estan facturados fuera del CRM: al_dia_hasta marca
   // hasta donde esta hecho el trabajo.
   const yaHecho = `AND cp.fecha > COALESCE(
@@ -3142,6 +3153,8 @@ export function facturaPosterior(cobro, facturas) {
   const candidatas = (facturas || []).filter((f) => {
     if (!(ms(f.created_at) < ms(cobro.apuntado_at))) return false;
     const d = String(f.fecha).slice(0, 10);
+    // Cada año lleva su serie: una de enero no adelanta a un cobro de diciembre.
+    if (d.slice(0, 4) !== dia.slice(0, 4)) return false;
     return d > dia || (d === dia && ms(f.momento) > ms(cobro.momento));
   });
   if (!candidatas.length) return null;
@@ -3180,9 +3193,9 @@ export async function hayPendientesAnteriores(projectId, fecha, paymentId, { sal
           AND cp.fecha > COALESCE(
                 (SELECT st.al_dia_hasta FROM invoicing_status st WHERE st.project_id = $1),
                 DATE '1900-01-01')
-          AND cp.fecha >= make_date(
-                (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM ${DIA_DE_HOY_SQL})::int)
-                   FROM invoice_sequences sq WHERE sq.project_id = $1), 1, 1)
+          AND cp.fecha >= ${DESDE_EJERCICIO_SQL('$1')}
+          -- Cada año lleva su serie: uno de diciembre sin facturar no para a los de enero.
+          AND EXTRACT(YEAR FROM cp.fecha) = EXTRACT(YEAR FROM $2::date)
           AND NOT EXISTS (SELECT 1 FROM invoices i
                            WHERE i.payment_id = cp.id AND i.estado <> 'cancelada')
           ${FACTURA_HUERFANA_LO_CUBRE}
