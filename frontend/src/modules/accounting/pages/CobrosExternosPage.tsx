@@ -27,8 +27,8 @@ import {
   no. Del banco se sube el extracto y aquí se deciden los abonos dudosos: el
   CRM solo enlaza solo cuando hay UN candidato y casan nombre e importe.
 
-  Cada parte va detrás de su interruptor del servidor; apagada, la pestaña lo
-  dice y no enseña nada más.
+  Cada parte va detrás de su interruptor (Configuración › Módulos y tareas
+  programadas); apagada, la pestaña dice dónde se enciende y no enseña nada más.
 */
 
 type Pestana = 'paypal' | 'banco';
@@ -90,21 +90,26 @@ export default function CobrosExternosPage() {
       ) : pestana === 'paypal' ? (
         estado.paypal
           ? <PestanaPaypal qs={qs} campus={campus} puedeEditar={puedeEditar} />
-          : <Apagado que="PayPal" variable="PAYPAL_COBROS_ACTIVO=1" />
+          : <Apagado que="PayPal está apagado" modulo="Cobros de PayPal" puedeEncender={can('tareas_programadas.edit')} />
       ) : (
         estado.santander
           ? <PestanaBanco qs={qs} campus={campus} puedeEditar={puedeEditar} />
-          : <Apagado que="Los extractos del banco" variable="SANTANDER_EXTRACTOS_ACTIVO=1" />
+          : <Apagado que="Los extractos del banco están apagados" modulo="Extractos del banco (Santander)" puedeEncender={can('tareas_programadas.edit')} />
       )}
     </Pantalla>
   );
 }
 
-function Apagado({ que, variable }: { que: string; variable: string }) {
+/** Dónde se enciende. El enlace, solo a quien puede entrar en esa pantalla. */
+function Apagado({ que, modulo, puedeEncender }: { que: string; modulo: string; puedeEncender: boolean }) {
+  const donde = 'Configuración › Módulos y tareas programadas';
   return (
     <div className="border-b border-border bg-card px-4 py-6 text-sm text-muted-foreground lg:px-6">
-      {que} está apagado en este servidor. Se enciende con <code className="px-1 rounded bg-muted">{variable}</code> en el
-      <code className="px-1 rounded bg-muted ml-1">.env</code> del backend.
+      {que}. {puedeEncender ? 'Se enciende' : 'Un super admin puede encenderlo'} en{' '}
+      {puedeEncender
+        ? <Link to="/configuracion/tareas-programadas" className="text-primary hover:underline">{donde}</Link>
+        : donde}
+      , en «{modulo}».
     </div>
   );
 }

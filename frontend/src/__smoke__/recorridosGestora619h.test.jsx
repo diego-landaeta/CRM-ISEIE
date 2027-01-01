@@ -297,7 +297,7 @@ describe('lo que no está, se salta solo', () => {
     api.get.mockImplementation(async (url) => (String(url).startsWith('/cobros-externos/estado')
       ? { success: true, data: { paypal: false, santander: false } } : responder(url)));
     pintar('cobros-externos');
-    await screen.findByText(/está apagado en este servidor/, {}, { timeout: 5000 });
+    await screen.findByText(/PayPal está apagado/, {}, { timeout: 5000 });
     expect(await abrirYRecorrer('cobros-externos')).toEqual(['Cobros de PayPal y del banco', 'PayPal o banco', 'Y listo']);
   });
 

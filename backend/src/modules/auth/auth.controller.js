@@ -17,6 +17,7 @@ import {
   contenidoMoodleActivo, zadarmaActiva, certifexPanelActivo,
 } from '../../shared/config/soloEnPruebas.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
+import { paypalActivo, santanderActivo } from '../cobros-externos/interruptores.js';
 import { horasActivas } from '../horas/interruptor.js';
 
 // /api/auth/me devuelve el mapa de `permissions` calculado (rol, rol a medida
@@ -259,6 +260,8 @@ export async function me(req, res, next) {
             // enseña «Actividad» y la pantalla y la tarjeta no piden /monitask/estado
             // (contestaría 404 y llenaba el registro de «Peticion rechazada»).
             monitask: monitaskActivo(),
+            // «PayPal y banco» (#838, gemela de CRM#1205): sale en el menú con cualquiera de los dos encendido.
+            cobros_externos: paypalActivo() || santanderActivo(),
             // Control de horas propio (#1329): HORAS_ACTIVO. Apagado, ni la entrada «Horas».
             horas: horasActivas(),
             // Zadarma (gemela de CRM#137): ZADARMA_EN_PRODUCCION. Apagado, ni la tarjeta de

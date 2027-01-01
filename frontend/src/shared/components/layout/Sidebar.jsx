@@ -297,9 +297,10 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
       // sus campus. Sus pestañas, cada una con su permiso en `SIN_ENTRADA`; la entrada,
       // con el de cualquiera de ellas (basta uno): los cargos de Stripe (CRM#906) piden `stripe.edit`.
       { to: '/accounting/conciliacion', label: 'Conciliación', seguirPorRol: true, icon: ArrowsLeftRight, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: ['facturas.gestionar', 'stripe.edit'] },
-      // Registro automático de cobros (#766): solo en /staging y en local hasta que
-      // Diego lo apruebe. Además, cada parte va con su interruptor del servidor.
-      ...(SOLO_EN_PRUEBAS ? [{ to: '/accounting/cobros-externos', label: 'PayPal y banco', icon: Wallet, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'cobros_externos.view' }] : []),
+      // Registro automático de cobros (CRM#766): en producción sale al encender PayPal o los
+      // extractos en Módulos y tareas programadas (#838, `funciones.cobros_externos`).
+      // En /staging y en local, siempre: apagado, la pantalla dice dónde se enciende.
+      { to: '/accounting/cobros-externos', label: 'PayPal y banco', icon: Wallet, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'cobros_externos.view', funcion: SOLO_EN_PRUEBAS ? undefined : 'cobros_externos' },
       { to: '/accounting/facturas', label: 'Facturación', icon: Receipt, roles: ['admin', 'superadmin', 'soporte', ...ROLES_DE_GESTORA], sectionPrefixes: ['/accounting/facturas'], permiso: ['facturas.emitir', 'facturas.configurar'], oPermiso: 'facturas.emitir' },
       // Facturas de colaboradores (#202): en evaluación, solo en /staging y en local.
       { to: '/accounting/facturas-colaboradores', label: 'Facturas de colaboradores', icon: Receipt, roles: ['admin', 'superadmin'], permiso: 'facturas_colaborador.ver_todas' },
