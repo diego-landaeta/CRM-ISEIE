@@ -450,9 +450,9 @@ export function TaskModal({
         <div className="w-full max-w-2xl max-h-[92vh] flex flex-col bg-card rounded-xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           
           {/* Cabecera */}
-          <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-muted/30">
+          <div className="flex flex-wrap items-center gap-y-2.5 sm:flex-nowrap sm:justify-between px-5 py-3.5 border-b border-border bg-muted/30">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold text-muted-foreground">
+              <span className="whitespace-nowrap text-xs font-semibold text-muted-foreground">
                 {editando ? `Tarea #${task?.id ?? '…'}` : 'Nueva tarea'}
               </span>
               {editando && (
@@ -475,28 +475,28 @@ export function TaskModal({
               )}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="contents sm:flex sm:items-center sm:gap-1.5">
               {/* Cerrar, mandar a revisar, aprobar y devolver (CRM-ISEIE#419). */}
               {editando && task && !cargando && (
-                <div className="flex items-center gap-1.5 mr-2">
+                <div className="flex items-center gap-1.5 sm:mr-2 max-sm:order-last max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:h-9">
                   {['en_revision', 'hecha'].includes(task.status) && puedeDevolverla && (
-                    <Button type="button" size="sm" variant="outline" className="text-warning-soft-foreground border-warning/30 hover:bg-warning-soft text-xs h-7.5 px-2" onClick={() => setMostrarDialogoDevolver(true)}>
+                    <Button type="button" size="sm" variant="outline" className="text-warning-soft-foreground border-warning/30 hover:bg-warning-soft text-xs px-2" onClick={() => setMostrarDialogoDevolver(true)}>
                       <ArrowUUpLeft size={13} className="mr-1" /> Devolver
                     </Button>
                   )}
                   {task.status === 'en_revision' && puedeCerrarla && (
-                    <Button type="button" size="sm" className="bg-success hover:bg-success/90 text-white text-xs h-7.5 px-2.5" onClick={aprobarTarea}>
+                    <Button type="button" size="sm" className="bg-success hover:bg-success/90 text-white text-xs px-2.5" onClick={aprobarTarea}>
                       <Check size={13} className="mr-1" /> Aprobar
                     </Button>
                   )}
                   {!['en_revision', 'hecha'].includes(task.status) && puedeCerrarla && puedeMover && (
-                    <Button type="button" size="sm" className="bg-success hover:bg-success/90 text-white text-xs h-7.5 px-2.5"
+                    <Button type="button" size="sm" className="bg-success hover:bg-success/90 text-white text-xs px-2.5"
                       onClick={() => moverA('hecha', 'Tarea hecha', 'No se pudo pasar a «Hecha»')}>
                       <Check size={13} className="mr-1" /> Hecha
                     </Button>
                   )}
                   {!['en_revision', 'hecha'].includes(task.status) && !puedeCerrarla && puedeMover && task.supervisor_id != null && (
-                    <Button type="button" size="sm" variant="outline" className="text-xs h-7.5 px-2" title="Tiene supervisor: la cierra él"
+                    <Button type="button" size="sm" variant="outline" className="text-xs px-2" title="Tiene supervisor: la cierra él"
                       onClick={() => moverA('en_revision', 'Mandada a revisar', 'No se pudo mandar a revisar')}>
                       <Eye size={13} className="mr-1" /> Mandar a revisar
                     </Button>
@@ -507,7 +507,7 @@ export function TaskModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar ventana"
-                className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                className="max-sm:ml-auto p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X size={16} />
               </button>
