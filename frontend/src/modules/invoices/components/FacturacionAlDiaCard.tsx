@@ -419,7 +419,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                     <td className="px-2 py-1.5 text-right tabular-nums font-semibold max-sm:order-2 max-sm:p-0">{fmt(c.importe)}</td>
                     <td className="px-2 py-1.5 text-right max-sm:order-4 max-sm:p-0">
                       {puedeFacturar ? (
-                        <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        <span className="inline-flex items-center justify-end gap-1.5 max-sm:flex-col max-sm:items-end">
                         <ElegirAno id={`ano-cobro-${c.payment_id}`} anos={c.anos_factura} valor={anoDeLaFila(c) ?? null}
                           onCambiar={(a) => setAnoDe((m) => ({ ...m, [c.payment_id]: a }))} />
                         <button
