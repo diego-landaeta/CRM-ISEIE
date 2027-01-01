@@ -145,10 +145,15 @@ export const subidaSchema = z.object({
   lineas: z.string().max(10_000, 'El desglose es demasiado largo: acorta los encargos o júntalos en menos').optional(),
 });
 
+// Los estados de una factura (`ESTADO`, en facturas.model.js), que son los que
+// ofrece el filtro de la pantalla. Una sola lista para los dos listados: faltaba
+// «sin_factura» en ambos y el filtro «No factura este mes» daba error (#1288).
+export const ESTADOS_FACTURA = ['sin_enviar', 'enviado', 'abierto', 'recibida', 'sin_factura', 'anulada', 'no_enviado', 'caducado'];
+
 export const delMesSchema = z.object({
   periodo: mes,
   issuerId: z.coerce.number().int().positive().optional(),
-  estado: z.enum(['sin_enviar', 'enviado', 'abierto', 'recibida', 'anulada', 'no_enviado', 'caducado']).optional(),
+  estado: z.enum(ESTADOS_FACTURA).optional(),
   area: z.enum(AREAS).optional(),
   // «Vendedoras / Colaboradores» (CRM#710).
   tipo: tipo.optional(),
@@ -163,7 +168,7 @@ export const vistaSchema = z.object({
   issuerId: z.coerce.number().int().positive().max(2147483647).optional(),
   colaboradorId: z.coerce.number().int().positive().max(2147483647).optional(),
   periodo: mes.optional(),
-  estado: z.enum(['sin_enviar', 'enviado', 'abierto', 'recibida', 'anulada', 'no_enviado', 'caducado', 'no_cuadra']).optional(),
+  estado: z.enum([...ESTADOS_FACTURA, 'no_cuadra']).optional(),
   // El buscador (Ctrl K, #591): número de factura o de recepción, colaborador o su correo.
   q: z.string().trim().min(2, 'Escribe al menos dos letras').max(100).optional(),
   tipo: tipo.optional(),

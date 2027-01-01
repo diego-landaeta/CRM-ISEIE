@@ -88,6 +88,9 @@ export async function remove(id) {
   await query(`DELETE FROM accounts_payable WHERE id = $1`, [id]);
 }
 
+/** A céntimos, como los guarda la base: 1.1 + 2.2 es 3.3000000000000003 (#1288). */
+const aCentimos = (n) => Math.round(Number(n) * 100) / 100;
+
 export async function addPayment(payableId, data, userId) {
   const c = await getClient();
   try {
@@ -98,7 +101,7 @@ export async function addPayment(payableId, data, userId) {
     );
     if (!pRows[0]) { await c.query('ROLLBACK'); return null; }
     const current = pRows[0];
-    const newPagado = Number(current.importe_pagado) + Number(data.importe);
+    const newPagado = aCentimos(Number(current.importe_pagado) + aCentimos(data.importe));
     if (newPagado > Number(current.importe_total)) {
       await c.query('ROLLBACK');
       throw new Error('Pago excede el importe pendiente');

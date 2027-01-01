@@ -3,6 +3,10 @@ import { PaperPlaneRight, User, Package, X } from '@phosphor-icons/react';
 import AttachMenu, { type AttachType } from './AttachMenu';
 import LeadPicker from './LeadPicker';
 import ProductPicker from './ProductPicker';
+import { toast } from '@/shared/hooks/useToast';
+
+/** El mismo máximo que el servidor (message.validation.js). */
+const MAXIMO = 5000;
 
 interface Attachment {
   type: 'lead' | 'product';
@@ -23,16 +27,25 @@ export default function ChatInput({ onSend, onTyping, disabled }: Props) {
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
 
+  const trimmed = text.trim();
+  // El mensaje solo guarda la referencia de un prospecto. Un producto va escrito
+  // al final del texto; antes se perdía sin avisar (#1288).
+  const cuerpo = attachment?.type === 'product' ? `${trimmed}\n\nProducto: ${attachment.label}` : trimmed;
+  const sobran = trimmed ? cuerpo.length - MAXIMO : 0;
+
   async function handleSend() {
-    const trimmed = text.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sending || sobran > 0) return;
     setSending(true);
     try {
-      await onSend(trimmed, attachment?.type === 'lead' ? attachment.id : undefined);
+      await onSend(cuerpo, attachment?.type === 'lead' ? attachment.id : undefined);
       setText('');
       setAttachment(null);
       if (ref.current) ref.current.style.height = 'auto';
       ref.current?.focus();
+    } catch (err) {
+      // Lo escrito y el adjunto se quedan para reintentarlo.
+      const motivo = (err as { data?: { error?: string } } | null)?.data?.error;
+      toast({ title: 'No se ha enviado el mensaje', description: motivo || 'Inténtalo otra vez.', variant: 'destructive' });
     } finally {
       setSending(false);
     }
@@ -77,7 +90,8 @@ export default function ChatInput({ onSend, onTyping, disabled }: Props) {
       <ProductPicker
         open={activePicker === 'product'}
         onSelect={(product) => {
-          setAttachment({ type: 'product', id: product.id, label: product.nombre });
+          // Con su campus: el mismo programa está en varios.
+          setAttachment({ type: 'product', id: product.id, label: product.project_nombre ? `${product.nombre} (${product.project_nombre})` : product.nombre });
           setActivePicker(null);
           ref.current?.focus();
         }}
@@ -97,6 +111,13 @@ export default function ChatInput({ onSend, onTyping, disabled }: Props) {
         </div>
       )}
 
+      {sobran > 0 && (
+        <p role="alert" className="px-4 pt-2 text-xs text-destructive">
+          {sobran === 1 ? 'Sobra 1 carácter' : `Sobran ${sobran} caracteres`}: el máximo es {MAXIMO}
+          {attachment?.type === 'product' ? ', contando el producto' : ''}.
+        </p>
+      )}
+
       {/* Input */}
       <div className="flex items-center gap-2 px-4 py-3">
         <AttachMenu onSelect={handleAttachSelect} />
@@ -113,7 +134,7 @@ export default function ChatInput({ onSend, onTyping, disabled }: Props) {
         />
         <button
           onClick={handleSend}
-          disabled={!text.trim() || sending || disabled}
+          disabled={!trimmed || sobran > 0 || sending || disabled}
           title="Enviar (Enter)"
           className="flex-shrink-0 w-9 h-9 rounded-full bg-success hover:bg-success/90 disabled:bg-muted disabled:text-muted-foreground text-success-foreground flex items-center justify-center transition-colors"
         >

@@ -79,11 +79,11 @@ export default function useMessages(conversationId: number | null) {
   const send = useCallback(async (body: string, referencedLeadId?: number) => {
     if (!conversationId) return;
     const r = await sendMessageApi(conversationId, body, referencedLeadId);
-    if (r.success) {
-      setMessages(prev => [...prev, r.data]);
-      setTotal(t => t + 1);
-      lastId.current = r.data.id;
-    }
+    // Un «no» sin excepción también es un fallo: quien escribe tiene que saberlo (#1288).
+    if (!r.success) throw Object.assign(new Error(r.error || 'No se ha enviado'), { data: r });
+    setMessages(prev => [...prev, r.data]);
+    setTotal(t => t + 1);
+    lastId.current = r.data.id;
     return r;
   }, [conversationId]);
 
