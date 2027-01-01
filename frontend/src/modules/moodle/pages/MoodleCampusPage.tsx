@@ -242,10 +242,10 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
           <EmptyState
             icon={GraduationCap}
             title="Este campus no tiene Moodle conectado"
-            description={`${campus.nombre} no tiene su Moodle conectado. Se conecta en Integraciones › Moodle, con la dirección del campus y su token.`}
+            description={`${campus.nombre} no tiene su Moodle conectado. Se conecta en Alumnos y campus › Cursos de Moodle › Conexión del campus, con la dirección del campus y su token.`}
             action={(
               <Link to={enlaceIntegraciones(id)} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
-                <PlugsConnected size={15} weight="bold" /> Ir a Integraciones › Moodle
+                <PlugsConnected size={15} weight="bold" /> Ir a Conexión del campus
               </Link>
             )}
           />

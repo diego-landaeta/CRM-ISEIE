@@ -300,7 +300,7 @@ export default function CampusAdministracion({ alLeer }: {
       <div className="rounded-lg border border-dashed border-border px-6 py-12 text-center" data-testid="admin-sin-campus">
         <GraduationCap size={24} className="mx-auto text-muted-foreground" aria-hidden />
         <p className="mt-2 text-normal font-semibold text-foreground">Ninguno de tus campus tiene el Moodle conectado</p>
-        <p className="mx-auto mt-1 max-w-sm text-secundario text-muted-foreground">Se conecta en Integraciones › Moodle de cada campus.</p>
+        <p className="mx-auto mt-1 max-w-sm text-secundario text-muted-foreground">Se conecta en Alumnos y campus › Cursos de Moodle › Conexión del campus, con cada campus elegido.</p>
       </div>
     );
   }

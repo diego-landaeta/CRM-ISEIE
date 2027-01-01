@@ -123,7 +123,7 @@ export function explicarError(err) {
   if (['HTTP', 'TIEMPO', 'SIN_RED'].includes(err.codigo)) {
     return `${que}. Puede estar caído o saturado un momento: pulsa «Reintentar» en unos minutos.`;
   }
-  if (['TOKEN', 'SIN_URL', 'SIN_TOKEN'].includes(err.codigo)) return `${que}. Se arregla en Integraciones › Moodle de este campus.`;
+  if (['TOKEN', 'SIN_URL', 'SIN_TOKEN'].includes(err.codigo)) return `${que}. Se arregla en Alumnos y campus › Cursos de Moodle › Conexión del campus, con este campus elegido.`;
   return err.message;
 }
 

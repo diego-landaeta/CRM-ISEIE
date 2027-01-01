@@ -201,7 +201,7 @@ function todosFallaron(errores) {
   const sinConfigurar = errores.every((e) => e.codigo === 'sin_configurar');
   return new AppError(
     `No se pudo consultar Moodle. ${errores.map((e) => e.error).join('; ')}.`
-    + (sinConfigurar ? ' (El Moodle de cada campus se conecta en el CRM → Integraciones › Moodle o en Moodle › Cursos y alumnos.)' : ''),
+    + (sinConfigurar ? ' (El Moodle de cada campus se conecta en el CRM, en Cursos de Moodle › Conexión del campus, o en Cursos de Moodle › Cursos y alumnos.)' : ''),
     sinConfigurar ? 409 : 502,
     'MOODLE_NO_DISPONIBLE'
   );

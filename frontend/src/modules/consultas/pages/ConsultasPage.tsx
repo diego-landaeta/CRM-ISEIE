@@ -137,7 +137,7 @@ export default function ConsultasPage() {
       const nuevos = datos.reduce((s, x) => s + (x.nuevos || 0), 0);
       const errores = datos.flatMap((x) => x.errores || []);
       if (!datos.length) {
-        toast({ title: 'Ningún campus lee consultas', description: 'Márcalo en Finanzas → Integraciones → «Campus (Moodle)» → «Leer las consultas de este campus».' });
+        toast({ title: 'Ningún campus lee consultas', description: 'Márcalo en Alumnos y campus › Cursos de Moodle › Conexión del campus: «Leer las consultas de este campus».' });
       } else if (errores.length) {
         toast({ title: 'Leído, con avisos', description: errores[0], variant: 'destructive' });
       } else {

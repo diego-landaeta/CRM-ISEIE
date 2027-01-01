@@ -203,7 +203,7 @@ describe('CRM-ISEIE#871 · los reintentos se espacian', () => {
     await pasarMinutos(campusId, 0); // sin mover nada: sigue en espera
     const r = await tarea(campusId);
     expect(r.sinLlamar).toBe(true);
-    expect(r.error).toMatch(/Integraciones › Moodle/);
+    expect(r.error).toMatch(/Cursos de Moodle › Conexión del campus/);
     expect(moodle.llamadas).toBe(0);
 
     // Llega la hora: se intenta (y falla, con más espera).
@@ -234,7 +234,7 @@ describe('CRM-ISEIE#871 · el aviso lleva a Integraciones › Moodle y dice cóm
     expect(aviso.link_path).toBe(enlaceDelCampus(campusId));
     expect(aviso.link_path).toBe(`/accounting/integrations?campus=${campusId}&seccion=moodle`);
     expect(aviso.title).toContain('Caducado');
-    expect(aviso.message).toMatch(/Integraciones › Moodle/);
+    expect(aviso.message).toMatch(/Cursos de Moodle › Conexión del campus/);
     expect(aviso.message).toMatch(/Volver a conectar/);
     expect(aviso.message).toMatch(/Administrar tokens/);
     expect(aviso.message).toMatch(/Probar conexión/);

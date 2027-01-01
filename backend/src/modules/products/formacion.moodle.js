@@ -473,7 +473,7 @@ async function prepararFormacion(productId, projectId) {
 
 async function conexionOError(projectId) {
   const conexion = await conexionDelCampus(projectId);
-  if (!conexion) throw new AppError('Este campus no tiene su Moodle conectado (Integraciones › Moodle).', 409, 'SIN_MOODLE');
+  if (!conexion) throw new AppError('Este campus no tiene su Moodle conectado (se conecta en Alumnos y campus › Cursos de Moodle › Conexión del campus).', 409, 'SIN_MOODLE');
   if (conexion.error) throw new AppError(conexion.error, 409, 'SIN_MOODLE');
   return conexion;
 }
