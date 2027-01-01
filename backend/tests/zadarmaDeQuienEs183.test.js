@@ -51,6 +51,26 @@ describe('la llamada es de quien la apuntó en la ficha', () => {
     await pasar(); expect((await ver(ll)).user_id).toBeNull();
   });
 
+  it('espera a que se cierre el plazo: si luego la apunta otra persona, no decide', async () => {
+    const l = await lead(); const ll = await llamada(l, 8); await apunte(l, ana, 6);
+    expect(await pasar()).toBe(0);
+    await query("UPDATE llamadas SET inicio = inicio - interval '40 minutes' WHERE id = $1", [ll]);
+    await query("UPDATE lead_interactions SET created_at = created_at - interval '40 minutes' WHERE lead_id = $1", [l]);
+    await apunte(l, mar, 25);
+    expect(await pasar()).toBe(0);
+    expect((await ver(ll)).user_id).toBeNull();
+  });
+
+  it('un reintento con el plazo abierto retrasa al primero, y al cerrarse se asignan los dos', async () => {
+    const l = await lead(); const a = await llamada(l, 38); const b = await llamada(l, 25); const i = await apunte(l, ana, 24);
+    expect(await pasar()).toBe(0);
+    await query("UPDATE llamadas SET inicio = inicio - interval '10 minutes' WHERE lead_id = $1", [l]);
+    await query("UPDATE lead_interactions SET created_at = created_at - interval '10 minutes' WHERE lead_id = $1", [l]);
+    expect(await pasar()).toBe(2);
+    expect(await ver(a)).toEqual({ user_id: ana, interaccion_id: null });
+    expect(await ver(b)).toEqual({ user_id: ana, interaccion_id: i });
+  });
+
   it('no vale una nota, ni un apunte de horas después, ni el de otra ficha', async () => {
     const l = await lead(); const otra = await lead(); const ll = await llamada(l, 120);
     await apunte(l, ana, 118, 'nota'); await apunte(l, ana, 20); await apunte(otra, ana, 118);

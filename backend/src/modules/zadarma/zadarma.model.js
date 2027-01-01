@@ -306,6 +306,10 @@ export async function guardarLlamada(l) {
  * ficha: si en esos minutos la apuntó UNA sola persona en ese prospecto, la llamada
  * es suya. Con dos personas distintas no se decide. El apunte se enlaza a la llamada
  * más cercana, para no contarlo dos veces; las demás (reintentos) solo cogen gestora.
+ *
+ * Se decide con el plazo cerrado: la tarea pasa cada diez minutos y, si no esperara, se
+ * quedaría con la primera que apunta aunque luego apunte otra. También espera a los
+ * reintentos que pueden compartir apunte: el primero lo enlaza y los demás lo perderían.
  */
 export async function asignarPorElApunte({ dias = 7, minutos = 30, projectIds = null } = {}) {
   const { rows } = await query(
@@ -318,6 +322,12 @@ export async function asignarPorElApunte({ dias = 7, minutos = 30, projectIds = 
          JOIN users u ON u.id = i.created_by AND u.active
         WHERE ll.user_id IS NULL AND ll.direccion = 'saliente'
           AND ll.inicio > now() - make_interval(days => $1)
+          AND ll.inicio < now() - make_interval(mins => $2)
+          AND NOT EXISTS (
+            SELECT 1 FROM llamadas r
+             WHERE r.lead_id = ll.lead_id AND r.direccion = 'saliente' AND r.user_id IS NULL
+               AND r.inicio >= now() - make_interval(mins => $2)
+               AND r.inicio <= ll.inicio + make_interval(mins => $2) + interval '5 minutes')
           AND ($3::int[] IS NULL OR ll.project_id = ANY($3::int[]))
           -- El apunte de otra llamada ya registrada no vale para esta.
           AND NOT EXISTS (SELECT 1 FROM llamadas o WHERE o.interaccion_id = i.id)
