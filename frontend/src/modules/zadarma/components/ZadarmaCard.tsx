@@ -14,6 +14,7 @@ import { buttonVariants } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import Iniciales from '@/shared/components/ui/Iniciales';
 import Persona from '@/shared/components/ui/Persona';
+import { claveCorta } from '@/shared/lib/claveCorta';
 
 /**
  * Zadarma en Integraciones (CRM#137), con el mismo trato que Stripe: la clave y el
@@ -58,7 +59,7 @@ function CampoSecreto({ id, etiqueta, valor, setValor, actual, placeholder }: {
         {etiqueta}
         {actual && (
           <span className="font-normal text-muted-foreground/80 ml-1">
-            (actual: <code className="bg-muted px-1 rounded text-[11px]">{actual}</code> — vacío para no cambiar)
+            (actual: <code className="bg-muted px-1 rounded text-[11px] break-words">{claveCorta(actual)}</code> — vacío para no cambiar)
           </span>
         )}
       </label>

@@ -39,6 +39,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import MenuAcciones, { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
 import Chip from '@/shared/components/ui/Chip';
 import type { FichaProspecto as DatosDeLaFicha } from '../api/whatsapp.api';
+import { cuantos as contar } from '@/shared/lib/plural';
 
 // El chat de WhatsApp dentro del CRM.
 //
@@ -1794,7 +1795,7 @@ function ChatPageConWhatsapp() {
                           key={e.wa_id}
                           activo={etiquetaWa === e.wa_id}
                           aria-pressed={etiquetaWa === e.wa_id}
-                          title={`Etiqueta de tu WhatsApp · en ${e.conversaciones} chat(s)`}
+                          title={`Etiqueta de tu WhatsApp · en ${contar(e.conversaciones, 'chat', 'chats')}`}
                           onClick={() => setEtiquetaWa(etiquetaWa === e.wa_id ? null : e.wa_id)}
                           icono={<Tag size={14} weight={etiquetaWa === e.wa_id ? 'fill' : 'regular'} />}
                           className="max-w-[22ch]">

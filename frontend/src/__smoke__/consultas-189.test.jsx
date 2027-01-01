@@ -170,7 +170,7 @@ describe('#189 · Alumnos sin mensajes', () => {
     expect(screen.getByRole('columnheader', { name: 'Tutor' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Escribir al alumno' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Sincronizar ahora/ }));
-    await waitFor(() => expect(api.toast).toHaveBeenCalledWith(expect.objectContaining({ title: '2 alumno(s) nuevo(s)' })));
+    await waitFor(() => expect(api.toast).toHaveBeenCalledWith(expect.objectContaining({ title: '2 alumnos nuevos' })));
   });
 });
 
