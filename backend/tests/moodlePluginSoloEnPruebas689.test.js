@@ -51,7 +51,7 @@ vi.mock('../src/shared/middleware/permissions.js', async (importOriginal) => ({
 vi.mock('../src/modules/consultas/consultas.controller.js', () => {
   const ok = (req, res) => res.json({ success: true, ruta: req.path });
   return Object.fromEntries([
-    'adjunto', 'adjuntoPublico', 'alumnosSinMensajes', 'campusSinTutor', 'cerrar', 'codigoDeConexion',
+    'adjunto', 'adjuntoPublico', 'avisoInactivos', 'guardarAvisoInactivos', 'alumnosSinMensajes', 'campusSinTutor', 'cerrar', 'codigoDeConexion',
     'desactivarPlugin', 'escribirAlAlumno', 'estadoDelPlugin', 'guardarMiCarga', 'guardarToken', 'leerAhora',
     'miCarga', 'mias', 'panel', 'panelDeTutores', 'reasignar', 'reintentar', 'responder',
     'sincronizarAlumnosAhora', 'tokensDelTutor', 'tutoresPosibles', 'ver', 'verMetricas',

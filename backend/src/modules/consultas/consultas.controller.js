@@ -13,9 +13,10 @@ import * as metricas from './consultas.metricas.js';
 import * as plugin from './consultas.plugin.js';
 import { contextoDeLaConsulta } from './consultas.contexto.js';
 import * as equipo from './consultas.equipo.js';
+import * as inactivos from './consultas.tutorInactivo.js';
 import {
   responderSchema, reasignarSchema, tokenTutorSchema, listarSchema,
-  escribirSchema, cargaSchema, metricasSchema,
+  escribirSchema, cargaSchema, metricasSchema, avisoInactivosSchema,
 } from './consultas.validation.js';
 
 /*
@@ -390,10 +391,31 @@ export async function panelDeTutores(req, res, next) {
     const { projectId, projectIds } = await proyectosDelAmbito(req);
     const ids = comoLista(projectId, projectIds);
     res.json({ success: true, data: {
-      tutores: await carga.panelDeTutores(ids),
+      // Con su última entrada a Moodle y sus consultas fuera de plazo (#1019).
+      tutores: await inactivos.conActividad(await carga.panelDeTutores(ids), ids),
       campusSinTutor: await carga.campusSinTutor(ids),
       diasPlazoCarga: carga.DIAS_CARGA,
+      // Los días del aviso de tutores inactivos, para marcar a quien los pasa.
+      avisoInactivos: await inactivos.leerAjustes(),
     } });
+  } catch (err) { next(err); }
+}
+
+// GET /api/consultas/aviso-inactivos — el aviso de tutores inactivos (#1019): ajustes y
+// a quién se avisa ahora, en los campus de quien mira.
+export async function avisoInactivos(req, res, next) {
+  try {
+    const { projectId, projectIds } = await proyectosDelAmbito(req);
+    const datos = await inactivos.estadoParaLaPantalla(comoLista(projectId, projectIds));
+    res.json({ success: true, data: { ...datos, puedeCambiar: await tienePermiso(req, 'consultas.aviso_inactivos_ajustes') } });
+  } catch (err) { next(err); }
+}
+
+// PUT /api/consultas/aviso-inactivos — cambiar los ajustes (vale para todos los campus).
+export async function guardarAvisoInactivos(req, res, next) {
+  try {
+    const datos = valida(avisoInactivosSchema, req.body || {});
+    res.json({ success: true, data: await inactivos.guardarAjustes(datos, req.user.userId) });
   } catch (err) { next(err); }
 }
 

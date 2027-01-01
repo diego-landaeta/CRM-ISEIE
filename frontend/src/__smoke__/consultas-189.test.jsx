@@ -24,7 +24,7 @@ import { MemoryRouter } from 'react-router-dom';
 const api = vi.hoisted(() => ({
   alumnosSinMensajes: vi.fn(), escribirAlAlumno: vi.fn(), miCarga: vi.fn(), guardarCarga: vi.fn(),
   panelDeTutores: vi.fn(), campusSinTutor: vi.fn(), sincronizarAlumnos: vi.fn(), metricas: vi.fn(),
-  mias: vi.fn(), panel: vi.fn(), leerAhora: vi.fn(),
+  mias: vi.fn(), panel: vi.fn(), leerAhora: vi.fn(), avisoInactivos: vi.fn(),
   toast: vi.fn(),
   user: { role: 'tutor' },
 }));
@@ -82,6 +82,9 @@ beforeEach(() => {
     actual: { id: 1, nivel: 'alta', texto: 'Exámenes', created_at: new Date().toISOString(), por: 'Tutora' },
     historial: [{ id: 1, nivel: 'alta', texto: 'Exámenes', created_at: new Date().toISOString(), por: 'Tutora' }],
     desactualizada: false, diasPlazo: 7, datosReales: reales,
+  } });
+  api.avisoInactivos.mockResolvedValue({ success: true, data: {
+    ajustes: { activo: false, dias_sin_entrar: 7, dias_entre_avisos: 7, correo: false }, tutores: [], puedeCambiar: false,
   } });
   api.panelDeTutores.mockResolvedValue({ success: true, data: {
     tutores: [{ id: 7, nombre: 'Tutora', email: 't@x.es', disponible: true, motivo_no_disponible: null, campus: ['Psiko'], empresas: ['CEDIA'],

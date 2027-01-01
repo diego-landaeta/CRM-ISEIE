@@ -30,6 +30,16 @@ export const escribirSchema = z.object({
     .max(20000, 'El mensaje es demasiado largo: como mucho 20 000 caracteres.'),
 });
 
+// El aviso de tutores inactivos (#1019): los días, entre 1 y 60 (el CHECK de la 385).
+const diasDelAviso = (campo) => z.coerce.number({ invalid_type_error: `${campo}: pon un número de días.` })
+  .int(`${campo}: días enteros.`).min(1, `${campo}: al menos 1 día.`).max(60, `${campo}: como mucho 60 días.`);
+export const avisoInactivosSchema = z.object({
+  activo: z.boolean({ required_error: 'Falta decir si el aviso está encendido.' }),
+  dias_sin_entrar: diasDelAviso('«Días sin entrar en Moodle»'),
+  dias_entre_avisos: diasDelAviso('«Repetir como mucho cada»'),
+  correo: z.boolean({ required_error: 'Falta decir si sale también por correo.' }),
+});
+
 export const cargaSchema = z.object({
   nivel: z.enum(['baja', 'media', 'alta', 'completa'], {
     errorMap: () => ({ message: 'Falta el nivel: elige baja, media, alta o completa en «Nivel de carga».' }),

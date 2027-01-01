@@ -62,6 +62,9 @@ router.get('/carga', atiende, ctrl.miCarga);
 router.post('/carga', atiende, ctrl.guardarMiCarga);
 router.get('/tutores-panel', administracion, ctrl.panelDeTutores);
 router.get('/campus-sin-tutor', administracion, ctrl.campusSinTutor);
+// El aviso de tutores inactivos (#1019): verlo y, con su permiso, ajustarlo.
+router.get('/aviso-inactivos', puede('consultas.aviso_inactivos'), ctrl.avisoInactivos);
+router.put('/aviso-inactivos', puede('consultas.aviso_inactivos_ajustes'), ctrl.guardarAvisoInactivos);
 router.post('/sincronizar-alumnos', gestion, ctrl.sincronizarAlumnosAhora);
 router.get('/metricas', suyasOTodas, ctrl.verMetricas);
 

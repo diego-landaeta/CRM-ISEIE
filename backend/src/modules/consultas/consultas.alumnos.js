@@ -36,6 +36,39 @@ async function tutoresDelCampus(projectId) {
   return rows.map((r) => ({ tutorId: Number(r.tutor_id), moodleId: Number(r.moodle_user_id) }));
 }
 
+/** La fecha más reciente de una lista (las nulas no cuentan), o null. */
+export function masReciente(fechas) {
+  let max = null;
+  for (const f of fechas) {
+    if (!f) continue;
+    const d = new Date(f);
+    if (!Number.isNaN(d.getTime()) && (!max || d > max)) max = d;
+  }
+  return max;
+}
+
+let avisadoSinColumna = false;
+/**
+ * Apunta en `tutor_campus` la última entrada del tutor a sus cursos de ese campus y cuándo
+ * se ha leído (#1019, aviso de tutores inactivos). Nunca va hacia atrás. Sin la migración
+ * 385 no hace nada: la vuelta de alumnos no se puede romper por esto.
+ */
+async function apuntarUltimoAcceso(projectId, tutorId, ultimo) {
+  try {
+    await query(
+      `UPDATE tutor_campus
+          SET ultimo_acceso_moodle = GREATEST(ultimo_acceso_moodle, $3::timestamptz), ultimo_acceso_leido_at = NOW()
+        WHERE tutor_id = $1 AND project_id = $2`, [tutorId, projectId, ultimo]);
+  } catch (err) {
+    if (err?.code !== '42703') {
+      logger.warn({ projectId, tutorId, err: err.message }, 'consultas: no se ha podido apuntar la última entrada del tutor a Moodle');
+    } else if (!avisadoSinColumna) {
+      avisadoSinColumna = true;
+      logger.warn('consultas: falta la migración 385, no se apunta la última entrada de los tutores a Moodle');
+    }
+  }
+}
+
 /**
  * Lee del campus los alumnos activos de cada tutor y los guarda. Quien deja de
  * salir matriculado pasa a inactivo y sale de la lista.
@@ -60,6 +93,10 @@ export async function sincronizarAlumnos(projectId, opciones = {}) {
     }
     resumen.tutores += 1;
     let completo = true;
+    // Su última entrada a sus cursos (#1019): lo que Moodle ya da en esta vuelta, sin
+    // llamadas nuevas. La de cada curso (`cursosDe`) y, en cada uno, la suya en la lista
+    // de matriculados.
+    let ultimoAcceso = masReciente(cursos.map((k) => k.ultimoAcceso));
     for (const curso of cursos) {
       let gente;
       try {
@@ -71,6 +108,7 @@ export async function sincronizarAlumnos(projectId, opciones = {}) {
       }
       // Solo los cursos que imparte (donde es profesor), no en los que está de alumno.
       const yo = gente.find((g) => g.id === tutor.moodleId);
+      if (yo) ultimoAcceso = masReciente([ultimoAcceso, yo.ultimoAcceso]);
       if (!yo || !yo.roles.some((r) => esRolDeTutora(r, conexion))) continue;
       // Alumno = cualquier rol que no sea del equipo, como en «Mi campus»: con solo
       // «student», un campus con su propio rol de alumno no salía aquí.
@@ -90,6 +128,7 @@ export async function sincronizarAlumnos(projectId, opciones = {}) {
         if (r.rows[0]?.nuevo) resumen.nuevos += 1;
       }
     }
+    await apuntarUltimoAcceso(projectId, tutor.tutorId, ultimoAcceso);
     // Lo que no ha salido en esta vuelta ya no está matriculado. Solo si se ha
     // podido leer todo: un curso que falla no puede dar de baja a sus alumnos.
     if (completo) {
