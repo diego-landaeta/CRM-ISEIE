@@ -255,7 +255,7 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       {
         donde: anclaje('cobrar-calendario'),
         titulo: 'El calendario',
-        texto: 'Cada día, lo que vence y cuántos cobros son. Pulsa un día para ver cuáles; con ◀ ▶ cambias de mes.',
+        texto: 'Cada día, lo que vence y cuántos cobros son. Pulsa un día para ver cuáles; con las flechas cambias de mes.',
       },
       { titulo: 'Y listo', texto: FINAL },
     ],
