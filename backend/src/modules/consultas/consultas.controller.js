@@ -41,6 +41,11 @@ function valida(schema, datos) {
  * fila (`COUNT(*) OVER ()`). Sin filas, 0.
  */
 const totalDe = (filas) => (filas.length ? Number(filas[0].total) || filas.length : 0);
+// Cada consulta con el plazo de SU campus (CRM-ISEIE#840: Integraciones › Moodle › «Ajustes del
+// campus»), para el semáforo. `plazoHoras` de la lista: el del campus si es uno solo; si no, el
+// del servidor (el de siempre).
+const conPlazo = (filas) => filas.map((c) => ({ ...c, plazo_horas: model.plazoHorasDe(c.project_id) }));
+const plazoDeLaLista = (projectIds) => (Array.isArray(projectIds) && projectIds.length === 1 ? model.plazoHorasDe(projectIds[0]) : model.PLAZO_HORAS);
 
 /** Que pueda ver esta consulta: su tutor, o administración de ese campus. */
 async function exigirVer(req, c) {
@@ -136,7 +141,7 @@ export async function mias(req, res, next) {
   try {
     const f = valida(listarSchema, req.query);
     const consultas = await model.listar({ tutorId: req.user.userId, estado: f.estado, buscar: f.buscar });
-    res.json({ success: true, data: { consultas, total: totalDe(consultas), plazoHoras: model.PLAZO_HORAS } });
+    res.json({ success: true, data: { consultas: conPlazo(consultas), total: totalDe(consultas), plazoHoras: model.PLAZO_HORAS } });
   } catch (err) { next(err); }
 }
 
@@ -145,10 +150,11 @@ export async function panel(req, res, next) {
   try {
     const f = valida(listarSchema, req.query);
     const { projectId, projectIds } = await proyectosDelAmbito(req);
+    const ids = comoLista(projectId, projectIds);
     const consultas = await model.listar({
-      projectIds: comoLista(projectId, projectIds), estado: f.estado, sinTutor: Boolean(f.sinTutor), buscar: f.buscar,
+      projectIds: ids, estado: f.estado, sinTutor: Boolean(f.sinTutor), buscar: f.buscar,
     });
-    res.json({ success: true, data: { consultas, total: totalDe(consultas), plazoHoras: model.PLAZO_HORAS } });
+    res.json({ success: true, data: { consultas: conPlazo(consultas), total: totalDe(consultas), plazoHoras: plazoDeLaLista(ids) } });
   } catch (err) { next(err); }
 }
 
@@ -159,7 +165,8 @@ export async function ver(req, res, next) {
     const quien = await exigirVer(req, await model.cabecera(id));
     // La primera lectura la marca su tutor al abrirla, no administración.
     if (quien === 'tutor') await model.marcarLeida(id, req.user.userId);
-    res.json({ success: true, data: { ...(await model.detalle(id)), plazoHoras: model.PLAZO_HORAS, puedes: quien } });
+    const d = await model.detalle(id);
+    res.json({ success: true, data: { ...d, plazoHoras: model.plazoHorasDe(d?.project_id ?? null), puedes: quien } });
   } catch (err) { next(err); }
 }
 

@@ -52,6 +52,7 @@ import { explicarPermisos } from '../permissions/permissions.service.js';
 import { POR_CLAVE } from '../permissions/catalogo.js';
 import { umbralesDeAviso } from '../consultas/consultas.plazos.js';
 import { ESPERA } from '../consultas/consultas.avisosAgrupados.js';
+import { hayEnPantalla } from '../../shared/config/moodleAjustesCampus.js';
 import { existeEquipos, existeTipos } from '../tasks/tasks.equipos.model.js';
 import { diasAvisoAdmin } from './tutor.entregasAdministracion.js';
 import { horaDe } from '../../jobs/latido.js';
@@ -98,17 +99,37 @@ const comoPersona = (p) => ({ user: { userId: Number(p.id), role: p.role } });
 
 // ─── Lo atrasado de cada tutor ────────────────────────────────────────────────
 
-/** Consultas abiertas pasadas del umbral de administración, por tutor, en esos campus. */
+/** Cuántas de esas consultas pasan el umbral de administración de SU campus (#840), por tutor. */
+export function contarFueraDePlazo(filas, env = process.env) {
+  const porTutor = new Map();
+  for (const f of filas) {
+    if (Number(f.horas) < umbralesDeAviso(env, Number(f.project_id)).administracion) continue;
+    const id = Number(f.tutor_id);
+    porTutor.set(id, (porTutor.get(id) || 0) + 1);
+  }
+  return porTutor;
+}
+
+/**
+ * Las horas de «fuera de plazo» que se cuentan en el resumen: las de sus campus si coinciden;
+ * null si son distintas (entonces se dice «el plazo de su campus»). `campus` null = todos.
+ */
+export function horasDelResumen(campus, env = process.env) {
+  if (!hayEnPantalla(['CONSULTAS_PLAZO_HORAS', 'CONSULTAS_RECORDATORIO_HORAS', 'CONSULTAS_AVISO_ADMIN_HORAS'])) {
+    return umbralesDeAviso(env).administracion;
+  }
+  const distintas = new Set((campus || []).map((id) => umbralesDeAviso(env, id).administracion));
+  return distintas.size === 1 ? [...distintas][0] : null;
+}
+
+/** Consultas abiertas pasadas del umbral de administración de su campus, por tutor, en esos campus. */
 async function fueraDePlazo(ids, campus, ahora, env) {
-  const horas = umbralesDeAviso(env).administracion;
   const { rows } = await query(
-    `SELECT c.tutor_id, COUNT(*)::int AS n
+    `SELECT c.tutor_id, c.project_id, EXTRACT(EPOCH FROM ($2::timestamptz - ${ESPERA})) / 3600.0 AS horas
        FROM consultas c
       WHERE c.estado = 'abierta' AND c.tutor_id = ANY($1::int[])
-        AND ${ESPERA} <= $2::timestamptz - make_interval(secs => $3::float8 * 3600)
-        AND ($4::int[] IS NULL OR c.project_id = ANY($4::int[]))
-      GROUP BY c.tutor_id`, [ids, ahora, horas, campus]);
-  return new Map(rows.map((r) => [Number(r.tutor_id), Number(r.n)]));
+        AND ($3::int[] IS NULL OR c.project_id = ANY($3::int[]))`, [ids, ahora, campus]);
+  return contarFueraDePlazo(rows, env);
 }
 
 /** De una clave de entrega (`campus-tarea-alumno-ms`), sus partes. */
@@ -206,7 +227,7 @@ export async function resumenDe(persona, { ahora = new Date(), env = process.env
       alumnosSinMensajes: sum('alumnosSinMensajes'),
       tareasVencidas: sum('tareasVencidas'),
     },
-    umbrales: { horasConsultas: umbralesDeAviso(env).administracion, diasEntregas: dias, conEntregas },
+    umbrales: { horasConsultas: horasDelResumen(campus, env), diasEntregas: dias, conEntregas },
   };
 }
 
@@ -270,7 +291,8 @@ export function cuerpoDelResumen({ persona, datos, marca }) {
   }
   if (datos.alDia.length) bloques.push(parrafo(`Al día: ${datos.alDia.map(esc).join(', ')}.`));
   bloques.push(boton({ texto: 'Abrir Supervisión de tutores', url: enlace('mis-cursos/campus?vista=supervision') }));
-  bloques.push(nota(`Fuera de plazo: consultas abiertas hace más de ${Math.round(umbrales.horasConsultas)} h sin respuesta. `
+  bloques.push(nota(`Fuera de plazo: consultas abiertas ${umbrales.horasConsultas == null
+    ? 'más allá del plazo de su campus' : `hace más de ${Math.round(umbrales.horasConsultas)} h`} sin respuesta. `
     + (umbrales.conEntregas
       ? `Entregas: las que llevan más de ${plural(umbrales.diasEntregas, 'día', 'días')} sin nota desde que se entregaron. `
       : 'Las entregas sin corregir aún no se leen de Moodle en este CRM: no salen aquí. ')

@@ -303,7 +303,7 @@ async function avisarDelCampus(projectId, entregas, { enviar, ahora, env }) {
       link_path: '/tutores',
       metadata: { project_id: projectId, entregas: nuevas.length, sin_tutora: sinTutora },
     });
-    if (correoAAdministracion(env)) {
+    if (correoAAdministracion(env, projectId)) {
       try { correos = await correosDelCampus(projectId, destinatarios, nuevas, { enviar, ahora, env }); } catch (err) {
         logger.warn({ projectId, err: err.message }, 'tutores: el correo de entregas fuera de plazo ha fallado');
       }

@@ -12,7 +12,7 @@ import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { inputClass } from '@/shared/lib/ui';
 import { consultasApi, type AlumnoSinMensajes, type Color } from '../api/consultas.api';
-import ConsultasNav, { useQuienSoy, VistaMiasTodas, mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
+import ConsultasNav, { useQuienSoy, useVista, VistaMiasTodas, mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
@@ -80,11 +80,11 @@ function Escribir({ a, onHecho, onCancelar }: { a: AlumnoSinMensajes; onHecho: (
 }
 
 export default function AlumnosSinMensajesPage() {
-  const { esTutor, esAdmin } = useQuienSoy();
+  const { esTutor, esAdmin, puedeVer } = useQuienSoy();
   const { activeProject, activeIssuerId } = useProjectContext() as unknown as {
     activeProject: { id?: number | null; nombre?: string } | null; activeIssuerId: number | null;
   };
-  const [vista, setVista] = useState<'mias' | 'todas'>(esTutor ? 'mias' : 'todas');
+  const [vista, setVista] = useVista(esTutor);
   const [lista, setLista] = useState<AlumnoSinMensajes[]>([]);
   // Cuántos hay aunque la lista venga recortada (el servidor trae como mucho 1000).
   const [total, setTotal] = useState(0);
@@ -120,7 +120,7 @@ export default function AlumnosSinMensajesPage() {
     } finally { if (vale()) setCargando(false); }
   }, [vista, ambito, nueva]);
 
-  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => { if (puedeVer) cargar(); else setCargando(false); }, [cargar, puedeVer]);
 
   async function sincronizar() {
     setSincronizando(true);

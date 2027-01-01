@@ -4,6 +4,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { notifyUsers } from '../notifications/notifications.service.js';
 import { explicarPermisos } from '../permissions/permissions.service.js';
 import * as model from './cursos-pendientes.model.js';
+import { ajusteDelCampus } from '../../shared/config/moodleAjustesCampus.js';
 
 /**
  * Control de subidas de contenido por curso (#771, Automatizaciones 8/9).
@@ -46,10 +47,11 @@ export const ESTADO_QUE_ABRE_EL_CONTROL = 'entregado';
 /** El permiso que deja ver el control y marcar. */
 export const PERMISO_SUBIDAS = 'tutores.gestionar';
 
-export const plazoDias = () => {
-  const n = parseInt(process.env.CONTROL_SUBIDAS_PLAZO_DIAS || '7', 10);
-  return Number.isInteger(n) && n > 0 && n <= 365 ? n : 7;
-};
+/**
+ * Los días del control. `projectId`: los de ese campus (CRM-ISEIE#840: Integraciones › Moodle ›
+ * «Ajustes del campus» → CONTROL_SUBIDAS_PLAZO_DIAS del `.env` → 7). Sin campus, los del servidor.
+ */
+export const plazoDias = (projectId = null, env = process.env) => ajusteDelCampus('CONTROL_SUBIDAS_PLAZO_DIAS', projectId, env);
 
 export const avisosActivos = () => {
   const v = String(process.env.CONTROL_SUBIDAS_AVISOS || '').toLowerCase();
@@ -65,14 +67,17 @@ const zona = () => process.env.APP_TIMEZONE || 'Europe/Madrid';
  */
 export async function abrirControl(cursoId, { userId = null, client = null } = {}) {
   const q = client ? client.query.bind(client) : query;
+  // El plazo del campus del curso (#840).
+  const { rows: [curso] } = await q('SELECT project_id FROM cursos_pendientes WHERE id = $1', [cursoId]);
+  const dias = plazoDias(curso?.project_id ?? null);
   const { rowCount } = await q(
     `INSERT INTO cursos_pendientes_subidas (curso_id, punto, fecha_limite, created_by)
      SELECT $1, p, (now() AT TIME ZONE $3::text)::date + $4::int, $5
        FROM unnest($2::text[]) AS p
      ON CONFLICT (curso_id, punto) DO NOTHING`,
-    [cursoId, CLAVES, zona(), plazoDias(), userId]
+    [cursoId, CLAVES, zona(), dias, userId]
   );
-  if (rowCount > 0) await model.apuntar(cursoId, userId, 'subidas_abiertas', { puntos: rowCount, plazo_dias: plazoDias() }, null, client);
+  if (rowCount > 0) await model.apuntar(cursoId, userId, 'subidas_abiertas', { puntos: rowCount, plazo_dias: dias }, null, client);
   return rowCount;
 }
 

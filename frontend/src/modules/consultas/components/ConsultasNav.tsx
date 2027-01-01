@@ -1,5 +1,5 @@
 import { ChatCircleText, UserCircleMinus, Gauge, UsersThree, ChartBar, BookmarkSimple } from '@phosphor-icons/react';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import SubNav from '@/shared/components/ui/SubNav';
 import { useAuth } from '@/contexts/AuthContext';
 import { tieneRol, ROLES_DE_TUTOR } from '@/shared/lib/roles';
@@ -21,7 +21,15 @@ export function useQuienSoy() {
     esAdmin: (['superadmin', 'soporte'].includes(user?.role || '') || tieneRol(user as never, 'admin')) && can('consultas.view'),
     // Coordinación: prepara las respuestas del campus (#679).
     coordina: can('consultas.gestionar'),
+    // Los permisos pueden llegar después de montar: hasta entonces no se pide nada, que daría 403.
+    puedeVer: can('consultas.view') || can('consultas.atender'),
   };
+}
+
+/** «Mías» o «todas»: la que toca según el permiso, aunque llegue tarde; si elige otra, la suya. */
+export function useVista(esTutor: boolean) {
+  const [elegida, setElegida] = useState<'mias' | 'todas' | null>(null);
+  return [elegida ?? (esTutor ? 'mias' : 'todas'), setElegida] as const;
 }
 
 export default function ConsultasNav() {

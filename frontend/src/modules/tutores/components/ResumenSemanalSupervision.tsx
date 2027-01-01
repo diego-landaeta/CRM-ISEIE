@@ -100,7 +100,8 @@ export default function ResumenDeLosLunes({ elegir }: { elegir: (id: number) => 
 
               <p className="text-xs text-muted-foreground">
                 {plural(datos.conAtrasos.length, 'tutor', 'tutores')} con algo atrasado de {datos.tutores}.
-                {' '}Fuera de plazo: consultas abiertas hace más de {Math.round(datos.umbrales.horasConsultas)} h.
+                {' '}Fuera de plazo: consultas abiertas {datos.umbrales.horasConsultas == null
+                  ? 'más allá del plazo de su campus' : `hace más de ${Math.round(datos.umbrales.horasConsultas)} h`}.
                 {datos.umbrales.conEntregas
                   ? ` Entregas: más de ${plural(datos.umbrales.diasEntregas, 'día', 'días')} sin nota.`
                   : ' Las entregas sin corregir no se leen de Moodle en este CRM.'}

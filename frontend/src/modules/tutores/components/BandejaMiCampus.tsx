@@ -66,7 +66,7 @@ export function SelectorCampus({ todos, elegidos, cambiar, cargando }: {
     : 'border-border bg-card text-muted-foreground hover:text-foreground');
   return (
     <div role="group" aria-label="Campus que ves" data-recorrido="mi-campus-selector" aria-busy={cargando || undefined}
-      className="flex flex-wrap items-center gap-1.5">
+      className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5 lg:px-6">
       <span className="mr-1 text-xs text-tenue">Campus:</span>
       <button type="button" aria-pressed={todosActivos} onClick={() => cambiar([])} className={estilo(todosActivos)}>
         Todos <span className="ml-1 tabular-nums opacity-70">{todos.length}</span>
@@ -247,10 +247,11 @@ function ConsultaPorResponder({ c, plazoHoras, respondida, enMoodle, destacada =
           {c.ultimo_mensaje && (
             <p className="line-clamp-2 text-sm text-muted-foreground">«{c.ultimo_mensaje}»</p>
           )}
-          {/* El curso y cuánto espera; el campus, al pasar por encima (o si no hay curso). */}
-          <p className="mt-0.5 truncate text-xs text-tenue" title={c.campus || undefined}>
-            {c.curso_nombre || c.campus}
-            {desde && <> · <span className={fueraDePlazo ? 'font-medium text-destructive' : ''} title={fueraDePlazo ? `Lleva más de ${plazoHoras} h esperando` : undefined}>{haceCuanto(desde)}</span></>}
+          {/* El curso y cuánto espera; el campus, al pasar por encima (o si no hay curso).
+              La espera no se recorta nunca: si falta sitio, se corta el curso. */}
+          <p className="mt-0.5 flex text-xs text-tenue" title={c.campus || undefined}>
+            <span className="min-w-0 truncate">{c.curso_nombre || c.campus}</span>
+            {desde && <span className="shrink-0 whitespace-pre"> · <span className={fueraDePlazo ? 'font-medium text-destructive' : ''} title={fueraDePlazo ? `Lleva más de ${plazoHoras} h esperando` : undefined}>{haceCuanto(desde)}</span></span>}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -309,7 +310,7 @@ export function PorResponder({ consultas, plazoHoras, error, respondida, soloMoo
       ) : (
         <ul>
           {vistas.map((c, i) => (
-            <ConsultaPorResponder key={c.id} c={c} plazoHoras={plazoHoras} respondida={respondida} destacada={i === 0}
+            <ConsultaPorResponder key={c.id} c={c} plazoHoras={c.plazo_horas ?? plazoHoras} respondida={respondida} destacada={i === 0}
               enMoodle={soloMoodle?.has(Number(c.project_id)) ? soloMoodle.get(Number(c.project_id)) ?? null : undefined} />
           ))}
         </ul>

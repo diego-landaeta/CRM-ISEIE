@@ -18,7 +18,7 @@
   ve solo las suyas; administración ve además el ranking de tutores y campus.
 */
 import { query } from '../../shared/config/db.js';
-import { PLAZO_HORAS } from './consultas.model.js';
+import { PLAZO_HORAS, plazoHorasDe } from './consultas.model.js';
 
 const HORAS = (a, b) => `EXTRACT(EPOCH FROM (${a} - ${b})) / 3600.0`;
 const redondea = (v, d = 1) => (v == null ? null : Math.round(Number(v) * 10 ** d) / 10 ** d);
@@ -38,7 +38,8 @@ function filtro({ tutorId, projectIds, desde, hasta }, alias = 'c') {
 
 export async function metricas({ tutorId = null, projectIds = null, desde = null, hasta = null, ranking = false } = {}) {
   const f = filtro({ tutorId, projectIds, desde, hasta });
-  const plazo = PLAZO_HORAS;
+  // Un solo campus: su plazo (CRM-ISEIE#840). Varios: el del servidor, como siempre.
+  const plazo = Array.isArray(projectIds) && projectIds.length === 1 ? plazoHorasDe(projectIds[0]) : PLAZO_HORAS;
 
   const resumen = (await query(
     `SELECT COUNT(*)::int AS volumen,

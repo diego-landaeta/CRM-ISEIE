@@ -37,7 +37,7 @@ vi.mock('@/shared/hooks/useToast', () => ({ toast: api.toast }));
 vi.mock('@/contexts/AuthContext', async () => {
   const { resolverPermisos } = await import('../../../backend/src/modules/permissions/resolver.js');
   const mapa = (u) => (u ? resolverPermisos({ role: u.role, roles_extra: u.roles_extra || [], excepciones: {} }).mapa : null);
-  return { useAuth: () => ({ user: api.user, permissions: mapa(api.user) }) };
+  return { useAuth: () => ({ user: api.user, permissions: api.sinPermisosAun ? null : mapa(api.user) }) };
 });
 vi.mock('@/contexts/ProjectContext', () => ({
   useProjectContext: () => ({ activeProject: { id: 1, nombre: 'Psiko' }, activeIssuerId: null }),
@@ -72,6 +72,7 @@ const enRuta = (el) => render(<MemoryRouter>{el}</MemoryRouter>);
 beforeEach(() => {
   vi.clearAllMocks();
   api.user = { role: 'tutor' };
+  api.sinPermisosAun = false;
   api.alumnosSinMensajes.mockResolvedValue({ success: true, data: {
     alumnos: [alumno(), alumno({ id: 12, alumno_nombre: 'Luis Gil', dias: 5, color: 'ambar' }), alumno({ id: 13, alumno_nombre: 'Eva Ruiz', dias: 1, color: 'verde' })],
     diasAmbar: 5, diasRojo: 7,
@@ -301,5 +302,22 @@ describe('#189 · lo que salió en la revisión final (18/10)', () => {
     enRuta(<AlumnosSinMensajesPage />);
     expect(screen.queryByRole('link', { name: /Tutores/ })).toBeNull();
     expect(screen.getByRole('link', { name: /Mi carga/ })).toBeTruthy();
+  });
+});
+
+describe('los permisos llegan después de montar (al recargar)', () => {
+  it.each([
+    ['Alumnos sin mensajes', () => <AlumnosSinMensajesPage />, 'alumnosSinMensajes', 0],
+    ['Métricas', () => <MetricasConsultasPage />, 'metricas', 1],
+  ])('%s: la tutora pide lo suyo, y nada antes de saber quién es', async (_, pagina, pide, ambito) => {
+    api.sinPermisosAun = true;
+    const { rerender } = render(<MemoryRouter>{pagina()}</MemoryRouter>);
+    expect(api[pide]).not.toHaveBeenCalled();
+    api.sinPermisosAun = false;
+    rerender(<MemoryRouter>{pagina()}</MemoryRouter>);
+    await waitFor(() => expect(api[pide]).toHaveBeenCalled());
+    // Sin ámbito es «lo mío»; con él, lo de todo el campus (403 para ella).
+    for (const c of api[pide].mock.calls) expect(c[ambito]).toBeUndefined();
+    expect(api.panelDeTutores).not.toHaveBeenCalled();
   });
 });

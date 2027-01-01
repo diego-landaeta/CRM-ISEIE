@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1148 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
+1150 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -665,6 +665,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | guardar | `PUT /api/integrations/moodle/categorias` | (no existía) | (ruta nueva) | `integrations.edit` |
 | ver | `GET /api/integrations/moodle/roles-tutora` | (no existía) | (ruta nueva) | `integrations.view` |
 | guardar | `PUT /api/integrations/moodle/roles-tutora` | (no existía) | (ruta nueva) | `integrations.edit` |
+| ver | `GET /api/integrations/moodle/ajustes` | (no existía) | (ruta nueva) | `integrations.view` |
+| guardar | `PUT /api/integrations/moodle/ajustes` | (no existía) | (ruta nueva) | `integrations.moodle_ajustes` |
 | sitios | `POST /api/integrations/google/gsc/sitios` | (no existía) | (ruta nueva) | `integrations.google` |
 | ver | `GET /api/integrations/google/:servicio` | (no existía) | (ruta nueva) | `integrations.view` |
 | guardar | `PUT /api/integrations/google/:servicio` | (no existía) | (ruta nueva) | `integrations.google` |
@@ -1974,6 +1976,7 @@ lo que pide para tener sentido (editar pide ver).
 | Configurar integraciones | `integrations.edit` | Conectarlos, probarlos y desconectarlos. | Admin, Soporte | `integrations.view` |
 | Conectar Google Analytics y Search Console | `integrations.google` | Subir la cuenta de servicio de Google de un campus, elegir su propiedad de GA4 o de Search Console, probarla y quitarla. | Admin | `integrations.view` |
 | Ver la salud de las conexiones | `integrations.salud` | Si cada conexión de sus campus funciona (Stripe, Moodle, WooCommerce, Brevo, Meta, webhooks), con su última señal y el motivo si falla; y comprobarlas ahora. | Admin | `integrations.view` |
+| Cambiar los ajustes de Moodle del campus | `integrations.moodle_ajustes` | La matrícula automática (sí o no, la hora y el correo a quien ya tenía cuenta), los plazos y avisos de consultas, de cursos pendientes y de las subidas, y los días de «sin acceso» del avance, en sus campus. | Admin | `integrations.view` |
 | Cambiar el ritmo de llamadas a los campus | `integrations.moodle_ritmo` | Cuántas llamadas a los Moodle salen por segundo y a la vez, cuánto se espera turno, las repeticiones cuando el campus rechaza la conexión y el desfase de las tareas. Vale para todos los campus. | Admin | `integrations.view` |
 
 ## Análisis

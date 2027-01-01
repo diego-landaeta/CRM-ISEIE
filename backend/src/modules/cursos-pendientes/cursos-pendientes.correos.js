@@ -4,6 +4,7 @@ import { sendEmail } from '../../shared/services/brevo.service.js';
 import { correo, parrafo, boton, nota, esc, enlace } from '../../shared/services/email-plantilla.service.js';
 import { notifyUsers } from '../notifications/notifications.service.js';
 import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
+import { ajusteDelCampus } from '../../shared/config/moodleAjustesCampus.js';
 
 /**
  * Los correos de «Cursos pendientes» (#336): la tutora y el admin se enteran sin
@@ -23,10 +24,12 @@ import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 
 export const AVISO_CURSOS_PENDIENTES = 'cursos_pendientes';
 
-export const correosActivos = () => {
-  const v = String(process.env.CURSOS_PENDIENTES_CORREOS_ACTIVOS || '').toLowerCase();
-  return v === 'true' || v === '1';
-};
+/**
+ * ¿Salen también por correo? En ese campus, lo de Integraciones › Moodle › «Ajustes del
+ * campus» (CRM-ISEIE#840); si no, CURSOS_PENDIENTES_CORREOS_ACTIVOS=true/1 del `.env`; si
+ * tampoco, no (solo la campana). Sin campus, lo del servidor.
+ */
+export const correosActivos = (projectId = null, env = process.env) => ajusteDelCampus('CURSOS_PENDIENTES_CORREOS_ACTIVOS', projectId, env) === true;
 
 /**
  * A quién le llega: activos, con correo y sin el aviso apagado. Y, mientras
@@ -74,7 +77,7 @@ export async function notificar({ clave = null, project_id = null, ...notificaci
     const personas = await conCorreo(notificacion.targetUserIds);
     for (const persona of personas) {
       const c = armarCorreo({ persona, titulo: notificacion.title, mensaje: notificacion.message || '', link_path: notificacion.link_path });
-      if (!correosActivos()) {
+      if (!correosActivos(project_id)) {
         logger.info({ to: persona.email, subject: c.asunto, clave }, 'Correo de cursos pendientes registrado sin enviar (CURSOS_PENDIENTES_CORREOS_ACTIVOS apagado)');
         continue;
       }

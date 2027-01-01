@@ -27,10 +27,10 @@ async function tick() {
 }
 
 export function startMatriculaMoodleScheduler() {
-  if (!activa()) {
-    logger.info('Matrícula automática en Moodle apagada (MATRICULA_MOODLE_ACTIVA)');
-    return;
-  }
+  // CRM-ISEIE#840: se enciende campus a campus desde la pantalla, sin reiniciar. Por eso
+  // la tarea arranca siempre y es cada vuelta (`vuelta()`) la que no hace nada, ni una
+  // consulta, si no va en ningún campus.
+  if (!activa()) logger.info('Matrícula automática en Moodle: apagada por ahora en todos los campus (se enciende en Integraciones › Moodle)');
   vigilar('matricula_moodle', 'Matrícula automática en Moodle (cada hora)', tick, TICK_MS, { cadaCon: 'MATRICULA_MOODLE_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Matrícula automática en Moodle iniciada');
 }

@@ -18,7 +18,7 @@ import usePermission from '@/shared/hooks/usePermission';
 import {
   consultasApi, semaforo, haceCuanto, type ConsultaFila, type FiltrosConsultas, type CampusSinTutor,
 } from '../api/consultas.api';
-import ConsultasNav from '../components/ConsultasNav';
+import ConsultasNav, { useVista } from '../components/ConsultasNav';
 import CampusSinTutorAviso from '../components/CampusSinTutorAviso';
 
 /*
@@ -77,7 +77,7 @@ export default function ConsultasPage() {
   // «Leer el campus ahora»: el servidor pide `consultas.gestionar`
   // (POST /consultas/leer-ahora), no `consultas.view`.
   const puedeLeerElCampus = can('consultas.gestionar');
-  const [vista, setVista] = useState<Vista>(esTutor ? 'mias' : 'todas');
+  const [vista, setVista] = useVista(esTutor);
   const [pestana, setPestana] = useState<(typeof PESTANAS)[number]['clave']>('pendientes');
   const [sinTutor, setSinTutor] = useState(false);
   const [buscar, setBuscar] = useState('');
@@ -250,7 +250,7 @@ export default function ConsultasPage() {
                 <div className="min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-medium">{c.alumno_nombre || 'Alumno sin nombre'}</span>
-                  <Semaforo c={c} plazoHoras={plazo} />
+                  <Semaforo c={c} plazoHoras={c.plazo_horas ?? plazo} />
                 </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {c.campus}{c.curso_nombre ? ` · ${c.curso_nombre}` : ''}

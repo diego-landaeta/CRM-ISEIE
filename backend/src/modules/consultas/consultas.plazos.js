@@ -48,7 +48,8 @@ import {
 import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { notifyUsers } from '../notifications/notifications.service.js';
 import { AVISO_CONSULTA_FUERA_DE_PLAZO } from './consultas.avisosCorreo.js';
-import { PLAZO_HORAS } from './consultas.model.js';
+import { plazoHorasDe } from './consultas.model.js';
+import { ajusteDelCampus, hayEnPantalla } from '../../shared/config/moodleAjustesCampus.js';
 import { DIAS_CARGA, retirarAvisosDeCarga, cargaAlDia } from './consultas.carga.js';
 import { retirarAvisosQueSobran, retirarGruposVacios } from './consultas.avisosDePlazo.js';
 import {
@@ -63,19 +64,54 @@ const horasDe = (valor) => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+/** Las claves de los ajustes de consultas que se ponen por campus en la pantalla (#840). */
+const CLAVES_DE_PLAZO = ['CONSULTAS_PLAZO_HORAS', 'CONSULTAS_RECORDATORIO_HORAS', 'CONSULTAS_AVISO_ADMIN_HORAS', 'CONSULTAS_AVISO_ADMIN_CORREO'];
+
 /**
- * Los dos umbrales, en horas desde que el alumno espera (#769). Funciones y no
- * constantes para que las pruebas pasen su entorno. El aviso a administración
- * nunca va antes que el recordatorio al tutor.
+ * El plazo, los dos umbrales (en horas desde que el alumno espera, #769) y el correo a
+ * administración de ESE campus (CRM-ISEIE#840: Integraciones › Moodle › «Ajustes del
+ * campus» → `.env` → lo de siempre). `projectId` null: los del servidor. El aviso a
+ * administración nunca va antes que el recordatorio al tutor.
  */
-export function umbralesDeAviso(env = process.env) {
-  const recordatorio = horasDe(env.CONSULTAS_RECORDATORIO_HORAS) ?? PLAZO_HORAS * PARTE_DEL_PLAZO;
-  const administracion = Math.max(horasDe(env.CONSULTAS_AVISO_ADMIN_HORAS) ?? PLAZO_HORAS, recordatorio);
+export function ajustesDePlazo(projectId = null, env = process.env) {
+  const plazo = plazoHorasDe(projectId, env);
+  const recordatorio = horasDe(ajusteDelCampus('CONSULTAS_RECORDATORIO_HORAS', projectId, env)) ?? plazo * PARTE_DEL_PLAZO;
+  const administracion = Math.max(horasDe(ajusteDelCampus('CONSULTAS_AVISO_ADMIN_HORAS', projectId, env)) ?? plazo, recordatorio);
+  return { plazo, recordatorio, administracion, correo: correoAAdministracion(env, projectId) };
+}
+
+/**
+ * Los dos umbrales. Funciones y no constantes para que las pruebas pasen su entorno.
+ * `projectId`: los de ese campus (#840); sin él, los del servidor.
+ */
+export function umbralesDeAviso(env = process.env, projectId = null) {
+  const { recordatorio, administracion } = ajustesDePlazo(projectId, env);
   return { recordatorio, administracion };
 }
 
-/** ¿El aviso a administración sale también por correo? Solo con CONSULTAS_AVISO_ADMIN_CORREO=1. */
-export const correoAAdministracion = (env = process.env) => env.CONSULTAS_AVISO_ADMIN_CORREO === '1';
+/**
+ * ¿El aviso a administración sale también por correo? En ese campus, lo de la pantalla
+ * (#840); si no, solo con CONSULTAS_AVISO_ADMIN_CORREO=1, como siempre.
+ */
+export const correoAAdministracion = (env = process.env, projectId = null) => ajusteDelCampus('CONSULTAS_AVISO_ADMIN_CORREO', projectId, env) === true;
+
+/**
+ * Las tandas de la vuelta: campus con los mismos ajustes de plazo. Sin ningún campus con
+ * ajustes de consultas en la pantalla, una sola con los del servidor y `projectIds` tal
+ * cual (lo de siempre, sin una consulta de más). Con alguno, se reparten los campus.
+ */
+async function tandasDePlazo(projectIds, env) {
+  if (!hayEnPantalla(CLAVES_DE_PLAZO)) return [{ projectIds, ajustes: ajustesDePlazo(null, env) }];
+  const ids = projectIds ?? (await query('SELECT id FROM projects ORDER BY id')).rows.map((r) => Number(r.id));
+  const tandas = new Map();
+  for (const id of ids) {
+    const ajustes = ajustesDePlazo(id, env);
+    const k = JSON.stringify(ajustes);
+    if (!tandas.has(k)) tandas.set(k, { projectIds: [], ajustes });
+    tandas.get(k).projectIds.push(id);
+  }
+  return [...tandas.values()];
+}
 
 const apuntarEvento = async (consultaId, tipo, detalle) => {
   await query('INSERT INTO consulta_eventos (consulta_id, tipo, user_id, detalle) VALUES ($1, $2, NULL, $3)',
@@ -156,11 +192,11 @@ const lineaDelCorreo = (c) => `<strong>${esc(c.alumno_nombre || 'Un alumno')}</s
  * pendientes; el correo sale solo si hay alguna nueva (una vez por espera, como siempre) y
  * lista todas las pendientes.
  */
-async function recordarAlTutor(g, enviar, ahora) {
+async function recordarAlTutor(g, enviar, ahora, plazo = plazoHorasDe(g.project_id)) {
   const n = g.consultas.length;
   await sincronizarAviso({
     type: 'consulta_cerca_del_plazo', projectId: g.project_id, tutorId: g.tutor_id, consultas: g.consultas,
-    destinatarios: [g.tutor_id], texto: textoCerca(g.consultas, g.campus, PLAZO_HORAS), hayNuevas: g.nuevas.length > 0, ahora,
+    destinatarios: [g.tutor_id], texto: textoCerca(g.consultas, g.campus, plazo), hayNuevas: g.nuevas.length > 0, ahora,
   });
   let correoEnviado = false;
   if (noEscribirATutores()) {
@@ -173,8 +209,8 @@ async function recordarAlTutor(g, enviar, ahora) {
       resumen: n === 1 ? `${g.consultas[0].alumno_nombre || 'Un alumno'} lleva ${horasTexto(g.consultas[0].horas)} esperando respuesta` : `Tienes ${n} consultas esperando respuesta`,
       bloques: [
         parrafo(n === 1
-          ? `${lineaDelCorreo(g.consultas[0])} esperando tu respuesta. El plazo es de ${PLAZO_HORAS} h.`
-          : `Tienes <strong>${n} consultas</strong> cerca del plazo de ${PLAZO_HORAS} h:`),
+          ? `${lineaDelCorreo(g.consultas[0])} esperando tu respuesta. El plazo es de ${plazo} h.`
+          : `Tienes <strong>${n} consultas</strong> cerca del plazo de ${plazo} h:`),
         ...(n === 1 ? [] : [parrafo(g.consultas.map(lineaDelCorreo).join('<br>'))]),
         boton({ texto: n === 1 ? 'Responder en el CRM' : 'Ver mis consultas', url: enlace(n === 1 ? `consultas/${g.consultas[0].id}` : 'consultas') }),
         nota('Responde desde el CRM: así queda medido el tiempo de respuesta.'),
@@ -199,7 +235,7 @@ async function recordarAlTutor(g, enviar, ahora) {
  * correo y no lo ha apagado. Uno por conjunto de nuevas y persona (clave de idempotencia).
  * Un fallo de correo no rompe el aviso.
  */
-async function correoFueraDePlazo(g, destinatarios, enviar) {
+async function correoFueraDePlazo(g, destinatarios, enviar, plazo = plazoHorasDe(g.project_id)) {
   const { rows } = await query(
     `SELECT u.id, u.nombre, u.email FROM users u
       WHERE u.id = ANY($1::int[]) AND u.active AND u.email IS NOT NULL
@@ -215,11 +251,11 @@ async function correoFueraDePlazo(g, destinatarios, enviar) {
       proyecto: { nombre: g.campus, logo_url: g.logo_url, emoji: g.emoji },
       titulo: n === 1 ? 'Consulta fuera de plazo' : 'Consultas fuera de plazo',
       saludo: p.nombre || null,
-      resumen: n === 1 ? `${g.consultas[0].alumno_nombre || 'Un alumno'} lleva ${horasTexto(g.consultas[0].horas)} sin respuesta` : `${n} consultas llevan más de ${PLAZO_HORAS} h sin respuesta`,
+      resumen: n === 1 ? `${g.consultas[0].alumno_nombre || 'Un alumno'} lleva ${horasTexto(g.consultas[0].horas)} sin respuesta` : `${n} consultas llevan más de ${plazo} h sin respuesta`,
       bloques: [
         parrafo(n === 1
           ? `${linea(g.consultas[0])}. Lleva sin respuesta.`
-          : `<strong>${n} consultas</strong> llevan sin respuesta más del plazo de ${PLAZO_HORAS} h:`),
+          : `<strong>${n} consultas</strong> llevan sin respuesta más del plazo de ${plazo} h:`),
         ...(n === 1 ? [] : [parrafo(g.consultas.map(linea).join('<br>'))]),
         boton({ texto: n === 1 ? 'Ver la consulta' : 'Ver las consultas', url: enlace(n === 1 ? `consultas/${g.consultas[0].id}` : 'consultas') }),
         nota('Desde la consulta puedes reasignarla a otro tutor. Puedes apagar estos correos en «Mis preferencias».'),
@@ -236,18 +272,18 @@ async function correoFueraDePlazo(g, destinatarios, enviar) {
 }
 
 /** Un aviso por campus a administración (#1254), con todas las pendientes. */
-async function avisarAAdministracion(g, enviar, env, ahora) {
+async function avisarAAdministracion(g, enviar, env, ahora, ajustes = ajustesDePlazo(g.project_id, env)) {
   const destinatarios = await administracionDelCampus(g.project_id);
   // Sin nadie, nada: una lista vacía en la campana se entendería como «para todos».
   if (destinatarios.length) {
     await sincronizarAviso({
       type: 'consulta_fuera_de_plazo', projectId: g.project_id, consultas: g.consultas, destinatarios,
-      texto: textoFuera(g.consultas, g.campus, PLAZO_HORAS), hayNuevas: g.nuevas.length > 0, ahora,
+      texto: textoFuera(g.consultas, g.campus, ajustes.plazo), hayNuevas: g.nuevas.length > 0, ahora,
     });
   }
   let correos = 0;
-  if (destinatarios.length && g.nuevas.length && correoAAdministracion(env)) {
-    try { correos = await correoFueraDePlazo(g, destinatarios, enviar); } catch (err) {
+  if (destinatarios.length && g.nuevas.length && ajustes.correo) {
+    try { correos = await correoFueraDePlazo(g, destinatarios, enviar, ajustes.plazo); } catch (err) {
       logger.warn({ projectId: g.project_id, err: err.message }, 'consultas: el correo de fuera de plazo ha fallado');
     }
   }
@@ -264,8 +300,9 @@ async function avisarAAdministracion(g, enviar, env, ahora) {
  */
 export async function ponerAlDiaElAviso(aviso, { ahora = new Date(), env = process.env, motivo = 'al_dia' } = {}) {
   try {
-    const umbral = umbralesDeAviso(env);
     const projectId = Number(aviso.metadata.project_id);
+    // Los de ese campus (#840): su plazo y sus umbrales, si los tiene en la pantalla.
+    const umbral = ajustesDePlazo(projectId, env);
     const { rows } = await query('SELECT nombre FROM projects WHERE id = $1', [projectId]);
     const campus = rows[0]?.nombre || '';
     if (aviso.type === 'consulta_cerca_del_plazo') {
@@ -273,13 +310,13 @@ export async function ponerAlDiaElAviso(aviso, { ahora = new Date(), env = proce
       const cs = await pendientesDelTutor(tutorId, projectId, ahora, umbral.recordatorio);
       await sincronizarAviso({
         type: aviso.type, projectId, tutorId, consultas: cs, destinatarios: [tutorId],
-        texto: cs.length ? textoCerca(cs, campus, PLAZO_HORAS) : null, ahora, motivoSiVacio: motivo,
+        texto: cs.length ? textoCerca(cs, campus, umbral.plazo) : null, ahora, motivoSiVacio: motivo,
       });
     } else {
       const cs = await pendientesDelCampus(projectId, ahora, umbral.administracion);
       await sincronizarAviso({
         type: aviso.type, projectId, consultas: cs, destinatarios: cs.length ? await administracionDelCampus(projectId) : [],
-        texto: cs.length ? textoFuera(cs, campus, PLAZO_HORAS) : null, ahora, motivoSiVacio: motivo,
+        texto: cs.length ? textoFuera(cs, campus, umbral.plazo) : null, ahora, motivoSiVacio: motivo,
       });
     }
   } catch (err) {
@@ -296,20 +333,32 @@ export async function ponerAlDiaElAviso(aviso, { ahora = new Date(), env = proce
 export async function revisarPlazos({
   ahora = new Date(), enviar = sendEmail, projectIds = null, env = process.env,
 } = {}) {
+  const r = { recordatorios: 0, fueraDePlazo: 0, errores: 0, retirados: 0 };
+  // CRM-ISEIE#840: cada campus con su plazo. Los que comparten ajustes van en la misma tanda.
+  for (const tanda of await tandasDePlazo(projectIds, env)) {
+    const t = await revisarTanda({ ahora, enviar, projectIds: tanda.projectIds, env, umbral: tanda.ajustes });
+    for (const k of Object.keys(r)) r[k] += t[k] || 0;
+  }
+  return r;
+}
+
+/** Una tanda de la vuelta: unos campus (null = todos) con los mismos ajustes de plazo. */
+async function revisarTanda({
+  ahora, enviar, projectIds, env, umbral,
+}) {
   const r = { recordatorios: 0, fueraDePlazo: 0, errores: 0 };
-  const umbral = umbralesDeAviso(env);
   // Primero, lo que ya no pide nada (#1197): respondidas, cerradas, otra espera, reasignadas.
   r.retirados = await retirarAvisosQueSobran({ ahora, projectIds, umbral });
   const cerca = agrupar(await cercaDelPlazo(ahora, projectIds, umbral.recordatorio), (c) => `${c.tutor_id}:${c.project_id}`);
   for (const g of cerca) {
-    try { await recordarAlTutor(g, enviar, ahora); r.recordatorios += g.nuevas.length; } catch (err) {
+    try { await recordarAlTutor(g, enviar, ahora, umbral.plazo); r.recordatorios += g.nuevas.length; } catch (err) {
       r.errores += 1;
       logger.warn({ tutorId: g.tutor_id, projectId: g.project_id, err: err.message }, 'consultas: el recordatorio de plazo ha fallado');
     }
   }
   const fuera = agrupar(await fueraDelPlazo(ahora, projectIds, umbral.administracion), (c) => `${c.project_id}`);
   for (const g of fuera) {
-    try { await avisarAAdministracion(g, enviar, env, ahora); r.fueraDePlazo += g.nuevas.length; } catch (err) {
+    try { await avisarAAdministracion(g, enviar, env, ahora, umbral); r.fueraDePlazo += g.nuevas.length; } catch (err) {
       r.errores += 1;
       logger.warn({ projectId: g.project_id, err: err.message }, 'consultas: el aviso de fuera de plazo ha fallado');
     }

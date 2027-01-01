@@ -32,6 +32,7 @@ import {
   alumnoDelCampus, cursosDe, notasDelAlumno, urlDelCampus, MoodleError,
 } from '../../shared/services/moodle.client.js';
 import { conexionDelCampus } from '../tutores/tutor.campus.js';
+import { ajusteDelCampus } from '../../shared/config/moodleAjustesCampus.js';
 
 const CACHE_MS = 5 * 60 * 1000;
 /** Cursos de los que se piden notas por campus: una llamada por curso. */
@@ -39,10 +40,13 @@ const MAX_CURSOS_CON_NOTAS = 15;
 const PARALELO = 4;
 const cache = new Map();
 
-/** Días sin entrar a partir de los cuales el curso sale como «sin acceso» (14 de serie). */
-export function diasSinAccesoMaximos(env = process.env) {
-  const n = parseInt(env.AVANCE_MOODLE_DIAS_SIN_ACCESO, 10);
-  return Number.isInteger(n) && n >= 1 && n <= 365 ? n : 14;
+/**
+ * Días sin entrar a partir de los cuales el curso sale como «sin acceso» (14 de serie).
+ * `projectId`: los de ese campus (CRM-ISEIE#840: Integraciones › Moodle › «Ajustes del
+ * campus» → `.env` → 14).
+ */
+export function diasSinAccesoMaximos(env = process.env, projectId = null) {
+  return ajusteDelCampus('AVANCE_MOODLE_DIAS_SIN_ACCESO', projectId, env);
 }
 
 /**
@@ -165,14 +169,16 @@ export function olvidarAvances() {
  * (null = todos los suyos). Quien llama ya ha comprobado que puede ver este lead.
  */
 export async function avanceDelAlumno(lead, { campusPermitidos = null, refrescar = false, ahora = new Date(), ...opciones } = {}) {
-  const maximo = diasSinAccesoMaximos();
-  const todos = await campusDelAlumno(lead);
-  const campus = campusPermitidos ? todos.filter((c) => campusPermitidos.includes(c.id)) : todos;
+  const todosLosCampus = await campusDelAlumno(lead);
+  const campus = campusPermitidos ? todosLosCampus.filter((c) => campusPermitidos.includes(c.id)) : todosLosCampus;
+  // El de cada campus (#840). El de arriba, el del campus si es uno solo; si no, el del servidor.
+  const maximo = campus.length === 1 ? diasSinAccesoMaximos(process.env, campus[0].id) : diasSinAccesoMaximos();
   const correo = String(lead.email || '').trim();
   const fechas = campus.length ? await fechasDeMatricula(lead.id) : new Map();
 
   const bloques = await porTandas(campus, PARALELO, async (c) => {
-    const base = { projectId: c.id, campus: c.nombre };
+    const maximoDelCampus = diasSinAccesoMaximos(process.env, c.id);
+    const base = { projectId: c.id, campus: c.nombre, diasSinAccesoMaximos: maximoDelCampus };
     if (!correo) return { ...base, campusUrl: null, alumno: null, cursos: [], avisoNotas: null, error: 'El alumno no tiene correo: no se puede buscar en el campus.' };
     const clave = `${c.id}:${correo.toLowerCase()}`;
     let leido = cache.get(clave);
@@ -191,7 +197,7 @@ export async function avanceDelAlumno(lead, { campusPermitidos = null, refrescar
       avisoNotas: d.avisoNotas || null,
       leidoAt: new Date(leido.at),
       cursos: (d.cursos || []).map((k) => {
-        const { estado, dias } = estadoDelCurso(k, { ahora, maximo });
+        const { estado, dias } = estadoDelCurso(k, { ahora, maximo: maximoDelCampus });
         return { ...k, matriculadoEl: fechas.get(`${c.id}:${k.id}`) || null, estado, diasSinAcceso: dias };
       }),
     };
