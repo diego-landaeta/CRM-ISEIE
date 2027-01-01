@@ -73,6 +73,10 @@ export function secretoVisible(value) {
     try {
       const o = JSON.parse(texto);
       if (o && typeof o.token === 'string' && o.token.length >= 4) return o.token;
+      // Certifex (CRM#1206): la cola de la clave del CRM; sin clave (solo el secreto de
+      // los avisos), nada: ese secreto no se enseña ni a trozos.
+      if (o && typeof o.clave === 'string' && o.clave.length >= 4) return o.clave;
+      if (o && typeof o.webhook_secreto === 'string') return '····';
       // Cuenta de servicio de Google (GA4, Search Console): el ID de la clave, que es
       // lo que enseña Google Cloud en «Claves». Nunca un trozo de `private_key`.
       if (o?.type === 'service_account') return String(o.private_key_id || o.client_email || '····');

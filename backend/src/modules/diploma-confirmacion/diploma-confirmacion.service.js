@@ -74,7 +74,8 @@ export function tokenBienFirmado(token) {
   return esperada.length === llega.length && crypto.timingSafeEqual(esperada, llega);
 }
 
-const caducidad = (desde = new Date()) => new Date(desde.getTime() + cfg.diasDePlazo() * 24 * 3600 * 1000);
+// Los días del campus de Certifex de la matrícula (su bloque «Diplomas», CRM#1206).
+const caducidad = (centro, desde = new Date()) => new Date(desde.getTime() + cfg.diasDePlazo(centro) * 24 * 3600 * 1000);
 
 const QUIEN_ALUMNO = 'El alumno (enlace de confirmación del CRM)';
 
@@ -150,7 +151,7 @@ export async function pedir(user, matriculaIds, { leads = new Map() } = {}) {
         projectId: proyecto?.id ?? null,
         leadId: leads.get(id) ?? (await model.leadEnElCampus(proyecto?.id, c.titular?.email))?.id ?? null,
         tokenHash: hash,
-        caducaAt: caducidad(),
+        caducaAt: caducidad(c.centro),
         nombre: c.solicitud?.nombre ?? c.solicitud?.nombreAlumno ?? c.titular?.nombre ?? null,
         documento: String(c.titular?.dni ?? '').trim() || null,
         curso: programas.get(id)?.formacion?.nombre ?? c.curso?.nombre ?? null,
@@ -181,7 +182,7 @@ async function mandarPeticion(fila, proyecto, token, email, { reenvio = false } 
     return { enviado: false, error: 'Certifex no tiene el correo del alumno' };
   }
   const c = armarPeticion({ fila, proyecto, token, reenvio });
-  if (!cfg.enviarCorreo()) {
+  if (!cfg.enviarCorreo(fila.centro)) {
     await model.marcarEnvio(fila.id, { para, simulado: true });
     logger.info({ filaId: fila.id }, 'Confirmación de diploma: correo SIMULADO (DIPLOMA_CONFIRMACION_ENVIAR_CORREO apagado)');
     return { enviado: false, simulado: true, enlace: urlDeLaPagina(token) };
@@ -216,7 +217,7 @@ export async function reenviar(user, matriculaId) {
   if (!f) throw new AppError('A esta matrícula no se le han pedido los datos.', 404, 'NOT_FOUND');
   if (f.estado !== 'pendiente') throw new AppError('El alumno ya contestó (o venció el plazo).', 409, 'YA_RESPONDIDA');
   const { token, hash, semilla } = nuevoToken();
-  const fila = await model.renovarEnlace(f.id, { tokenHash: hash, caducaAt: caducidad(), semilla });
+  const fila = await model.renovarEnlace(f.id, { tokenHash: hash, caducaAt: caducidad(f.centro), semilla });
   if (!fila) throw new AppError('No se pudo renovar el enlace.', 409, 'NO_RENOVADO');
   const cands = await candidatosDe([matriculaId]);
   const proyecto = proyectoDe(f.centro, await model.proyectos());
@@ -276,7 +277,7 @@ export async function verFormulario(token) {
     horas: f.horas,
     fecha: diaTexto(f.fecha_diploma),
     caduca_at: f.caduca_at,
-    intentos_restantes: Math.max(0, cfg.intentosMaximos() - f.intentos),
+    intentos_restantes: Math.max(0, cfg.intentosMaximos(f.centro) - f.intentos),
   };
 }
 
@@ -311,7 +312,7 @@ export async function responder(token, datos, ip = null) {
   if (!fuera.length && !documento) fuera.push('falta tu documento de identidad: escríbelo');
 
   if (fuera.length) {
-    const queda = await model.sumarIntento(f.id, cfg.intentosMaximos());
+    const queda = await model.sumarIntento(f.id, cfg.intentosMaximos(f.centro));
     if (queda && !queda.token_hash) {
       await avisarAdministracion(f.centro, 'Un alumno no pudo confirmar los datos de su diploma',
         `${f.centro} · matrícula ${f.matricula_id}. Agotó los intentos del enlace: revisa sus datos en Diplomas.`, f.matricula_id);
