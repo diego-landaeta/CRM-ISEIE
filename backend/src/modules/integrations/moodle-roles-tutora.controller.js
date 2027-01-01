@@ -26,6 +26,8 @@ export const NOMBRES_DE_ROL = {
   teacher: 'Profesor sin permiso de edición',
   manager: 'Gestor',
   coursecreator: 'Creador de cursos',
+  // El que crea el plugin local_crm (CRM-ISEIE#962): cuenta de serie para redactar, no como tutora.
+  tutorredactor: 'Tutor redactor',
 };
 
 /** Los que se proponen para añadir: los del equipo de serie que no cuentan ya. */

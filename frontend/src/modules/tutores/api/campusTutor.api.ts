@@ -121,6 +121,8 @@ export interface CursoRedaccion {
   curso_nombre: string | null;
   estado: EstadoCursoRedaccion;
   roles: string[];
+  /** Con alguno de sus roles corrige y recibe las dudas en ese campus. */
+  atiende?: boolean;
   /** La página de participantes del curso en Moodle (para matricularla a mano). */
   enlace: string | null;
 }

@@ -15,6 +15,8 @@ export interface RolEnElCurso {
   cuenta: boolean;
   /** Cuenta porque el campus lo añadió en Integraciones › Moodle. */
   anadido: boolean;
+  /** «Tutor redactor» (CRM-ISEIE#962): de serie vale para redactar, no como tutora. */
+  redacta?: boolean;
 }
 
 export interface CursoMoodleDelTutor {
@@ -30,6 +32,8 @@ export interface CursoMoodleDelTutor {
   /** null = no se ha podido leer su rol (ver `error`). */
   roles: RolEnElCurso[] | null;
   cuenta_como_tutora: boolean | null;
+  /** Solo «Tutor redactor», sin un rol que cuente como tutora: redacta, no corrige ni atiende consultas. */
+  solo_redacta?: boolean | null;
   error: string | null;
 }
 

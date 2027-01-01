@@ -166,7 +166,7 @@ describe('CRM-ISEIE#1018 · el rol de Moodle tal como sale en la ficha', () => {
     const conGestor = { url: 'u', rolesTutora: ['manager'] };
     const sinNada = { url: 'u', rolesTutora: [] };
     expect(cursosMoodle.rolParaMostrar({ shortname: 'editingteacher', name: '' }, sinNada))
-      .toEqual({ rol: 'editingteacher', nombre: 'Profesor', cuenta: true, anadido: false });
+      .toMatchObject({ rol: 'editingteacher', nombre: 'Profesor', cuenta: true, anadido: false });
     expect(cursosMoodle.rolParaMostrar({ shortname: 'teacher' }, sinNada))
       .toMatchObject({ nombre: 'Profesor sin permiso de edición', cuenta: true });
     expect(cursosMoodle.rolParaMostrar({ shortname: 'manager' }, conGestor)).toMatchObject({ nombre: 'Gestor', cuenta: true, anadido: true });
@@ -196,7 +196,7 @@ describe('CRM-ISEIE#1018 · sus cursos en un campus', () => {
     expect(r.body.data).toMatchObject({ project_id: e.conGestor, estado: 'activa', total: 4, pagina: 1, paginas: 1 });
     const c = porId(r.body.data.cursos);
     expect(c[11]).toMatchObject({ nombre: 'Logopedia infantil', activa: true, cuenta_como_tutora: true, error: null });
-    expect(c[11].roles).toEqual([{ rol: 'editingteacher', nombre: 'Profesor', cuenta: true, anadido: false }]);
+    expect(c[11].roles).toMatchObject([{ rol: 'editingteacher', nombre: 'Profesor', cuenta: true, anadido: false }]);
     expect(c[11].enlace).toBe('https://congestor.campus.test/user/index.php?id=11');
     expect(c[12]).toMatchObject({ cuenta_como_tutora: true });
     expect(c[12].roles[0]).toMatchObject({ rol: 'manager', nombre: 'Gestor', anadido: true });

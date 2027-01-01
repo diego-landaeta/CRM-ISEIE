@@ -395,6 +395,32 @@ describe('#1026 · la redactora en Moodle, en su ficha', () => {
     }
   });
 
+  it('«Tutor redactor» (`tutorredactor`) está lista de serie, sin MOODLE_ROLES_TUTORA (CRM-ISEIE#962)', async () => {
+    if (!hayBase) return;
+    const a = CAMPUS['token-a'];
+    const antes = process.env.MOODLE_ROLES_TUTORA;
+    a.matriculados[101] = [{ id: 10, roles: [{ shortname: 'tutorredactor' }] }];
+    try {
+      delete process.env.MOODLE_ROLES_TUTORA;
+      const d = (await comoSuperadmin().get(`/api/tutores/${e.redactora}/redaccion-moodle`)).body.data;
+      expect(d.campus[0].cursos[1]).toMatchObject({ estado: 'profesora', roles: ['tutorredactor'], atiende: false });
+      expect(d.lista).toBe(true);
+      // Con «Profesor sin permiso de edición» además, corrige y recibe las dudas: se suman.
+      a.matriculados[101] = [{ id: 10, roles: [{ shortname: 'teacher' }, { shortname: 'tutorredactor' }] }];
+      const suma = (await comoSuperadmin().get(`/api/tutores/${e.redactora}/redaccion-moodle`)).body.data;
+      expect(suma.campus[0].cursos[1]).toMatchObject({ estado: 'profesora', atiende: true });
+      a.matriculados[101] = [{ id: 10, roles: [{ shortname: 'tutorredactor' }] }];
+      // Y ella, en «Mi campus», lo ve igual.
+      const suya = (await comoRedactora().get('/api/tutores/mi-campus/redaccion-moodle')).body.data;
+      expect(suya.campus[0].cursos[1]).toMatchObject({ estado: 'profesora', roles: ['tutorredactor'] });
+      expect(suya.lista).toBe(true);
+    } finally {
+      if (antes === undefined) delete process.env.MOODLE_ROLES_TUTORA;
+      else process.env.MOODLE_ROLES_TUTORA = antes;
+      a.matriculados[101] = [{ id: 10, roles: [{ shortname: 'editingteacher' }] }];
+    }
+  });
+
   it('solo LEE: ninguna función de Moodle que escriba y `tutor_campus` sin tocar', async () => {
     if (!hayBase) return;
     const antes = await vinculos(e.redactora);
