@@ -225,9 +225,7 @@ export async function create(data, userId) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
-    // El año de la serie: el que elija quien factura o el de la fecha que le ponga.
-    // El 30 y 31 de diciembre aún pueden ir con el año anterior (ano-factura.js).
-    const ano = data.ano || anoDeLaFactura(data.fechaEmision);
+    const ano = data.ano || anoEnMadrid();
 
     // Resolver emisor (multi-empresa) ANTES de la serie: cada empresa lleva su
     // propia serie/correlativo. Si no se eligió, usa el default del proyecto.

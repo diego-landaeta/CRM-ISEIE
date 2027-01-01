@@ -64,8 +64,8 @@ async function empresa() {
   campus.push(p.id);
   // La última del año pasado: la 10, del 30 de diciembre.
   await q(`INSERT INTO invoices (project_id, issuer_id, ano, serie, numero, codigo, tipo, estado, fecha_emision, cliente_nombre, cliente_nif,
-      items, base_imponible, iva_pct, iva_importe, total)
-    VALUES ($1, $2, $3, $4, 10, $5, 'normal', 'pagada', $6::date, 'Anterior', 'X1234567L', '[]'::jsonb, 10, 0, 0, 10)`,
+      cliente_direccion, cliente_ciudad, cliente_cp, cliente_pais, items, base_imponible, iva_pct, iva_importe, total)
+    VALUES ($1, $2, $3, $4, 10, $5, 'normal', 'pagada', $6::date, 'Anterior', 'X1234567L', 'Calle 1', 'Madrid', '28001', 'España', '[]'::jsonb, 10, 0, 0, 10)`,
   [p.id, e.id, PASADO, serie, `${PASADO}/0010`, `${PASADO}-12-30`]);
   await q('INSERT INTO invoice_sequences (project_id, ano, serie, ultimo_numero) VALUES ($1, $2, $3, 10)', [p.id, PASADO, serie]);
   return p.id;
