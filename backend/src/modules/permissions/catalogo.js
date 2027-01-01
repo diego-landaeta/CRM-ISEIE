@@ -246,6 +246,11 @@ export const SECCIONES = [
         clave: 'meta_ads', nombre: 'Meta Ads', acciones: [
           a('view', 'Ver Meta Ads', 'Cuentas, campañas, anuncios y su rendimiento.', yPM(ADMIN_SOPORTE)),
           a('edit', 'Conectar y sincronizar Meta Ads', 'Conectar cuentas, sincronizarlas y asociar campañas a productos.', ADMIN_SOPORTE),
+          // #842 (gemela de CRM#1209): la app de Meta es de todo el CRM (no de un campus)
+          // y su secreto renueva los tokens de todos. Además de `edit`: las dos rutas piden las dos.
+          // Solo el superadmin (como en CRM#1222): un admin está recortado a sus campus y
+          // aquí vería y renovaría los tokens de todos. Como `facturas.cola`.
+          a('app', 'Configurar la app de Meta', 'El ID y el secreto de la app de Meta de todo el CRM, probarla y quitarla, y la renovación automática de los tokens de todos los campus (encenderla, sus días y «Renovar ahora»). Solo para quien ve el CRM entero.', NADIE, { requiere: ['meta_ads.edit'] }),
         ],
       },
       {
