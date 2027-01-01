@@ -6,6 +6,8 @@ import { rfcApi, RfcSummary, ESTADO_LABELS, ESTADO_COLORS } from '../api/changeR
 import { toast } from '@/shared/hooks/useToast';
 import NoHaCargado from '@/modules/consultas/components/NoHaCargado';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda K).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Button } from '@/shared/components/ui/button';
 
@@ -73,16 +75,17 @@ export default function ChangeRequestsPage() {
     : items;
 
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Solicitudes de cambio"
         subtitle={fullVisibility
               ? 'Todas las solicitudes de cambio (RFC) del proyecto. Tú eres PM/Admin y puedes completar la parte técnica y aprobar.'
               : 'Tus solicitudes de cambio. Crea una nueva o consulta el estado de las existentes.'}
+        actions={<VerRecorrido id="solicitudes-cambio" listo={!loading} />}
       />
 
       {/* Crear nueva */}
-      <div className="space-y-3 border-b border-border py-4 px-4 lg:px-6">
+      <div className="space-y-3 border-b border-border py-4 px-4 lg:px-6" data-recorrido="solicitudes-nueva">
         <label className="text-xs font-medium text-muted-foreground block">
           Nueva solicitud de cambio
         </label>
@@ -126,7 +129,7 @@ export default function ChangeRequestsPage() {
 
       {/* Filtros */}
       <div className="fila-desliza flex items-center gap-2 flex-wrap border-b border-border/60 px-4 py-2.5 lg:px-6">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-[200px]" data-recorrido="solicitudes-buscar">
           <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={search}
@@ -138,6 +141,8 @@ export default function ChangeRequestsPage() {
         <select
           value={estadoFilter}
           onChange={(e) => setEstadoFilter(e.target.value)}
+          aria-label="Estado"
+          data-recorrido="solicitudes-estado"
           className="h-8 rounded-[7px] bg-card px-2.5 text-sm border border-border"
         >
           <option value="">Todos los estados</option>
@@ -162,7 +167,7 @@ export default function ChangeRequestsPage() {
           </p>
         </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-2" data-recorrido="solicitudes-lista">
           {filtered.map((it) => (
             <li key={it.id}
               onClick={() => navigate(`/solicitudes-cambio/${it.id}`)}

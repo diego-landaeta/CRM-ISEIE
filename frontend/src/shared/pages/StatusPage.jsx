@@ -7,6 +7,8 @@ import PiezasDelSistema from '@/modules/status/components/PiezasDelSistema';
 import CorreosEnviados from '@/modules/status/components/CorreosEnviados';
 import usePermission from '@/shared/hooks/usePermission';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda K; gemela de CRM#941).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 
 const STATUS_META = {
@@ -16,6 +18,10 @@ const STATUS_META = {
   major:       { label: 'Caído',        tone: 'rose',   Icon: XCircle },
   maintenance: { label: 'Mantenimiento', tone: 'sky',   Icon: ArrowClockwise },
 };
+
+// Lo que guarda el servidor, dicho en castellano (salía «warning · investigating»).
+const SEVERIDAD = { info: 'Informativa', warning: 'Media', critical: 'Crítica' };
+const ESTADO_INCIDENCIA = { investigating: 'Investigando', identified: 'Causa localizada', monitoring: 'En observación', resolved: 'Resuelta' };
 
 const TONE_CLASS = {
   green: 'text-[hsl(var(--iseie-green))] bg-[hsl(var(--iseie-green))]/10 ring-[hsl(var(--iseie-green))]/20',
@@ -62,11 +68,12 @@ export default function StatusPage() {
   // Rediseño CRM#1441: de borde a borde, sin tarjetas; el resumen en una franja y
   // los componentes y las incidencias, cada uno en su sección.
   return (
-    <Pantalla>
-      <PageHeader title="Estado del sistema" subtitle="Monitoreo en tiempo real de los servicios del CRM." />
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      <PageHeader title="Estado del sistema" subtitle="Monitoreo en tiempo real de los servicios del CRM."
+        actions={<VerRecorrido id="status" />} />
 
       {/* Banner resumen */}
-      <div className={`flex items-center gap-3 border-b border-border px-4 py-4 lg:px-6 ${allOperational ? 'bg-success-soft' : 'bg-card'}`}>
+      <div data-recorrido="status-resumen" className={`flex items-center gap-3 border-b border-border px-4 py-4 lg:px-6 ${allOperational ? 'bg-success-soft' : 'bg-card'}`}>
         <div className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full ring-1 ${allOperational ? TONE_CLASS.green : 'bg-muted text-muted-foreground ring-border'}`}>
           {allOperational ? <CheckCircle size={18} weight="fill" /> : <Pulse size={18} weight="duotone" />}
         </div>
@@ -81,7 +88,7 @@ export default function StatusPage() {
       </div>
 
       {/* Componentes */}
-      <Seccion titulo="Componentes" sinRelleno>
+      <Seccion titulo="Componentes" sinRelleno data-recorrido="status-componentes">
         {loading && (
           <div className="px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">Cargando componentes...</div>
         )}
@@ -112,21 +119,21 @@ export default function StatusPage() {
 
       {/* Incidencias activas */}
       {incidents.length > 0 && (
-        <Seccion titulo="Incidencias activas" sinRelleno>
+        <Seccion titulo="Incidencias activas" sinRelleno data-recorrido="status-incidencias">
           {incidents.map((i) => (
             <div key={i.id} className="border-t border-border/60 bg-warning-soft/40 px-4 py-3 lg:px-6">
               <div className="mb-1 text-sm font-semibold">{i.title}</div>
               {i.description && <p className="text-xs leading-relaxed text-muted-foreground">{i.description}</p>}
               <div className="mt-2 text-xs text-tenue">
-                Severidad: {i.severity} · Estado: {i.status}
+                Severidad: {SEVERIDAD[i.severity] || i.severity} · Estado: {ESTADO_INCIDENCIA[i.status] || i.status}
               </div>
             </div>
           ))}
         </Seccion>
       )}
-      {veEstado && <PiezasDelSistema />}
+      {veEstado && <div data-recorrido="status-piezas"><PiezasDelSistema /></div>}
 
-      {veEstado && <CorreosEnviados />}
+      {veEstado && <div data-recorrido="status-correos"><CorreosEnviados /></div>}
     </Pantalla>
   );
 }

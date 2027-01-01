@@ -135,14 +135,14 @@ export default function NotificationsList() {
 
   return (
     // Rediseño #1441: una sección de borde a borde, sin tarjeta.
-    <div className="border-b border-border bg-card">
+    <div className="border-b border-border bg-card" data-recorrido="notificaciones-lista">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-2 pt-3.5 lg:px-6">
         <div className="flex min-w-0 items-center gap-2">
           <h2 className="whitespace-nowrap text-sm font-semibold">Todas las notificaciones</h2>
           {sinLeer > 0 && <Badge>{sinLeer} sin leer</Badge>}
         </div>
         {sinLeer > 0 && (
-          <Button variant="ghost" size="sm" onClick={marcarTodas} disabled={marcando} className="-mr-2.5 flex-shrink-0 max-sm:-ml-2.5">
+          <Button variant="ghost" size="sm" onClick={marcarTodas} disabled={marcando} data-recorrido="notificaciones-marcar" className="-mr-2.5 flex-shrink-0 max-sm:-ml-2.5">
             <Checks size={16} aria-hidden="true" /> {marcando ? 'Marcando…' : 'Marcar todas como leídas'}
           </Button>
         )}

@@ -87,6 +87,16 @@ export function buscarPaso(selector: string): Element | null {
   return sinMaquetar ? todos[0] : null;
 }
 
+/**
+ * ¿Sigue cargando la pantalla de este recorrido? Lo dice su «Ver recorrido»
+ * (`listo={false}`). Mientras, un paso cuyo sitio aún no está no se salta: se
+ * espera a que se pinte, se haya abierto con ese botón o con el de la cabecera.
+ */
+const pantallaCargando = (clave: string) => Array.from(document.querySelectorAll('[data-recorrido-cargando]'))
+  .some((el) => el.getAttribute('data-recorrido-cargando') === clave);
+/** Tope de la espera, en medios segundos: una carga que no acaba no deja el recorrido parado. */
+const ESPERA_CARGANDO = 20;
+
 const visto = (clave: string) => {
   try { return localStorage.getItem(clave) === '1'; } catch { return true; }
 };
@@ -137,14 +147,16 @@ export default function RecorridoGuiado({ pasos, clave, alCerrar }: {
 
   const actual = pasos[paso];
   const cerrar = useCallback(() => alCerrar(), [alCerrar]);
+  // Ya se esperó el tope a que cargara: los demás pasos no vuelven a esperar.
+  const agotada = useRef(false);
 
   const saltar = useCallback(() => {
     for (let i = paso + 1; i < pasos.length; i++) {
       const p = pasos[i];
-      if (!p.donde || buscarPaso(p.donde)) { setPaso(i); return; }
+      if (!p.donde || buscarPaso(p.donde) || (i === paso + 1 && !agotada.current && pantallaCargando(clave))) { setPaso(i); return; }
     }
     cerrar();
-  }, [paso, pasos, cerrar]);
+  }, [paso, pasos, cerrar, clave]);
 
   const atras = useCallback(() => {
     for (let i = paso - 1; i >= 0; i--) {
@@ -154,7 +166,7 @@ export default function RecorridoGuiado({ pasos, clave, alCerrar }: {
   }, [paso, pasos]);
 
   // Se mide cada medio segundo: el tablero carga por tandas y la ventana cambia. Si lo
-  // señalado no aparece en 1,5 s, el paso se salta.
+  // señalado no aparece en 1,5 s, el paso se salta; con la pantalla aún cargando, se espera.
   useEffect(() => {
     if (!actual?.donde) { setHueco(null); return undefined; }
     let esperando = 0;
@@ -172,13 +184,18 @@ export default function RecorridoGuiado({ pasos, clave, alCerrar }: {
       }
       setHueco(null);
       esperando += 1;
-      if (esperando > 3) saltar();
+      if (esperando <= 3) return;
+      if (!agotada.current && pantallaCargando(clave)) {
+        if (esperando <= ESPERA_CARGANDO) return;
+        agotada.current = true;
+      }
+      saltar();
     };
     medir();
     window.addEventListener('resize', medir);
     const t = setInterval(medir, 500);
     return () => { window.removeEventListener('resize', medir); clearInterval(t); };
-  }, [actual, saltar]);
+  }, [actual, saltar, clave]);
 
   useEffect(() => {
     const alPulsar = (e: KeyboardEvent) => {

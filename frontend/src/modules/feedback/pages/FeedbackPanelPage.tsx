@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DownloadSimple, X } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda K).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Button } from '@/shared/components/ui/button';
 import Pestanas from '@/shared/components/ui/Pestanas';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
@@ -127,12 +129,13 @@ export default function FeedbackPanelPage() {
   }
 
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Feedback"
         subtitle={`${nombreAmbito} · por qué no compran: lo que contestan al correo de «¿por qué has desistido?»`}
         actions={(
           <>
+            <VerRecorrido id="feedback" listo={!cargando} />
             {puedeExportar && (
               <Button type="button" variant="ghost" onClick={exportarCsv} disabled={exportando || cargando || !t?.respondidos}
                 title={t && !t.respondidos ? 'No hay respuestas con estos filtros' : 'Fecha, campus, gestora, motivo, puntuación y comentario'}>
@@ -143,7 +146,7 @@ export default function FeedbackPanelPage() {
         )}
       />
 
-      <FilaFiltros etiqueta="Filtros del feedback">
+      <FilaFiltros etiqueta="Filtros del feedback" recorrido="feedback-ambito">
         {socDelProyecto && !activeIssuerId && (
           <Button type="button" variant="outline" onClick={() => setSoloCampus((v) => !v)}>
             {soloCampus ? 'Ver toda la empresa' : `Solo ${activeProject?.nombre || 'este campus'}`}
@@ -160,7 +163,7 @@ export default function FeedbackPanelPage() {
       )}
 
       {/* ── Enviados · respondidos · % ─────────────────────────────── */}
-      <FranjaCifras etiqueta="Envíos y respuestas">
+      <FranjaCifras etiqueta="Envíos y respuestas" recorrido="feedback-cifras">
         <Cifra etiqueta="Enviados" valor={t?.enviados} cargando={cargando}
           onClick={() => abrir('Enviados', { que: 'enviados' }, t?.enviados)} />
         <Cifra etiqueta="Respondidos" valor={t?.respondidos} cargando={cargando}
@@ -178,7 +181,7 @@ export default function FeedbackPanelPage() {
       )}
 
       {/* ── Por qué no compran ─────────────────────────────────────── */}
-      <Seccion titulo="Por qué no compran">
+      <Seccion titulo="Por qué no compran" data-recorrido="feedback-motivos">
         {!cargando && !error && totalRespuestas === 0 && (
           <p className="text-sm text-muted-foreground">
             {rango.from || rango.to ? 'Todavía no ha contestado nadie en estas fechas.' : 'Todavía no ha contestado nadie.'}
@@ -194,7 +197,7 @@ export default function FeedbackPanelPage() {
                     {textoMotivo(m.clave)}
                     {m.clave === 'sin_respuesta' && <span className="ml-2 text-xs font-normal">· depende de nosotros</span>}
                   </span>
-                  <span className="tabular-nums text-muted-foreground">{m.n} · {pct(m.n, totalRespuestas)}</span>
+                  <span className="flex-shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{m.n} · {pct(m.n, totalRespuestas)}</span>
                 </span>
                 <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
                   <span className="block h-full rounded-full bg-primary"
@@ -208,7 +211,7 @@ export default function FeedbackPanelPage() {
 
       {/* ── Pregunta a pregunta ────────────────────────────────────── */}
       {(datos?.preguntas || []).some((p) => (p.clave !== 'motivo' && p.respondieron > 0) || (p.escritos || []).length > 0) && (
-        <Seccion titulo="Lo que contestaron, pregunta a pregunta">
+        <Seccion titulo="Lo que contestaron, pregunta a pregunta" data-recorrido="feedback-preguntas">
           <div className="grid grid-cols-1 gap-4 pt-1 lg:grid-cols-2">
             {/* El motivo ya tiene sus barras arriba: aquí solo lo que escribieron en «Otro motivo». */}
             {datos!.preguntas.filter((p) => p.clave !== 'motivo' || (p.escritos || []).length > 0).map((p) => (
@@ -228,7 +231,7 @@ export default function FeedbackPanelPage() {
                     {(p.opciones || []).map((o) => (
                       <li key={o.clave} className="text-sm">
                         <span className="flex justify-between gap-3"><span>{p.tipo === 'escala' ? `${o.clave} · ${o.texto}` : o.texto}</span>
-                          <span className="tabular-nums text-muted-foreground">{o.n} · {pct(o.n, p.respondieron)}</span></span>
+                          <span className="flex-shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{o.n} · {pct(o.n, p.respondieron)}</span></span>
                         <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-muted">
                           <span className="block h-full rounded-full bg-primary" style={{ width: `${p.respondieron ? (o.n * 100) / p.respondieron : 0}%` }} />
                         </span>
@@ -265,7 +268,7 @@ export default function FeedbackPanelPage() {
       )}
 
       {/* ── Desglose ───────────────────────────────────────────────── */}
-      <Seccion titulo="Desglose" sinRelleno>
+      <Seccion titulo="Desglose" sinRelleno data-recorrido="feedback-desglose">
         {/* overflow-x-auto en Pestanas: las cuatro no caben en un móvil de 375 px. */}
         <Pestanas<typeof pestaña>
           etiqueta="Desglose"
@@ -341,7 +344,7 @@ export default function FeedbackPanelPage() {
 
       {/* ── Mes a mes ──────────────────────────────────────────────── */}
       {(datos?.porMes || []).length > 0 && (
-        <Seccion titulo="Mes a mes" sinRelleno>
+        <Seccion titulo="Mes a mes" sinRelleno data-recorrido="feedback-meses">
           <Tabla>
             <thead>
               <tr><Th>Mes</Th><Th numero>Enviados</Th><Th numero>Respondidos</Th><Th numero>%</Th></tr>

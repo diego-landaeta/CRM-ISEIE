@@ -81,6 +81,7 @@ export default function SpamReportsSection() {
   return (
     // Rediseño #1441: una sección de borde a borde; cada reporte, una fila.
     <Seccion
+      data-recorrido="notificaciones-spam"
       titulo={(
         <span className="flex items-center gap-2">
           Reportes de spam pendientes

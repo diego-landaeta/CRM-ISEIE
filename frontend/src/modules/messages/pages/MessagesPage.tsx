@@ -80,8 +80,11 @@ export default function MessagesPage() {
 
   return (
     // Arriba, lo justo que deja la barra de pestañas (lg:mb-5): con -m-6 le tapaba la línea de la activa.
-    <div className="-m-4 lg:-m-6 lg:-mt-5 flex h-[calc(100vh-56px)] lg:h-screen bg-background">
-      <div className={`w-[340px] border-r border-border flex-shrink-0 flex flex-col bg-card ${mobileView === 'chat' ? 'hidden md:flex' : 'flex'}`}>
+    // El margen de scroll, para lo que señala el recorrido (#619, tanda K).
+    <div className="-m-4 lg:-m-6 lg:-mt-5 flex h-[calc(100vh-56px)] lg:h-screen bg-background [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      {/* En el móvil, la lista ocupa todo el ancho (con 340 px fijos quedaba
+          una franja vacía a la derecha). */}
+      <div className={`w-full md:w-[340px] border-r border-border flex-shrink-0 flex flex-col bg-card ${mobileView === 'chat' ? 'hidden md:flex' : 'flex'}`}>
         <ConversationList
           conversations={conversations}
           activeId={activeConvId}

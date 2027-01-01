@@ -5,6 +5,8 @@ import {
   ArrowSquareOut, Info, XCircle,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda K).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { toast } from '@/shared/hooks/useToast';
 import client from '@/shared/api/client';
 import { lista } from '@/shared/lib/lista';
@@ -156,7 +158,7 @@ export default function RegistroPage() {
   const tituloDe = (n: string) => fuentes.find((f) => f.nombre === n)?.titulo || n;
 
   return (
-    <Pantalla>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Registro"
         subtitle="Qué ha pasado en el sistema, y quién lo hizo."
@@ -165,6 +167,8 @@ export default function RegistroPage() {
           : 'Todo, incluidos los sucesos del sistema: tareas programadas, webhooks y errores.'}
         actions={(
           <>
+            <VerRecorrido id="registro" listo={!cargando} />
+            <div className="flex items-center gap-1 sm:gap-2.5" data-recorrido="registro-descargar">
             <Button variant="outline" size="icon" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar">
               <ArrowClockwise size={16} aria-hidden="true" className={cargando ? 'animate-spin' : ''} />
             </Button>
@@ -173,12 +177,14 @@ export default function RegistroPage() {
               <span className="max-sm:hidden">{bajando ? 'Preparando…' : 'Descargar CSV'}</span>
               <span className="sm:hidden" aria-hidden="true">{bajando ? '…' : 'CSV'}</span>
             </Button>
+            </div>
           </>
         )}
       />
 
       <FilaFiltros
         etiqueta="Filtros del registro"
+        recorrido="registro-filtros"
         buscador={(
           <label className="flex h-8 w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40 sm:h-8 sm:w-60">
             <MagnifyingGlass size={16} aria-hidden="true" className="shrink-0 text-tenue" />
@@ -188,7 +194,7 @@ export default function RegistroPage() {
           </label>
         )}
       >
-        <Segmentado etiqueta="Qué se ve" opciones={VISTAS} valor={vista} onCambiar={cambiarVista} />
+        <Segmentado etiqueta="Qué se ve" recorrido="registro-vistas" opciones={VISTAS} valor={vista} onCambiar={cambiarVista} />
         <SelectorPeriodo id="registro" valor={{ from: desde, to: hasta }}
           alElegir={(r) => { setDesde(r.from); setHasta(r.to); }} />
         <select value={usuarioId} aria-label="Usuario" onChange={(e) => setUsuarioId(e.target.value ? Number(e.target.value) : '')}
@@ -196,8 +202,8 @@ export default function RegistroPage() {
             <option value="">Cualquier usuario</option>
             {usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
           </select>
-        {delaVista.map((f) => (
-          <Chip key={f.nombre} activo={elegidas.includes(f.nombre)} aria-pressed={elegidas.includes(f.nombre)}
+        {delaVista.map((f, i) => (
+          <Chip key={f.nombre} data-recorrido={i === 0 ? 'registro-fuentes' : undefined} activo={elegidas.includes(f.nombre)} aria-pressed={elegidas.includes(f.nombre)}
             disabled={!f.disponible}
             onClick={() => alternarFuente(f.nombre)}
             title={f.disponible ? undefined : 'Falta la migración de esta fuente'}
@@ -252,7 +258,7 @@ export default function RegistroPage() {
             : 'Todavía no ha pasado nada que deje rastro.'}
         />
       ) : (
-        <Tabla className="border-b border-border bg-card [&_tr:last-child>td]:border-b-0">
+        <Tabla className="border-b border-border bg-card [&_tr:last-child>td]:border-b-0" data-recorrido="registro-lista">
           <thead>
             <tr>
               <Th className="max-md:hidden">Cuándo</Th>
