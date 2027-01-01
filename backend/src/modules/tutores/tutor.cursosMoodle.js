@@ -25,7 +25,8 @@
   Una respuesta que no es de un Moodle (un proxy, un hosting caído) es un error, no «0
   cursos»: si no, saldría sin cursos quien da clase.
 
-  Matricularle en más cursos es la #1395: aquí no se escribe nada.
+  Matricularle en más cursos y quitárselos al retirarlo: `tutor.matriculaMoodle.js`
+  (CRM-ISEIE#1003 y #1017). Aquí no se escribe nada.
 */
 import { query } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
@@ -56,6 +57,9 @@ const cache = new Map();
 
 /** Para las pruebas. */
 export const olvidarLoLeido = () => cache.clear();
+
+/** Lo leído de una cuenta en un campus, fuera: tras matricularle o quitarle cursos (#1003, #1017). */
+export const olvidarCampus = (projectId, moodleUserId) => cache.delete(`${Number(projectId)}:${Number(moodleUserId)}`);
 
 /**
  * Los roles de serie de Moodle, como se leen en su traducción al español. Los que deciden si
@@ -134,7 +138,7 @@ const fresco = (at, ahora) => at && ahora - at <= cacheMs();
  * cuenta vinculada; null si no lo tiene. Una fila vieja de `tutor_campus` de un campus que
  * ya no tiene no cuenta.
  */
-async function filaDelCampus(tutorId, projectId) {
+export async function filaDelCampus(tutorId, projectId) {
   const suyo = (await campusDelTutor(tutorId)).find((c) => Number(c.project_id) === Number(projectId));
   if (!suyo) return null;
   const { rows: [tc] } = await query(

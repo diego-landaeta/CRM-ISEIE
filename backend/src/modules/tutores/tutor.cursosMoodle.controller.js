@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppError } from '../../shared/utils/AppError.js';
+import { query } from '../../shared/config/db.js';
 import * as campusTutor from './tutor.campus.js';
 import { misCampus, exigirTutorDeMisCampus } from './tutor.acceso.js';
 import { campusParaVerCursos, cursosEnElCampus } from './tutor.cursosMoodle.js';
@@ -28,7 +29,9 @@ async function tutorDeLaRuta(req) {
 export async function campusConCursos(req, res, next) {
   try {
     const id = await tutorDeLaRuta(req);
-    res.json({ success: true, data: { campus: await campusParaVerCursos(id, await misCampus(req)) } });
+    // `activo`: si está retirado, la ficha ofrece quitarle los cursos en Moodle (#1017).
+    const { rows: [u] } = await query('SELECT active FROM users WHERE id = $1', [id]);
+    res.json({ success: true, data: { campus: await campusParaVerCursos(id, await misCampus(req)), activo: u?.active !== false } });
   } catch (err) { next(err); }
 }
 
