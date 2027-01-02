@@ -226,6 +226,26 @@ export function utmsDeLaDireccion(url) {
   };
 }
 
+/** Lo que en una dirección dice de qué anuncio o campaña viene. */
+const RASTRO = /^(utm_\w+|gclid|gbraid|wbraid|fbclid|ttclid|(meta_)?(ad|adset|campaign)_id)$/i;
+
+/** ¿Trae esa dirección algún dato de campaña o de clic? */
+export function traeRastro(url) {
+  return [...parametros(url)].some(([k, v]) => RASTRO.test(k) && v.trim() && !/\{\{.*\}\}/.test(v));
+}
+
+/**
+ * La dirección de la que sacar el origen. Quien entra por un anuncio y pasa a otra
+ * página antes de pedir información pierde las UTM y el clic en la dirección del
+ * formulario, pero la página anterior aún los lleva y llega como `referrer`. Solo si
+ * es de la misma web, y solo si la del formulario no trae los suyos.
+ */
+export function direccionConRastro(landingUrl, referrer) {
+  if (traeRastro(landingUrl) || !traeRastro(referrer)) return landingUrl || null;
+  const [a, b] = [hostDe(landingUrl), hostDe(referrer)];
+  return !a || esDe(a, b) || esDe(b, a) ? referrer : landingUrl;
+}
+
 const CANALES_DEBILES = new Set([null, undefined, 'directo']);
 
 /**

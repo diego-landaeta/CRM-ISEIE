@@ -25,7 +25,10 @@
  * después: `rellenarOrigenMeta` corre tras cada sincronización de Meta.
  */
 import { query } from '../../shared/config/db.js';
+import { logger } from '../../shared/utils/logger.js';
+import { clicsDelOrigen, deducirCanal, direccionConRastro, recortarUtm, tienePistaDeOrigen, utmsDeLaDireccion } from './canal.js';
 
+const SIN_META = 'lu.meta_campaign_id IS NULL AND lu.meta_adset_id IS NULL AND lu.meta_ad_id IS NULL';
 const ID_META = /^\d{6,30}$/;
 const comoId = (v) => {
   if (v === undefined || v === null) return null;
@@ -152,27 +155,145 @@ export async function guardarOrigenMeta(leadId, origen, { canal = null, q = quer
 }
 
 /**
+ * Resuelve y apunta el origen de Meta de un prospecto que ya existe. Es lo que
+ * usan las puertas que no pasan por `_createLeadCore` (formularios y webhooks con
+ * token): antes tiraban los ids que venían con su nombre (`ad_id`, `adset_id`…) y
+ * el conjunto solo aparecía, si acaso, con la siguiente sincronización. No lanza:
+ * el prospecto ya ha entrado.
+ */
+export async function apuntarOrigenMeta(projectId, leadId, leadData, { canal = null, q = query } = {}) {
+  try {
+    const origen = await resolverOrigenMeta(projectId, leadData, { q });
+    if (origen) await guardarOrigenMeta(leadId, origen, { canal, q });
+    return origen;
+  } catch (err) {
+    logger.warn({ err: err.message, leadId, projectId }, 'origen de Meta: no se pudo apuntar');
+    return null;
+  }
+}
+
+/**
+ * Completa el origen de un prospecto que YA existe con lo que trae otro envío suyo:
+ * el mismo formulario que llega por dos puertas, o el envío de Make guardado. Solo
+ * huecos: ni pisa una UTM, ni un anuncio, ni un canal que no sea «directo». No lanza.
+ * Devuelve si ha apuntado algo.
+ */
+export async function completarOrigen(projectId, leadId, datos = {}, { cuando = Date.now(), q = query } = {}) {
+  try {
+    const texto = (v) => (v === undefined || v === null || typeof v === 'object' ? null : String(v).trim() || null);
+    const entrada = direccionConRastro(texto(datos.landing_url), texto(datos.referrer));
+    const deLaUrl = utmsDeLaDireccion(entrada);
+    const utm = (k) => recortarUtm(k, texto(datos[k])) || deLaUrl[k];
+    const pistas = {
+      landing_url: entrada, referrer: texto(datos.referrer), utm_source: utm('utm_source'), utm_medium: utm('utm_medium'),
+      utm_campaign: utm('utm_campaign'), gclid: texto(datos.gclid), fbclid: texto(datos.fbclid), ttclid: texto(datos.ttclid),
+    };
+    const clics = clicsDelOrigen(pistas);
+    // La hora del clic es la del envío, no la de ahora.
+    const fbc = clics.fbc?.replace(/^fb\.1\.\d+\./, `fb.1.${new Date(cuando).getTime()}.`) || null;
+    const meta = await resolverOrigenMeta(projectId, { ...datos, landing_url: entrada }, { q });
+    if (!meta && !tienePistaDeOrigen(pistas) && !fbc) return false;
+    const deducido = tienePistaDeOrigen(pistas) || fbc ? deducirCanal(pistas) : 'directo';
+    const canal = texto(datos.canal) || (meta && deducido === 'directo' ? 'meta_ads' : deducido);
+    const { rowCount } = await q(
+      `INSERT INTO lead_utms AS lu (lead_id, canal_detectado, utm_source, utm_medium, utm_campaign, utm_content, utm_term, landing_url, referrer,
+                                    gclid, ttclid, fbc, meta_campaign_id, meta_adset_id, meta_ad_id, meta_origen_por, meta_lead_id, meta_form_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+       ON CONFLICT (lead_id) DO UPDATE SET
+         canal_detectado = CASE WHEN lu.canal_detectado IS NULL OR lu.canal_detectado = 'directo' THEN EXCLUDED.canal_detectado ELSE lu.canal_detectado END,
+         utm_source   = COALESCE(NULLIF(lu.utm_source, ''), EXCLUDED.utm_source),
+         utm_medium   = COALESCE(NULLIF(lu.utm_medium, ''), EXCLUDED.utm_medium),
+         utm_campaign = COALESCE(NULLIF(lu.utm_campaign, ''), EXCLUDED.utm_campaign),
+         utm_content  = COALESCE(NULLIF(lu.utm_content, ''), EXCLUDED.utm_content),
+         utm_term     = COALESCE(NULLIF(lu.utm_term, ''), EXCLUDED.utm_term),
+         landing_url  = COALESCE(NULLIF(lu.landing_url, ''), EXCLUDED.landing_url),
+         referrer     = COALESCE(NULLIF(lu.referrer, ''), EXCLUDED.referrer),
+         gclid = COALESCE(lu.gclid, EXCLUDED.gclid), ttclid = COALESCE(lu.ttclid, EXCLUDED.ttclid), fbc = COALESCE(lu.fbc, EXCLUDED.fbc),
+         -- La campaña, el conjunto y el anuncio van juntos: o los tres de este envío, o ninguno.
+         meta_campaign_id = CASE WHEN ${SIN_META} THEN EXCLUDED.meta_campaign_id ELSE lu.meta_campaign_id END,
+         meta_adset_id    = CASE WHEN ${SIN_META} THEN EXCLUDED.meta_adset_id ELSE lu.meta_adset_id END,
+         meta_ad_id       = CASE WHEN ${SIN_META} THEN EXCLUDED.meta_ad_id ELSE lu.meta_ad_id END,
+         meta_origen_por  = CASE WHEN ${SIN_META} THEN EXCLUDED.meta_origen_por ELSE lu.meta_origen_por END,
+         meta_lead_id = COALESCE(lu.meta_lead_id, EXCLUDED.meta_lead_id), meta_form_id = COALESCE(lu.meta_form_id, EXCLUDED.meta_form_id)`,
+      [leadId, canal, ...['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].map(utm), texto(datos.landing_url), pistas.referrer?.slice(0, 2000) || null,
+        clics.gclid, clics.ttclid, fbc, meta?.meta_campaign_id || null, meta?.meta_adset_id || null, meta?.meta_ad_id || null, meta?.meta_origen_por || null,
+        meta?.meta_lead_id || null, meta?.meta_form_id || null]
+    );
+    return rowCount > 0;
+  } catch (err) {
+    logger.warn({ err: err.message, leadId, projectId }, 'origen: no se pudo completar');
+    return false;
+  }
+}
+
+/**
+ * Lo que falta por arriba: con el anuncio se sabe su conjunto y su campaña; con
+ * el conjunto, su campaña. Hace falta para los que entran por un anuncio de clic
+ * a WhatsApp (Meta solo dice el anuncio) y para los de Make con el anuncio aún
+ * sin sincronizar: se quedaban con el anuncio y SIN conjunto para siempre, porque
+ * el relleno solo miraba a los que no tenían nada.
+ *
+ * Solo escribe huecos, y solo si lo que ya hay no lo contradice. De todo el
+ * campus o, con `leadId`, de un prospecto.
+ */
+export async function completarConjuntoYCampana({ projectId = null, leadId = null, q = query } = {}) {
+  if (!projectId && !leadId) return { porAnuncio: 0, porConjunto: 0 };
+  const cual = `($1::int IS NULL OR l.project_id = $1) AND ($2::int IS NULL OR l.id = $2)`;
+  const porAnuncio = await q(
+    `UPDATE lead_utms lu
+        SET meta_adset_id = a.adset_id, meta_campaign_id = a.campaign_id,
+            meta_origen_por = COALESCE(lu.meta_origen_por, 'envio')
+       FROM leads l, meta_ads a
+      WHERE l.id = lu.lead_id AND ${cual}
+        AND a.project_id = l.project_id AND a.ad_id = lu.meta_ad_id
+        AND (lu.meta_adset_id IS NULL OR lu.meta_campaign_id IS NULL)
+        AND (lu.meta_adset_id IS NULL OR lu.meta_adset_id = a.adset_id)
+        AND (lu.meta_campaign_id IS NULL OR lu.meta_campaign_id = a.campaign_id)`,
+    [projectId, leadId]
+  );
+  const porConjunto = await q(
+    `UPDATE lead_utms lu
+        SET meta_campaign_id = s.campaign_id, meta_origen_por = COALESCE(lu.meta_origen_por, 'envio')
+       FROM leads l, meta_adsets s
+      WHERE l.id = lu.lead_id AND ${cual}
+        AND s.project_id = l.project_id AND s.adset_id = lu.meta_adset_id
+        AND lu.meta_campaign_id IS NULL`,
+    [projectId, leadId]
+  );
+  return { porAnuncio: porAnuncio.rowCount || 0, porConjunto: porConjunto.rowCount || 0 };
+}
+
+/**
  * Completa lo que entró antes de que la sincronización trajera su anuncio (y lo
- * de antes de esta migración): para los prospectos del campus sin origen de Meta
- * y con un número en las UTM que ahora SÍ está en las tablas de Meta. Y les pone
+ * de antes de esta migración): para los prospectos del campus sin anuncio ni
+ * conjunto y con un número en las UTM que ahora SÍ está en las tablas de Meta. Los
+ * que ya tenían la campaña también cuentan (la campaña suele estar sincronizada
+ * antes que su anuncio nuevo), si el anuncio o el conjunto es de esa campaña; y los
+ * que solo tenían el anuncio, ver `completarConjuntoYCampana`. Y les pone
  * la formación de la publicidad si no tenían ninguna (solo los de los últimos
  * `dias`: lo viejo no se reescribe). Devuelve cuántos se tocaron.
  */
 export async function rellenarOrigenMeta(projectId, { dias = 30, q = query } = {}) {
+  const huecos = await completarConjuntoYCampana({ projectId, q });
   const sinOrigen = `lu.meta_ad_id IS NULL AND lu.meta_adset_id IS NULL AND lu.meta_campaign_id IS NULL`;
+  const deSuCampana = (t) => `(lu.meta_campaign_id IS NULL OR lu.meta_campaign_id = ${t}.campaign_id)`;
   const anuncios = await q(
     `UPDATE lead_utms lu
-        SET meta_ad_id = a.ad_id, meta_adset_id = a.adset_id, meta_campaign_id = a.campaign_id, meta_origen_por = 'url'
+        SET meta_ad_id = a.ad_id, meta_adset_id = a.adset_id, meta_campaign_id = a.campaign_id,
+            meta_origen_por = COALESCE(lu.meta_origen_por, 'url')
        FROM leads l, meta_ads a
-      WHERE l.id = lu.lead_id AND l.project_id = $1 AND ${sinOrigen}
+      WHERE l.id = lu.lead_id AND l.project_id = $1 AND lu.meta_ad_id IS NULL
+        AND (lu.meta_adset_id IS NULL OR lu.meta_adset_id = a.adset_id) AND ${deSuCampana('a')}
         AND a.project_id = $1 AND a.ad_id IN (lu.utm_content, lu.utm_term, lu.utm_campaign)`,
     [projectId]
   );
   const conjuntos = await q(
     `UPDATE lead_utms lu
-        SET meta_adset_id = s.adset_id, meta_campaign_id = s.campaign_id, meta_origen_por = 'url'
+        SET meta_adset_id = s.adset_id, meta_campaign_id = s.campaign_id,
+            meta_origen_por = COALESCE(lu.meta_origen_por, 'url')
        FROM leads l, meta_adsets s
-      WHERE l.id = lu.lead_id AND l.project_id = $1 AND ${sinOrigen}
+      WHERE l.id = lu.lead_id AND l.project_id = $1 AND lu.meta_ad_id IS NULL AND lu.meta_adset_id IS NULL
+        AND ${deSuCampana('s')}
         AND s.project_id = $1 AND s.adset_id IN (lu.utm_term, lu.utm_content, lu.utm_campaign)`,
     [projectId]
   );
@@ -205,8 +326,8 @@ export async function rellenarOrigenMeta(projectId, { dias = 30, q = query } = {
     [projectId, dias]
   );
   return {
-    anuncios: anuncios.rowCount || 0,
-    conjuntos: conjuntos.rowCount || 0,
+    anuncios: (anuncios.rowCount || 0) + huecos.porAnuncio,
+    conjuntos: (conjuntos.rowCount || 0) + huecos.porConjunto,
     campanas: campanas.rowCount || 0,
     formaciones: formaciones.rowCount || 0,
   };
