@@ -2471,6 +2471,94 @@
   "puertas": []
  },
  {
+  "id": "GET /api/compras-meta/:projectId",
+  "tipo": "ruta",
+  "modulo": "compras-meta",
+  "metodo": "GET",
+  "ruta": "/api/compras-meta/:projectId",
+  "relativa": "GET /:projectId",
+  "controlador": "ver",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "compras_meta.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/compras-meta/:projectId/ajustes",
+  "tipo": "ruta",
+  "modulo": "compras-meta",
+  "metodo": "PUT",
+  "ruta": "/api/compras-meta/:projectId/ajustes",
+  "relativa": "PUT /:projectId/ajustes",
+  "controlador": "guardar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "compras_meta.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/compras-meta/:projectId/prueba",
+  "tipo": "ruta",
+  "modulo": "compras-meta",
+  "metodo": "POST",
+  "ruta": "/api/compras-meta/:projectId/prueba",
+  "relativa": "POST /:projectId/prueba",
+  "controlador": "probar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "compras_meta.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/compras-meta/:projectId/reenviar",
+  "tipo": "ruta",
+  "modulo": "compras-meta",
+  "metodo": "POST",
+  "ruta": "/api/compras-meta/:projectId/reenviar",
+  "relativa": "POST /:projectId/reenviar",
+  "controlador": "reenviar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "compras_meta.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/conciliacion/facturas-cobros",
   "tipo": "ruta",
   "modulo": "conciliacion",

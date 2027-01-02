@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1148 rutas en 79 módulos, y 37 acciones con condición dentro de una ruta.
+1152 rutas en 80 módulos, y 37 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -196,6 +196,15 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | statsAll | `GET /api/commissions/stats` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `commissions.view` |
 | pay | `PATCH /api/commissions/:id/pay` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `commissions.pagar` |
 | recalculate | `POST /api/commissions/recalculate/:conversionId` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `commissions.edit` |
+
+## compras-meta
+
+| Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
+|---|---|---|---|---|
+| ver | `GET /api/compras-meta/:projectId` | (no existía) | (ruta nueva) | `compras_meta.gestionar` |
+| guardar | `PUT /api/compras-meta/:projectId/ajustes` | (no existía) | (ruta nueva) | `compras_meta.gestionar` |
+| probar | `POST /api/compras-meta/:projectId/prueba` | (no existía) | (ruta nueva) | `compras_meta.gestionar` |
+| reenviar | `POST /api/compras-meta/:projectId/reenviar` | (no existía) | (ruta nueva) | `compras_meta.gestionar` |
 
 ## conciliacion
 
@@ -1757,6 +1766,12 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver Google Analytics | `google_analytics.view` | Visitas por canal y por página de curso, y cuántas acaban en prospecto y en venta. | Admin, Soporte, Project manager |  |
 | Sincronizar Google Analytics | `google_analytics.edit` | Traer ya los datos de GA4 de un campus. | Admin, Soporte | `google_analytics.view` |
+
+### Enviar las compras a Meta
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Enviar las compras a Meta | `compras_meta.gestionar` | Por campus, conectar el píxel, encender o apagar el envío de las compras cobradas, ver qué ha salido y reenviar las fallidas. | solo superadmin |  |
 
 ### Search Console
 
